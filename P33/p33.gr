@@ -1,0 +1,5 @@
+:- assert_clauses(n(coprime,2),[
+ clause([n(coprime,2),$(x),$(y)],
+  [n(gcd,3),$(x),$(y),[n(s,1),[n(0,0)]]],
+  [x,y]/0)
+]).
