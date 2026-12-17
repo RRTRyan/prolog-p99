@@ -1179,6 +1179,125 @@ In a probe file these need `:- needs_thm($(lib)/nat/nat).` (P18).
 If `ex [..]: C1 & ... & Cn` is rejected even though every `Ci` was derived,
 state the conjunction `C1 & ... & Cn` as its own step first (P18).
 
+### Substitute step by step, inside atoms too (P19, P23, P24)
+
+LPTP's equality reasoning is one step at a time. From `?l = []`,
+`lh([]) = 0` and `succeeds s(?n) @=< lh(?l)`, it does **not** derive
+`succeeds s(?n) @=< 0` directly. State the intermediate atom:
+
+```prolog
+lh([]) = 0 by corollary(lh:nil),
+succeeds s(?n) @=< lh([]),      % substitute ?l = []
+succeeds s(?n) @=< 0,           % substitute lh([]) = 0
+def succeeds s(?n) @=< 0 by completion, ff
+```
+
+In the same way, after an equality chain `a = b = c = d`, state `a = d`
+explicitly before using it (e.g. for constructor injectivity
+`s(lh(?r)) = s(?m)` ⇒ `lh(?r) = ?m`). From two equations on the same term
+(`lh(?g) = ?m`, `lh(?g) = ?n`), state `?m = ?n` before rewriting an atom.
+To build `ex r: succeeds p(?l,..,?r)` from `succeeds p([],..,[])` and
+`?l = []`, first state `succeeds p(?l,..,[])`.
+
+### Termination when the clause conjunct needs a substitution (P20)
+
+For `remove_at(X,[Y|Xs],s(s(K)),[Y|Ys]) :- remove_at(X,Xs,s(K),Ys)` and
+induction on `nat(?k)`, the completion conjunct for the goal
+`remove_at(?x,?l,s(?k),?r)` is about `?k = s(?k0)`. Give it explicitly
+(a stronger form without the other head equations is accepted):
+
+```prolog
+assume(?k = s(?k0),
+ [terminates remove_at(?x,?xs,?k,?ys), terminates remove_at(?x,?xs,s(?k0),?ys)],
+ terminates remove_at(?x,?xs,s(?k0),?ys)),
+all [k0,xs,ys]: ?k = s(?k0) => terminates remove_at(?x,?xs,s(?k0),?ys),
+terminates remove_at(?x,?l,s(?k),?r) by completion
+```
+
+For a clause whose head has a cons pattern on a variable argument
+(`rnd_select([Y|Ys],...)`), give
+`all [y,ys,...]: ?l = [?y|?ys] => terminates (body)` (P19, P23).
+
+### Proving `fails G`: the success/failure dichotomy (P24)
+
+`\+ G` in a clause body needs `fails G`. From `terminates G` LPTP gives
+`succeeds G \/ fails G`. Libraries often export this as a corollary, e.g.
+`member:termination` (corollary form): `list(l) ⇒ succeeds member(x,l) \/ fails member(x,l)`.
+Then refute the success branch:
+
+```prolog
+succeeds member(?y,?ys) \/ fails member(?y,?ys) by corollary(member:termination),
+cases(succeeds member(?y,?ys), [..., ff], fails member(?y,?ys), [], fails member(?y,?ys))
+```
+
+With a known disequality, `fails member(?x,[?y|?ys])` follows `by completion`
+from `?x <> ?y` and `fails member(?x,?ys)`. Get `?x <> ?y` from
+`contra(?x = ?y, [..., ff])`.
+
+### Avoid variable capture when instantiating an induction result (P27)
+
+If the induction proves `all [ns,s]: p(ns,s) => (all l: q(l) & lh(l) = s => …)`,
+instantiating `s := lh(?l)` would be captured by the inner `all l`, and LPTP
+rejects the step. Name the inner bound variable differently (`all l1: …`).
+
+### Trivially true premises need explicit modus ponens (P28)
+
+From `all [y1,ys1]: [?y|?ys] = [?y1|?ys1] => P(?ys1)`, LPTP does not derive
+`P(?ys)` in one step. Write the instance, the trivial equation and then the
+conclusion:
+
+```prolog
+[?y|?ys] = [?y|?ys] => P(?ys),
+[?y|?ys] = [?y|?ys],
+P(?ys)
+```
+
+### Library `permutation/2` and `delete/3` (P23, P25, P27, P28)
+
+`permutation(L1,[X|L3]) :- delete(X,L1,L2), permutation(L2,L3).` To prove
+that a "select and recurse" program yields a permutation, prove that the
+selection step is a `delete`:
+
+- `remove_at(X,L,K,R) ⇒ delete(X,L,R)` (P23);
+- `insert(X,L,S) ⇒ delete(X,S,L)` (P28).
+
+Then build `permutation(S,[X|L])` with the clause, and flip it with
+`permutation:symmetric`. Useful library facts:
+
+- `permutation:reflexive` (needs `list`), `permutation:transitive`;
+- `permutation:app` (on `**`);
+- `permutation:length`, `permutation:types`, `permutation:ground`, `permutation:member`.
+
+Convert between `append` and `**` with `?p ** ?r = ?q by uniqueness(**,2)`
+(given `list(?p)` and `succeeds append(?p,?r,?q)`) and
+`succeeds append(?p,?r,?p ** ?r) by existence(**,2)`.
+
+### Modelling randomness (P23–P25)
+
+`random/2` is not ISO. Make the random numbers an explicit input list
+`Cs` of naturals, reduce each one modulo the current length (`nmod/3`
+from P19), and prove every property for **all** choice lists. Termination
+then uses induction on `nat_list(Cs)`, which also supplies `nat(C)`.
+
+### Generators: characterise the set of answers (P26, P27)
+
+A predicate with many answers has no uniqueness lemma. State soundness
+(`combination(K,L,C) ⇒ subseq(C,L)`) and completeness
+(`subseq(C,L) ⇒ combination(lh(C),L,C)`, by induction on the *spec*
+predicate). Prove termination for the generating mode, so the whole
+search space is finite. Counting answers (binomial or multinomial
+coefficients) cannot be stated in LPTP, so check it in the test file
+with `aggregate_all(count, …)`.
+
+### Templating near-identical proofs (P28)
+
+Plain Prolog has no `call/N`, so two sorts with different keys are
+separate predicates with near-identical proofs. Write one proof template
+with placeholders (predicate names, an optional extra argument, the key
+atom, key lemma names) and instantiate it with a script. Beware of empty
+placeholders: `step([a,],…)` is a syntax error, and `all []: …` is invalid,
+so write those few lemmas per variant.
+
 ### Proof file must end with `:- bye(modulename).`
 
 Omitting this causes LPTP to not finalize the module, and the `.thm` file may not be generated.
