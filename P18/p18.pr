@@ -1,0 +1,201 @@
+/* p18.pr — Formal proofs for P18: Extract a slice from a list */
+
+:- initialize.
+
+:- tex_file($(tmp)/p18).
+:- thm_file($(tmp)/p18).
+
+:- needs_gr($(tmp)/p18).
+:- needs_gr($(tmp)/p17).           % split/4
+:- needs_thm($(tmp)/p17).
+:- needs_gr($(lib)/nat/nat).
+:- needs_thm($(lib)/nat/nat).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/list/list).
+
+% ============================================================
+% Helpers on plus/3
+% ============================================================
+
+:- lemma(plus:function,
+all [x,y,z]: succeeds nat(?x) & succeeds plus(?x,?y,?z) => ?x @+ ?y = ?z,
+assume(succeeds nat(?x) & succeeds plus(?x,?y,?z),
+ ?x @+ ?y = ?z by uniqueness(@+,2),
+ ?x @+ ?y = ?z)
+).
+
+:- lemma(plus:uniqueness:2,
+all [x,y1,y2,z]: succeeds plus(?x,?y1,?z) & succeeds plus(?x,?y2,?z) => ?y1 = ?y2,
+assume(succeeds plus(?x,?y1,?z) & succeeds plus(?x,?y2,?z),
+ [succeeds nat(?x) by lemma(plus:types:1),
+  ?x @+ ?y1 = ?z by lemma(plus:function),
+  ?x @+ ?y2 = ?z by lemma(plus:function),
+  ?x @+ ?y1 = ?x @+ ?y2,
+  ?y1 = ?y2 by lemma(plus:injective:second)],
+ ?y1 = ?y2)
+).
+
+% ============================================================
+% slice/4
+% ============================================================
+
+% Correctness: S is the part of L after the first I elements, of length
+% M, with I + M = K. So S holds the elements at positions I+1, ..., K.
+:- theorem(slice:append,
+all [l,i,k,s]: succeeds slice(?l,s(?i),?k,?s) =>
+  (ex [a,r,b]: succeeds append(?a,?r,?l) & succeeds append(?s,?b,?r) &
+     lh(?a) = ?i & ?i @+ lh(?s) = ?k),
+assume(succeeds slice(?l,s(?i),?k,?s),
+ [def succeeds slice(?l,s(?i),?k,?s) by completion,
+  ex [a,r,m,b]: succeeds split(?l,?i,?a,?r) & succeeds plus(?i,?m,?k) &
+    succeeds split(?r,?m,?s,?b),
+  exist([a,r,m,b],
+   succeeds split(?l,?i,?a,?r) & succeeds plus(?i,?m,?k) &
+    succeeds split(?r,?m,?s,?b),
+   [succeeds append(?a,?r,?l) by theorem(split:append),
+    succeeds append(?s,?b,?r) by theorem(split:append),
+    lh(?a) = ?i by theorem(split:lh),
+    lh(?s) = ?m by theorem(split:lh),
+    succeeds nat(?i) & succeeds list(?a) by lemma(split:types),
+    ?i @+ ?m = ?k by lemma(plus:function),
+    ?i @+ lh(?s) = ?i @+ ?m = ?k,
+    ?i @+ lh(?s) = ?k,
+    succeeds append(?a,?r,?l) & succeeds append(?s,?b,?r) &
+      lh(?a) = ?i & ?i @+ lh(?s) = ?k,
+    ex [a,r,b]: succeeds append(?a,?r,?l) & succeeds append(?s,?b,?r) &
+      lh(?a) = ?i & ?i @+ lh(?s) = ?k],
+   ex [a,r,b]: succeeds append(?a,?r,?l) & succeeds append(?s,?b,?r) &
+     lh(?a) = ?i & ?i @+ lh(?s) = ?k)],
+ ex [a,r,b]: succeeds append(?a,?r,?l) & succeeds append(?s,?b,?r) &
+   lh(?a) = ?i & ?i @+ lh(?s) = ?k)
+).
+
+% Converse: any decomposition A ** S ** B gives the slice from
+% lh(A)+1 to lh(A)+lh(S).
+:- theorem(slice:append:converse,
+all [a,s,b,r,l]: succeeds list(?a) & succeeds list(?s) &
+  succeeds append(?a,?r,?l) & succeeds append(?s,?b,?r) =>
+  succeeds slice(?l,s(lh(?a)),lh(?a) @+ lh(?s),?s),
+assume(succeeds list(?a) & succeeds list(?s) &
+  succeeds append(?a,?r,?l) & succeeds append(?s,?b,?r),
+ [succeeds split(?l,lh(?a),?a,?r) by theorem(split:append:converse),
+  succeeds split(?r,lh(?s),?s,?b) by theorem(split:append:converse),
+  succeeds nat(lh(?a)) by corollary(lh:types),
+  succeeds plus(lh(?a),lh(?s),lh(?a) @+ lh(?s)) by existence(@+,2),
+  succeeds slice(?l,s(lh(?a)),lh(?a) @+ lh(?s),?s)],
+ succeeds slice(?l,s(lh(?a)),lh(?a) @+ lh(?s),?s))
+).
+
+:- lemma(slice:types,
+all [l,i,k,s]: succeeds slice(?l,?i,?k,?s) => succeeds list(?s),
+assume(succeeds slice(?l,?i,?k,?s),
+ [def succeeds slice(?l,?i,?k,?s) by completion,
+  ex [i0,a,r,m,b]: ?i = s(?i0) & succeeds split(?l,?i0,?a,?r) &
+    succeeds plus(?i0,?m,?k) & succeeds split(?r,?m,?s,?b),
+  exist([i0,a,r,m,b],
+   ?i = s(?i0) & succeeds split(?l,?i0,?a,?r) &
+    succeeds plus(?i0,?m,?k) & succeeds split(?r,?m,?s,?b),
+   succeeds nat(?m) & succeeds list(?s) by lemma(split:types),
+   succeeds list(?s))],
+ succeeds list(?s))
+).
+
+:- lemma(slice:termination,
+all [l,i,k,s]: succeeds list(?l) => terminates slice(?l,?i,?k,?s),
+assume(succeeds list(?l),
+ [assume(?i = s(?i0),
+   [terminates split(?l,?i0,?a,?r) by lemma(split:termination:2),
+    assume(succeeds split(?l,?i0,?a,?r),
+     [succeeds nat(?i0) & succeeds list(?a) by lemma(split:types),
+      terminates plus(?i0,?m,?k) by lemma(plus:termination:1),
+      succeeds list(?r) by lemma(split:list),
+      terminates split(?r,?m,?s,?b) by lemma(split:termination:2),
+      terminates (plus(?i0,?m,?k) & split(?r,?m,?s,?b))],
+     terminates (plus(?i0,?m,?k) & split(?r,?m,?s,?b))),
+    terminates (split(?l,?i0,?a,?r) & plus(?i0,?m,?k) & split(?r,?m,?s,?b))],
+   terminates (split(?l,?i0,?a,?r) & plus(?i0,?m,?k) & split(?r,?m,?s,?b))),
+  all [i0,a,r,m,b]: ?i = s(?i0) =>
+    terminates (split(?l,?i0,?a,?r) & plus(?i0,?m,?k) & split(?r,?m,?s,?b)),
+  terminates slice(?l,?i,?k,?s) by completion],
+ terminates slice(?l,?i,?k,?s))
+).
+
+:- lemma(slice:ground,
+all [l,i,k,s]: succeeds slice(?l,?i,?k,?s) & gr(?l) => gr(?s),
+assume(succeeds slice(?l,?i,?k,?s) & gr(?l),
+ [def succeeds slice(?l,?i,?k,?s) by completion,
+  ex [i0,a,r,m,b]: ?i = s(?i0) & succeeds split(?l,?i0,?a,?r) &
+    succeeds plus(?i0,?m,?k) & succeeds split(?r,?m,?s,?b),
+  exist([i0,a,r,m,b],
+   ?i = s(?i0) & succeeds split(?l,?i0,?a,?r) &
+    succeeds plus(?i0,?m,?k) & succeeds split(?r,?m,?s,?b),
+   [gr(?a) & gr(?r) by lemma(split:ground),
+    gr(?s) & gr(?b) by lemma(split:ground)],
+   gr(?s))],
+ gr(?s))
+).
+
+:- lemma(slice:uniqueness,
+all [l,i,k,s,t]: succeeds slice(?l,?i,?k,?s) & succeeds slice(?l,?i,?k,?t) =>
+  ?s = ?t,
+assume(succeeds slice(?l,?i,?k,?s) & succeeds slice(?l,?i,?k,?t),
+ [def succeeds slice(?l,?i,?k,?s) by completion,
+  ex [i0,a,r,m,b]: ?i = s(?i0) & succeeds split(?l,?i0,?a,?r) &
+    succeeds plus(?i0,?m,?k) & succeeds split(?r,?m,?s,?b),
+  def succeeds slice(?l,?i,?k,?t) by completion,
+  ex [i1,a1,r1,m1,b1]: ?i = s(?i1) & succeeds split(?l,?i1,?a1,?r1) &
+    succeeds plus(?i1,?m1,?k) & succeeds split(?r1,?m1,?t,?b1),
+  exist([i0,a,r,m,b],
+   ?i = s(?i0) & succeeds split(?l,?i0,?a,?r) &
+    succeeds plus(?i0,?m,?k) & succeeds split(?r,?m,?s,?b),
+   [exist([i1,a1,r1,m1,b1],
+     ?i = s(?i1) & succeeds split(?l,?i1,?a1,?r1) &
+      succeeds plus(?i1,?m1,?k) & succeeds split(?r1,?m1,?t,?b1),
+     [?i0 = ?i1,
+      succeeds split(?l,?i0,?a1,?r1),
+      ?a = ?a1 & ?r = ?r1 by lemma(split:uniqueness),
+      succeeds plus(?i0,?m1,?k),
+      ?m = ?m1 by lemma(plus:uniqueness:2),
+      succeeds split(?r,?m,?t,?b1),
+      ?s = ?t & ?b = ?b1 by lemma(split:uniqueness)],
+     ?s = ?t)],
+   ?s = ?t)],
+ ?s = ?t)
+).
+
+% Existence for 1 =< s(I) and K =< lh(L) with I =< K (K = I gives []).
+:- theorem(slice:existence,
+all [l,i,k]: succeeds list(?l) & succeeds ?i @=< ?k & succeeds ?k @=< lh(?l) =>
+  (ex s: succeeds slice(?l,s(?i),?k,?s)),
+assume(succeeds list(?l) & succeeds ?i @=< ?k & succeeds ?k @=< lh(?l),
+ [succeeds nat(?i) by lemma(leq:types),
+  succeeds nat(?k) by lemma(leq:types),
+  succeeds ?i @=< lh(?l) by theorem(leq:transitive),
+  ex [a,r]: succeeds split(?l,?i,?a,?r) by theorem(split:existence),
+  exist([a,r],
+   succeeds split(?l,?i,?a,?r),
+   [ex m: succeeds plus(?i,?m,?k) by lemma(leq:plus),
+    exist(m,
+     succeeds plus(?i,?m,?k),
+     [succeeds nat(?m) by lemma(plus:types:3),
+      ?i @+ ?m = ?k by lemma(plus:function),
+      succeeds append(?a,?r,?l) by theorem(split:append),
+      lh(?a) = ?i by theorem(split:lh),
+      lh(?a) @+ lh(?r) = lh(?l) by corollary(append:lh),
+      succeeds ?i @+ ?m @=< lh(?l),
+      succeeds ?i @+ ?m @=< lh(?a) @+ lh(?r),
+      succeeds ?i @+ ?m @=< ?i @+ lh(?r),
+      succeeds ?m @=< lh(?r) by lemma(leq:plus:inverse),
+      succeeds list(?r) by lemma(split:list),
+      ex [s,b]: succeeds split(?r,?m,?s,?b) by theorem(split:existence),
+      exist([s,b],
+       succeeds split(?r,?m,?s,?b),
+       [succeeds slice(?l,s(?i),?k,?s),
+        ex s: succeeds slice(?l,s(?i),?k,?s)],
+       ex s: succeeds slice(?l,s(?i),?k,?s))],
+     ex s: succeeds slice(?l,s(?i),?k,?s))],
+   ex s: succeeds slice(?l,s(?i),?k,?s))],
+ ex s: succeeds slice(?l,s(?i),?k,?s))
+).
+
+:- bye(p18).

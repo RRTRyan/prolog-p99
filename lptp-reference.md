@@ -1167,6 +1167,18 @@ For a clause `H :- B1, ..., Bk`, the step hypothesis list is
 `[IH(dupli(xs,n,zs)), succeeds copies(...), succeeds dupli(...)]`.
 Another order gives "mismatch in induction step" (P15).
 
+### Moving between `plus/3` and `@+`
+
+`?x @+ ?y = ?z by uniqueness(@+,2)` (needs `succeeds nat(?x)` and
+`succeeds plus(?x,?y,?z)` in context), and
+`succeeds plus(?x,?y,?x @+ ?y) by existence(@+,2)` (needs `succeeds nat(?x)`).
+In a probe file these need `:- needs_thm($(lib)/nat/nat).` (P18).
+
+### `ex` over a conjunction built from an equality chain
+
+If `ex [..]: C1 & ... & Cn` is rejected even though every `Ci` was derived,
+state the conjunction `C1 & ... & Cn` as its own step first (P18).
+
 ### Proof file must end with `:- bye(modulename).`
 
 Omitting this causes LPTP to not finalize the module, and the `.thm` file may not be generated.

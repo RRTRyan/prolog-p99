@@ -1,0 +1,5 @@
+:- assert_clauses(n(slice,4),[
+ clause([n(slice,4),$(l),[n(s,1),$(i)],$(k),$(s)],
+  [&,[n(split,4),$(l),$(i),$(a),$(r)],[n(plus,3),$(i),$(m),$(k)],[n(split,4),$(r),$(m),$(s),$(b)]],
+  [l,i,k,s,a,r,m,b]/0)
+]).
