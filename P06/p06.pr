@@ -1,0 +1,198 @@
+/* p06.pr — Formal proofs for P06: Find out whether a list is a palindrome */
+
+:- initialize.
+
+:- tex_file($(tmp)/p06).
+:- thm_file($(tmp)/p06).
+
+:- needs_gr($(tmp)/p06).
+:- needs_gr($(tmp)/p05).           % my_reverse/2, rev_acc/3
+:- needs_thm($(tmp)/p05).
+:- needs_gr($(tmp)/p04).           % my_length/2 (P05 depends on it)
+:- needs_thm($(tmp)/p04).
+:- needs_gr($(lib)/nat/nat).
+:- needs_thm($(lib)/nat/nat).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/list/list).
+:- needs_gr($(lib)/list/permutation).
+:- needs_thm($(lib)/list/permutation).
+:- needs_gr($(lib)/list/reverse).
+:- needs_thm($(lib)/list/reverse).
+
+% ============================================================
+% 1. Characterization: palindrome(L) <=> list(L) & rev(L) = L
+% ============================================================
+
+:- lemma(palindrome:rev:1,
+all l: succeeds palindrome(?l) => succeeds list(?l) & rev(?l) = ?l,
+assume(succeeds palindrome(?l),
+ [def succeeds palindrome(?l) by completion,
+  succeeds my_reverse(?l,?l),
+  succeeds list(?l) & rev(?l) = ?l by lemma(my_reverse:rev)],
+ succeeds list(?l) & rev(?l) = ?l)
+).
+
+:- lemma(palindrome:rev:2,
+all l: succeeds list(?l) & rev(?l) = ?l => succeeds palindrome(?l),
+assume(succeeds list(?l) & rev(?l) = ?l,
+ [succeeds my_reverse(?l,rev(?l)) by lemma(my_reverse:existence),
+  succeeds my_reverse(?l,?l),
+  succeeds palindrome(?l) by completion],
+ succeeds palindrome(?l))
+).
+
+:- theorem(palindrome:rev,
+all l: succeeds palindrome(?l) <=> succeeds list(?l) & rev(?l) = ?l,
+[assume(succeeds palindrome(?l),
+  succeeds list(?l) & rev(?l) = ?l by lemma(palindrome:rev:1),
+  succeeds list(?l) & rev(?l) = ?l),
+ assume(succeeds list(?l) & rev(?l) = ?l,
+  succeeds palindrome(?l) by lemma(palindrome:rev:2),
+  succeeds palindrome(?l)),
+ succeeds palindrome(?l) <=> succeeds list(?l) & rev(?l) = ?l]
+).
+
+% ============================================================
+% 2. Types and termination
+% ============================================================
+
+:- lemma(palindrome:types,
+all l: succeeds palindrome(?l) => succeeds list(?l),
+assume(succeeds palindrome(?l),
+ [succeeds list(?l) & rev(?l) = ?l by lemma(palindrome:rev:1),
+  succeeds list(?l)],
+ succeeds list(?l))
+).
+
+:- lemma(palindrome:termination,
+all l: succeeds list(?l) => terminates palindrome(?l),
+assume(succeeds list(?l),
+ [terminates my_reverse(?l,?l) by lemma(my_reverse:termination),
+  terminates palindrome(?l) by completion],
+ terminates palindrome(?l))
+).
+
+% ============================================================
+% 3. Failure: on a proper list that differs from its reverse,
+%    palindrome fails (so palindrome is a decision procedure).
+% ============================================================
+
+:- theorem(palindrome:failure,
+all l: succeeds list(?l) & rev(?l) <> ?l => fails palindrome(?l),
+assume(succeeds list(?l) & rev(?l) <> ?l,
+ [terminates palindrome(?l) by lemma(palindrome:termination),
+  succeeds palindrome(?l) \/ fails palindrome(?l),
+  cases(
+   succeeds palindrome(?l),
+   [succeeds list(?l) & rev(?l) = ?l by lemma(palindrome:rev:1),
+    ff],
+   fails palindrome(?l),
+   [],
+   fails palindrome(?l))],
+ fails palindrome(?l))
+).
+
+% ============================================================
+% 4. Reverse of a concatenation (not in the library)
+%    rev(A ** B) = rev(B) ** rev(A)
+% ============================================================
+
+:- lemma(rev:app:general,
+all [a,b]: succeeds list(?a) & succeeds list(?b) =>
+  rev(?a ** ?b) = rev(?b) ** rev(?a),
+[induction(
+  [all a: succeeds list(?a) =>
+    (all b: succeeds list(?b) => rev(?a ** ?b) = rev(?b) ** rev(?a))],
+  [step([],
+    [],
+    assume(succeeds list(?b),
+     [[] ** ?b = ?b by corollary(app:nil),
+      rev([]) = [] by corollary(rev:nil),
+      succeeds list(rev(?b)) by corollary(rev:types),
+      rev(?b) ** [] = rev(?b) by lemma(app:nil),
+      rev([] ** ?b) = rev(?b) = rev(?b) ** [] = rev(?b) ** rev([]),
+      rev([] ** ?b) = rev(?b) ** rev([])],
+     rev([] ** ?b) = rev(?b) ** rev([])),
+    all b: succeeds list(?b) => rev([] ** ?b) = rev(?b) ** rev([])),
+   step([x,a],
+    [all b: succeeds list(?b) => rev(?a ** ?b) = rev(?b) ** rev(?a),
+     succeeds list(?a)],
+    assume(succeeds list(?b),
+     [[?x|?a] ** ?b = [?x|?a ** ?b] by corollary(app:cons),
+      succeeds list(?a ** ?b) by corollary(app:types:1),
+      rev([?x|?a ** ?b]) = rev(?a ** ?b) ** [?x] by corollary(rev:cons),
+      rev(?a ** ?b) = rev(?b) ** rev(?a),
+      succeeds list(rev(?b)) by corollary(rev:types),
+      succeeds list(rev(?a)) by corollary(rev:types),
+      (rev(?b) ** rev(?a)) ** [?x] = rev(?b) ** (rev(?a) ** [?x])
+        by theorem(app:associative),
+      rev([?x|?a]) = rev(?a) ** [?x] by corollary(rev:cons),
+      rev([?x|?a] ** ?b) = rev([?x|?a ** ?b]) = rev(?a ** ?b) ** [?x]
+        = (rev(?b) ** rev(?a)) ** [?x] = rev(?b) ** (rev(?a) ** [?x])
+        = rev(?b) ** rev([?x|?a]),
+      rev([?x|?a] ** ?b) = rev(?b) ** rev([?x|?a])],
+     rev([?x|?a] ** ?b) = rev(?b) ** rev([?x|?a])),
+    all b: succeeds list(?b) =>
+      rev([?x|?a] ** ?b) = rev(?b) ** rev([?x|?a]))]),
+ assume(succeeds list(?a) & succeeds list(?b),
+  [all b: succeeds list(?b) => rev(?a ** ?b) = rev(?b) ** rev(?a),
+   rev(?a ** ?b) = rev(?b) ** rev(?a)],
+  rev(?a ** ?b) = rev(?b) ** rev(?a))]
+).
+
+% ============================================================
+% 5. Construction of palindromes
+% ============================================================
+
+% Even length: L ** rev(L) is a palindrome.
+:- theorem(palindrome:even,
+all l: succeeds list(?l) => succeeds palindrome(?l ** rev(?l)),
+assume(succeeds list(?l),
+ [succeeds list(rev(?l)) by corollary(rev:types),
+  succeeds list(?l ** rev(?l)) by corollary(app:types:1),
+  rev(?l ** rev(?l)) = rev(rev(?l)) ** rev(?l) by lemma(rev:app:general),
+  rev(rev(?l)) = ?l by theorem(rev:involution),
+  rev(?l ** rev(?l)) = rev(rev(?l)) ** rev(?l) = ?l ** rev(?l),
+  rev(?l ** rev(?l)) = ?l ** rev(?l),
+  succeeds palindrome(?l ** rev(?l)) by lemma(palindrome:rev:2)],
+ succeeds palindrome(?l ** rev(?l)))
+).
+
+% Odd length: L ** [X|rev(L)] is a palindrome.
+:- theorem(palindrome:odd,
+all [x,l]: succeeds list(?l) => succeeds palindrome(?l ** [?x|rev(?l)]),
+assume(succeeds list(?l),
+ [succeeds list(rev(?l)) by corollary(rev:types),
+  succeeds list([?x|rev(?l)]),
+  succeeds list(?l ** [?x|rev(?l)]) by corollary(app:types:1),
+  rev(?l ** [?x|rev(?l)]) = rev([?x|rev(?l)]) ** rev(?l)
+    by lemma(rev:app:general),
+  rev([?x|rev(?l)]) = rev(rev(?l)) ** [?x] by corollary(rev:cons),
+  rev(rev(?l)) = ?l by theorem(rev:involution),
+  succeeds list([?x]),
+  (?l ** [?x]) ** rev(?l) = ?l ** ([?x] ** rev(?l))
+    by theorem(app:associative),
+  [?x] ** rev(?l) = [?x|rev(?l)] by concatenation,
+  rev(?l ** [?x|rev(?l)]) = rev([?x|rev(?l)]) ** rev(?l)
+    = (rev(rev(?l)) ** [?x]) ** rev(?l) = (?l ** [?x]) ** rev(?l)
+    = ?l ** ([?x] ** rev(?l)) = ?l ** [?x|rev(?l)],
+  rev(?l ** [?x|rev(?l)]) = ?l ** [?x|rev(?l)],
+  succeeds palindrome(?l ** [?x|rev(?l)]) by lemma(palindrome:rev:2)],
+ succeeds palindrome(?l ** [?x|rev(?l)]))
+).
+
+% ============================================================
+% 6. Concrete example from the problem statement
+% ============================================================
+
+:- corollary(palindrome:example,
+succeeds palindrome([x,a,m,a,x]),
+[succeeds list([x,a]),
+ succeeds palindrome([x,a] ** [m|rev([x,a])]) by theorem(palindrome:odd),
+ rev([x,a]) = [a,x] by corollary(rev:2),
+ [x,a] ** [m,a,x] = [x,a,m,a,x] by concatenation,
+ [x,a] ** [m|rev([x,a])] = [x,a] ** [m,a,x] = [x,a,m,a,x],
+ succeeds palindrome([x,a,m,a,x])]
+).
+
+:- bye(p06).

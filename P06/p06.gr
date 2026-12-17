@@ -1,0 +1,5 @@
+:- assert_clauses(n(palindrome,1),[
+ clause([n(palindrome,1),$(l)],
+  [n(my_reverse,2),$(l),$(l)],
+  [l]/0)
+]).
