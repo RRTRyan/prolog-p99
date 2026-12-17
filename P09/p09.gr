@@ -1,0 +1,38 @@
+:- assert_clauses(n(transfer,4),[
+ clause([n(transfer,4),$(x),[n([],0)],[n([],0)],[n('.',2),$(x),[n([],0)]]],
+  [&],
+  [x]/0),
+ clause([n(transfer,4),$(x),[n('.',2),$(y),$(ys)],[n('.',2),$(y),$(ys)],[n('.',2),$(x),[n([],0)]]],
+  [~,[=,$(x),$(y)]],
+  [x,y,ys]/0),
+ clause([n(transfer,4),$(x),[n('.',2),$(x),$(xs)],$(ys),[n('.',2),$(x),$(zs)]],
+  [n(transfer,4),$(x),$(xs),$(ys),$(zs)],
+  [x,xs,ys,zs]/0)
+]).
+
+:- assert_clauses(n(pack,2),[
+ clause([n(pack,2),[n([],0)],[n([],0)]],
+  [&],
+  []/0),
+ clause([n(pack,2),[n('.',2),$(x),$(xs)],[n('.',2),$(z),$(zs)]],
+  [&,[n(transfer,4),$(x),$(xs),$(ys),$(z)],[n(pack,2),$(ys),$(zs)]],
+  [x,xs,z,zs,ys]/0)
+]).
+
+:- assert_clauses(n(concat,2),[
+ clause([n(concat,2),[n([],0)],[n([],0)]],
+  [&],
+  []/0),
+ clause([n(concat,2),[n('.',2),$(l),$(ls)],$(r)],
+  [&,[n(concat,2),$(ls),$(r1)],[n(append,3),$(l),$(r1),$(r)]],
+  [l,ls,r,r1]/0)
+]).
+
+:- assert_clauses(n(run,1),[
+ clause([n(run,1),[n('.',2),$(x),[n([],0)]]],
+  [&],
+  [x]/0),
+ clause([n(run,1),[n('.',2),$(x),[n('.',2),$(x),$(l)]]],
+  [n(run,1),[n('.',2),$(x),$(l)]],
+  [x,l]/0)
+]).

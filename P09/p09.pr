@@ -1,0 +1,578 @@
+/* p09.pr — Formal proofs for P09: Pack consecutive duplicates into sublists */
+
+:- initialize.
+
+:- tex_file($(tmp)/p09).
+:- thm_file($(tmp)/p09).
+
+:- needs_gr($(tmp)/p09).
+:- needs_gr($(lib)/nat/nat).
+:- needs_thm($(lib)/nat/nat).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/list/list).
+
+% ============================================================
+% Part A. transfer/4
+% ============================================================
+
+:- lemma(transfer:append,
+all [x,xs,ys,z]: succeeds transfer(?x,?xs,?ys,?z) =>
+  succeeds append(?z,?ys,[?x|?xs]),
+induction(
+ [all [x,xs,ys,z]: succeeds transfer(?x,?xs,?ys,?z) =>
+   succeeds append(?z,?ys,[?x|?xs])],
+ [step([x],
+   [],
+   [succeeds append([],[],[]),
+    succeeds append([?x],[],[?x])],
+   succeeds append([?x],[],[?x])),
+  step([x,y,ys],
+   [?x <> ?y],
+   [succeeds append([],[?y|?ys],[?y|?ys]),
+    succeeds append([?x],[?y|?ys],[?x,?y|?ys])],
+   succeeds append([?x],[?y|?ys],[?x,?y|?ys])),
+  step([x,xs,ys,zs],
+   [succeeds append(?zs,?ys,[?x|?xs]),
+    succeeds transfer(?x,?xs,?ys,?zs)],
+   [],
+   succeeds append([?x|?zs],?ys,[?x,?x|?xs]))])
+).
+
+:- lemma(transfer:suffix,
+all [x,xs,ys,z]: succeeds transfer(?x,?xs,?ys,?z) =>
+  (ex w: succeeds append(?w,?ys,?xs)),
+induction(
+ [all [x,xs,ys,z]: succeeds transfer(?x,?xs,?ys,?z) =>
+   (ex w: succeeds append(?w,?ys,?xs))],
+ [step([x],
+   [],
+   [succeeds append([],[],[]),
+    ex w: succeeds append(?w,[],[])],
+   ex w: succeeds append(?w,[],[])),
+  step([x,y,ys],
+   [?x <> ?y],
+   [succeeds append([],[?y|?ys],[?y|?ys]),
+    ex w: succeeds append(?w,[?y|?ys],[?y|?ys])],
+   ex w: succeeds append(?w,[?y|?ys],[?y|?ys])),
+  step([x,xs,ys,zs],
+   [ex w: succeeds append(?w,?ys,?xs),
+    succeeds transfer(?x,?xs,?ys,?zs)],
+   exist(w,
+    succeeds append(?w,?ys,?xs),
+    [succeeds append([?x|?w],?ys,[?x|?xs]),
+     ex w: succeeds append(?w,?ys,[?x|?xs])],
+    ex w: succeeds append(?w,?ys,[?x|?xs])),
+   ex w: succeeds append(?w,?ys,[?x|?xs]))])
+).
+
+:- lemma(transfer:head,
+all [x,xs,ys,z]: succeeds transfer(?x,?xs,?ys,?z) => (ex z1: ?z = [?x|?z1]),
+induction(
+ [all [x,xs,ys,z]: succeeds transfer(?x,?xs,?ys,?z) =>
+   (ex z1: ?z = [?x|?z1])],
+ [step([x],
+   [],
+   [[?x] = [?x|[]],
+    ex z1: [?x] = [?x|?z1]],
+   ex z1: [?x] = [?x|?z1]),
+  step([x,y,ys],
+   [?x <> ?y],
+   [[?x] = [?x|[]],
+    ex z1: [?x] = [?x|?z1]],
+   ex z1: [?x] = [?x|?z1]),
+  step([x,xs,ys,zs],
+   [ex z1: ?zs = [?x|?z1],
+    succeeds transfer(?x,?xs,?ys,?zs)],
+   [[?x|?zs] = [?x|?zs],
+    ex z1: [?x|?zs] = [?x|?z1]],
+   ex z1: [?x|?zs] = [?x|?z1])])
+).
+
+:- lemma(transfer:run,
+all [x,xs,ys,z]: succeeds transfer(?x,?xs,?ys,?z) => succeeds run(?z),
+induction(
+ [all [x,xs,ys,z]: succeeds transfer(?x,?xs,?ys,?z) => succeeds run(?z)],
+ [step([x],
+   [],
+   succeeds run([?x]),
+   succeeds run([?x])),
+  step([x,y,ys],
+   [?x <> ?y],
+   succeeds run([?x]),
+   succeeds run([?x])),
+  step([x,xs,ys,zs],
+   [succeeds run(?zs),
+    succeeds transfer(?x,?xs,?ys,?zs)],
+   [ex z1: ?zs = [?x|?z1] by lemma(transfer:head),
+    exist(z1,
+     ?zs = [?x|?z1],
+     [succeeds run([?x|?z1]),
+      succeeds run([?x,?x|?z1]),
+      succeeds run([?x|?zs])],
+     succeeds run([?x|?zs]))],
+   succeeds run([?x|?zs]))])
+).
+
+:- lemma(transfer:types,
+all [x,xs,ys,z]: succeeds transfer(?x,?xs,?ys,?z) => succeeds list(?z),
+induction(
+ [all [x,xs,ys,z]: succeeds transfer(?x,?xs,?ys,?z) => succeeds list(?z)],
+ [step([x],
+   [],
+   [succeeds list([]), succeeds list([?x])],
+   succeeds list([?x])),
+  step([x,y,ys],
+   [?x <> ?y],
+   [succeeds list([]), succeeds list([?x])],
+   succeeds list([?x])),
+  step([x,xs,ys,zs],
+   [succeeds list(?zs),
+    succeeds transfer(?x,?xs,?ys,?zs)],
+   [],
+   succeeds list([?x|?zs]))])
+).
+
+:- lemma(transfer:ground,
+all [x,xs,ys,z]: succeeds transfer(?x,?xs,?ys,?z) & gr(?x) & gr(?xs) =>
+  gr(?ys) & gr(?z),
+[induction(
+  [all [x,xs,ys,z]: succeeds transfer(?x,?xs,?ys,?z) =>
+    gr(?x) & gr(?xs) => gr(?ys) & gr(?z)],
+  [step([x],
+    [],
+    assume(gr(?x) & gr([]), [gr([?x])], gr([]) & gr([?x])),
+    gr(?x) & gr([]) => gr([]) & gr([?x])),
+   step([x,y,ys],
+    [?x <> ?y],
+    assume(gr(?x) & gr([?y|?ys]), [gr([?x])], gr([?y|?ys]) & gr([?x])),
+    gr(?x) & gr([?y|?ys]) => gr([?y|?ys]) & gr([?x])),
+   step([x,xs,ys,zs],
+    [gr(?x) & gr(?xs) => gr(?ys) & gr(?zs),
+     succeeds transfer(?x,?xs,?ys,?zs)],
+    assume(gr(?x) & gr([?x|?xs]),
+     [gr(?xs),
+      gr(?ys) & gr(?zs),
+      gr([?x|?zs])],
+     gr(?ys) & gr([?x|?zs])),
+    gr(?x) & gr([?x|?xs]) => gr(?ys) & gr([?x|?zs]))]),
+ assume(succeeds transfer(?x,?xs,?ys,?z) & gr(?x) & gr(?xs),
+  [gr(?x) & gr(?xs) => gr(?ys) & gr(?z),
+   gr(?ys) & gr(?z)],
+  gr(?ys) & gr(?z))]
+).
+
+:- lemma(transfer:termination,
+all [x,xs,ys,z]: succeeds list(?xs) & gr(?x) & gr(?xs) =>
+  terminates transfer(?x,?xs,?ys,?z),
+[induction(
+  [all xs: succeeds list(?xs) =>
+    (all [x,ys,z]: gr(?x) & gr(?xs) => terminates transfer(?x,?xs,?ys,?z))],
+  [step([],
+    [],
+    assume(gr(?x) & gr([]),
+     terminates transfer(?x,[],?ys,?z) by completion,
+     terminates transfer(?x,[],?ys,?z)),
+    all [x,ys,z]: gr(?x) & gr([]) => terminates transfer(?x,[],?ys,?z)),
+   step([y,l],
+    [all [x,ys,z]: gr(?x) & gr(?l) => terminates transfer(?x,?l,?ys,?z),
+     succeeds list(?l)],
+    assume(gr(?x) & gr([?y|?l]),
+     [gr(?y),
+      gr(?l),
+      terminates transfer(?x,?l,?ys,?zs),
+      all zs: terminates transfer(?x,?l,?ys,?zs),
+      terminates transfer(?x,[?y|?l],?ys,?z) by completion],
+     terminates transfer(?x,[?y|?l],?ys,?z)),
+    all [x,ys,z]: gr(?x) & gr([?y|?l]) =>
+      terminates transfer(?x,[?y|?l],?ys,?z))]),
+ assume(succeeds list(?xs) & gr(?x) & gr(?xs),
+  [all [x,ys,z]: gr(?x) & gr(?xs) => terminates transfer(?x,?xs,?ys,?z),
+   terminates transfer(?x,?xs,?ys,?z)],
+  terminates transfer(?x,?xs,?ys,?z))]
+).
+
+:- lemma(transfer:uniqueness,
+all [x,xs,ys,z,v,w]: succeeds transfer(?x,?xs,?ys,?z) &
+  succeeds transfer(?x,?xs,?v,?w) => ?ys = ?v & ?z = ?w,
+[induction(
+  [all [x,xs,ys,z]: succeeds transfer(?x,?xs,?ys,?z) =>
+    (all [v,w]: succeeds transfer(?x,?xs,?v,?w) => ?ys = ?v & ?z = ?w)],
+  [step([x],
+    [],
+    assume(succeeds transfer(?x,[],?v,?w),
+     [def succeeds transfer(?x,[],?v,?w) by completion,
+      [] = ?v & [?x] = ?w],
+     [] = ?v & [?x] = ?w),
+    all [v,w]: succeeds transfer(?x,[],?v,?w) => [] = ?v & [?x] = ?w),
+   step([x,y,ys],
+    [?x <> ?y],
+    assume(succeeds transfer(?x,[?y|?ys],?v,?w),
+     [def succeeds transfer(?x,[?y|?ys],?v,?w) by completion,
+      cases(
+       ?v = [?y|?ys] & ?w = [?x] & ?x <> ?y,
+       [[?y|?ys] = ?v & [?x] = ?w],
+       ex zs: ?x = ?y & ?w = [?x|?zs] & succeeds transfer(?x,?ys,?v,?zs),
+       [exist(zs,
+         ?x = ?y & ?w = [?x|?zs] & succeeds transfer(?x,?ys,?v,?zs),
+         [ff],
+         [?y|?ys] = ?v & [?x] = ?w)],
+       [?y|?ys] = ?v & [?x] = ?w)],
+     [?y|?ys] = ?v & [?x] = ?w),
+    all [v,w]: succeeds transfer(?x,[?y|?ys],?v,?w) =>
+      [?y|?ys] = ?v & [?x] = ?w),
+   step([x,xs,ys,zs],
+    [all [v,w]: succeeds transfer(?x,?xs,?v,?w) => ?ys = ?v & ?zs = ?w,
+     succeeds transfer(?x,?xs,?ys,?zs)],
+    assume(succeeds transfer(?x,[?x|?xs],?v,?w),
+     [def succeeds transfer(?x,[?x|?xs],?v,?w) by completion,
+      cases(
+       ?v = [?x|?xs] & ?w = [?x] & ?x <> ?x,
+       [?x = ?x,
+        ff],
+       ex zs0: ?w = [?x|?zs0] & succeeds transfer(?x,?xs,?v,?zs0),
+       [exist(zs0,
+         ?w = [?x|?zs0] & succeeds transfer(?x,?xs,?v,?zs0),
+         [?ys = ?v & ?zs = ?zs0,
+          ?ys = ?v & [?x|?zs] = ?w],
+         ?ys = ?v & [?x|?zs] = ?w)],
+       ?ys = ?v & [?x|?zs] = ?w)],
+     ?ys = ?v & [?x|?zs] = ?w),
+    all [v,w]: succeeds transfer(?x,[?x|?xs],?v,?w) =>
+      ?ys = ?v & [?x|?zs] = ?w)]),
+ assume(succeeds transfer(?x,?xs,?ys,?z) & succeeds transfer(?x,?xs,?v,?w),
+  [all [v,w]: succeeds transfer(?x,?xs,?v,?w) => ?ys = ?v & ?z = ?w,
+   ?ys = ?v & ?z = ?w],
+  ?ys = ?v & ?z = ?w)]
+).
+
+:- lemma(transfer:existence,
+all [x,xs]: succeeds list(?xs) => (ex [ys,z]: succeeds transfer(?x,?xs,?ys,?z)),
+[induction(
+  [all xs: succeeds list(?xs) =>
+    (all x: ex [ys,z]: succeeds transfer(?x,?xs,?ys,?z))],
+  [step([],
+    [],
+    [succeeds transfer(?x,[],[],[?x]),
+     ex [ys,z]: succeeds transfer(?x,[],?ys,?z)],
+    all x: ex [ys,z]: succeeds transfer(?x,[],?ys,?z)),
+   step([y,l],
+    [all x: ex [ys,z]: succeeds transfer(?x,?l,?ys,?z),
+     succeeds list(?l)],
+    [?x = ?y \/ ?x <> ?y,
+     cases(
+      ?x = ?y,
+      [ex [ys,z]: succeeds transfer(?x,?l,?ys,?z),
+       exist([ys,z],
+        succeeds transfer(?x,?l,?ys,?z),
+        [succeeds transfer(?x,[?x|?l],?ys,[?x|?z]),
+         succeeds transfer(?x,[?y|?l],?ys,[?x|?z]),
+         ex [ys,z]: succeeds transfer(?x,[?y|?l],?ys,?z)],
+        ex [ys,z]: succeeds transfer(?x,[?y|?l],?ys,?z))],
+      ?x <> ?y,
+      [succeeds transfer(?x,[?y|?l],[?y|?l],[?x]),
+       ex [ys,z]: succeeds transfer(?x,[?y|?l],?ys,?z)],
+      ex [ys,z]: succeeds transfer(?x,[?y|?l],?ys,?z))],
+    all x: ex [ys,z]: succeeds transfer(?x,[?y|?l],?ys,?z))]),
+ assume(succeeds list(?xs),
+  [all x: ex [ys,z]: succeeds transfer(?x,?xs,?ys,?z),
+   ex [ys,z]: succeeds transfer(?x,?xs,?ys,?z)],
+  ex [ys,z]: succeeds transfer(?x,?xs,?ys,?z))]
+).
+
+% ============================================================
+% Part B. pack/2 (properties by success induction)
+% ============================================================
+
+:- lemma(pack:types,
+all [l,ps]: succeeds pack(?l,?ps) => succeeds list(?l) & succeeds list(?ps),
+induction(
+ [all [l,ps]: succeeds pack(?l,?ps) => succeeds list(?l) & succeeds list(?ps)],
+ [step([],
+   [],
+   succeeds list([]),
+   succeeds list([]) & succeeds list([])),
+  step([x,xs,z,zs,ys],
+   [succeeds list(?ys) & succeeds list(?zs),
+    succeeds transfer(?x,?xs,?ys,?z),
+    succeeds pack(?ys,?zs)],
+   [succeeds append(?z,?ys,[?x|?xs]) by lemma(transfer:append),
+    succeeds list([?x|?xs]) by lemma(append:types:2)],
+   succeeds list([?x|?xs]) & succeeds list([?z|?zs]))])
+).
+
+:- lemma(pack:ground,
+all [l,ps]: succeeds pack(?l,?ps) & gr(?l) => gr(?ps),
+[induction(
+  [all [l,ps]: succeeds pack(?l,?ps) => gr(?l) => gr(?ps)],
+  [step([],
+    [],
+    assume(gr([]), [], gr([])),
+    gr([]) => gr([])),
+   step([x,xs,z,zs,ys],
+    [gr(?ys) => gr(?zs),
+     succeeds transfer(?x,?xs,?ys,?z),
+     succeeds pack(?ys,?zs)],
+    assume(gr([?x|?xs]),
+     [gr(?x),
+      gr(?xs),
+      gr(?ys) & gr(?z) by lemma(transfer:ground),
+      gr(?zs)],
+     gr([?z|?zs])),
+    gr([?x|?xs]) => gr([?z|?zs]))]),
+ assume(succeeds pack(?l,?ps) & gr(?l),
+  [gr(?l) => gr(?ps),
+   gr(?ps)],
+  gr(?ps))]
+).
+
+% Correctness 1: concatenating the packs gives back the list.
+:- theorem(pack:concat,
+all [l,ps]: succeeds pack(?l,?ps) => succeeds concat(?ps,?l),
+induction(
+ [all [l,ps]: succeeds pack(?l,?ps) => succeeds concat(?ps,?l)],
+ [step([],
+   [],
+   succeeds concat([],[]),
+   succeeds concat([],[])),
+  step([x,xs,z,zs,ys],
+   [succeeds concat(?zs,?ys),
+    succeeds transfer(?x,?xs,?ys,?z),
+    succeeds pack(?ys,?zs)],
+   [succeeds append(?z,?ys,[?x|?xs]) by lemma(transfer:append),
+    succeeds concat([?z|?zs],[?x|?xs])],
+   succeeds concat([?z|?zs],[?x|?xs]))])
+).
+
+% Correctness 2: every pack is a non-empty run of equal elements.
+:- theorem(pack:run,
+all [l,ps,p]: succeeds pack(?l,?ps) & succeeds member(?p,?ps) =>
+  succeeds run(?p),
+[induction(
+  [all [l,ps]: succeeds pack(?l,?ps) =>
+    (all p: succeeds member(?p,?ps) => succeeds run(?p))],
+  [step([],
+    [],
+    assume(succeeds member(?p,[]),
+     [def succeeds member(?p,[]) by completion,
+      ff],
+     succeeds run(?p)),
+    all p: succeeds member(?p,[]) => succeeds run(?p)),
+   step([x,xs,z,zs,ys],
+    [all p: succeeds member(?p,?zs) => succeeds run(?p),
+     succeeds transfer(?x,?xs,?ys,?z),
+     succeeds pack(?ys,?zs)],
+    assume(succeeds member(?p,[?z|?zs]),
+     [def succeeds member(?p,[?z|?zs]) by completion,
+      cases(
+       ?p = ?z,
+       [succeeds run(?z) by lemma(transfer:run),
+        succeeds run(?p)],
+       succeeds member(?p,?zs),
+       [succeeds run(?p)],
+       succeeds run(?p))],
+     succeeds run(?p)),
+    all p: succeeds member(?p,[?z|?zs]) => succeeds run(?p))]),
+ assume(succeeds pack(?l,?ps) & succeeds member(?p,?ps),
+  [all p: succeeds member(?p,?ps) => succeeds run(?p),
+   succeeds run(?p)],
+  succeeds run(?p))]
+).
+
+:- lemma(pack:uniqueness,
+all [l,ps,qs]: succeeds pack(?l,?ps) & succeeds pack(?l,?qs) => ?ps = ?qs,
+[induction(
+  [all [l,ps]: succeeds pack(?l,?ps) =>
+    (all qs: succeeds pack(?l,?qs) => ?ps = ?qs)],
+  [step([],
+    [],
+    assume(succeeds pack([],?qs),
+     [def succeeds pack([],?qs) by completion,
+      [] = ?qs],
+     [] = ?qs),
+    all qs: succeeds pack([],?qs) => [] = ?qs),
+   step([x,xs,z,zs,ys],
+    [all qs: succeeds pack(?ys,?qs) => ?zs = ?qs,
+     succeeds transfer(?x,?xs,?ys,?z),
+     succeeds pack(?ys,?zs)],
+    assume(succeeds pack([?x|?xs],?qs),
+     [def succeeds pack([?x|?xs],?qs) by completion,
+      ex [z0,zs0,ys0]: ?qs = [?z0|?zs0] &
+        succeeds transfer(?x,?xs,?ys0,?z0) & succeeds pack(?ys0,?zs0),
+      exist([z0,zs0,ys0],
+       ?qs = [?z0|?zs0] &
+        succeeds transfer(?x,?xs,?ys0,?z0) & succeeds pack(?ys0,?zs0),
+       [?ys = ?ys0 & ?z = ?z0 by lemma(transfer:uniqueness),
+        succeeds pack(?ys,?zs0),
+        ?zs = ?zs0,
+        [?z|?zs] = ?qs],
+       [?z|?zs] = ?qs)],
+     [?z|?zs] = ?qs),
+    all qs: succeeds pack([?x|?xs],?qs) => [?z|?zs] = ?qs)]),
+ assume(succeeds pack(?l,?ps) & succeeds pack(?l,?qs),
+  [all qs: succeeds pack(?l,?qs) => ?ps = ?qs,
+   ?ps = ?qs],
+  ?ps = ?qs)]
+).
+
+% ============================================================
+% Part C. pack/2: termination and existence
+% The recursive call is on a suffix Ys of the tail, not on the
+% tail itself, so we use strengthened induction on a bound N
+% for the length: lh(L) @=< N.
+% ============================================================
+
+:- lemma(pack:bound,
+all [x,xs,ys,z,n]: succeeds transfer(?x,?xs,?ys,?z) & succeeds list(?xs) &
+  succeeds lh(?xs) @=< ?n => succeeds list(?ys) & succeeds lh(?ys) @=< ?n,
+assume(succeeds transfer(?x,?xs,?ys,?z) & succeeds list(?xs) &
+  succeeds lh(?xs) @=< ?n,
+ [ex w: succeeds append(?w,?ys,?xs) by lemma(transfer:suffix),
+  exist(w,
+   succeeds append(?w,?ys,?xs),
+   [succeeds list(?ys) by lemma(append:types:3),
+    succeeds lh(?ys) @=< lh(?xs) by corollary(append:lh:leq:second),
+    succeeds lh(?ys) @=< ?n by theorem(leq:transitive)],
+   succeeds list(?ys) & succeeds lh(?ys) @=< ?n)],
+ succeeds list(?ys) & succeeds lh(?ys) @=< ?n)
+).
+
+:- lemma(pack:termination:bound,
+all n: succeeds nat(?n) =>
+  (all [l,ps]: succeeds list(?l) & gr(?l) & succeeds lh(?l) @=< ?n =>
+     terminates pack(?l,?ps)),
+induction(
+ [all n: succeeds nat(?n) =>
+   (all [l,ps]: succeeds list(?l) & gr(?l) & succeeds lh(?l) @=< ?n =>
+      terminates pack(?l,?ps))],
+ [step([],
+   [],
+   assume(succeeds list(?l) & gr(?l) & succeeds lh(?l) @=< 0,
+    [def succeeds lh(?l) @=< 0 by completion,
+     lh(?l) = 0,
+     ?l = [] by corollary(lh:zero),
+     terminates pack([],?ps) by completion,
+     terminates pack(?l,?ps)],
+    terminates pack(?l,?ps)),
+   all [l,ps]: succeeds list(?l) & gr(?l) & succeeds lh(?l) @=< 0 =>
+     terminates pack(?l,?ps)),
+  step([n],
+   [all [l,ps]: succeeds list(?l) & gr(?l) & succeeds lh(?l) @=< ?n =>
+      terminates pack(?l,?ps),
+    succeeds nat(?n)],
+   assume(succeeds list(?l) & gr(?l) & succeeds lh(?l) @=< s(?n),
+    [def succeeds list(?l) by completion,
+     cases(
+      ?l = [],
+      [terminates pack([],?ps) by completion,
+       terminates pack(?l,?ps)],
+      ex [x,xs]: ?l = [?x|?xs] & succeeds list(?xs),
+      [exist([x,xs],
+        ?l = [?x|?xs] & succeeds list(?xs),
+        [lh([?x|?xs]) = s(lh(?xs)) by corollary(lh:cons),
+         succeeds lh([?x|?xs]) @=< s(?n),
+         succeeds s(lh(?xs)) @=< s(?n),
+         def succeeds s(lh(?xs)) @=< s(?n) by completion,
+         succeeds lh(?xs) @=< ?n,
+         gr([?x|?xs]),
+         gr(?x),
+         gr(?xs),
+         terminates transfer(?x,?xs,?ys,?z) by lemma(transfer:termination),
+         assume(succeeds transfer(?x,?xs,?ys,?z),
+          [succeeds list(?ys) & succeeds lh(?ys) @=< ?n by lemma(pack:bound),
+           gr(?ys) & gr(?z) by lemma(transfer:ground),
+           succeeds list(?ys) & gr(?ys) & succeeds lh(?ys) @=< ?n,
+           terminates pack(?ys,?zs)],
+          terminates pack(?ys,?zs)),
+         terminates (transfer(?x,?xs,?ys,?z) & pack(?ys,?zs)),
+         all [z,zs,ys]: terminates (transfer(?x,?xs,?ys,?z) & pack(?ys,?zs)),
+         terminates pack([?x|?xs],?ps) by completion,
+         terminates pack(?l,?ps)],
+        terminates pack(?l,?ps))],
+      terminates pack(?l,?ps))],
+    terminates pack(?l,?ps)),
+   all [l,ps]: succeeds list(?l) & gr(?l) & succeeds lh(?l) @=< s(?n) =>
+     terminates pack(?l,?ps))])
+).
+
+:- theorem(pack:termination,
+all [l,ps]: succeeds list(?l) & gr(?l) => terminates pack(?l,?ps),
+assume(succeeds list(?l) & gr(?l),
+ [succeeds nat(lh(?l)) by corollary(lh:types),
+  succeeds lh(?l) @=< lh(?l) by theorem(leq:reflexive),
+  all [l1,ps]: succeeds list(?l1) & gr(?l1) & succeeds lh(?l1) @=< lh(?l) =>
+    terminates pack(?l1,?ps) by lemma(pack:termination:bound),
+  terminates pack(?l,?ps)],
+ terminates pack(?l,?ps))
+).
+
+:- lemma(pack:existence:bound,
+all n: succeeds nat(?n) =>
+  (all l: succeeds list(?l) & succeeds lh(?l) @=< ?n =>
+     (ex ps: succeeds pack(?l,?ps))),
+induction(
+ [all n: succeeds nat(?n) =>
+   (all l: succeeds list(?l) & succeeds lh(?l) @=< ?n =>
+      (ex ps: succeeds pack(?l,?ps)))],
+ [step([],
+   [],
+   assume(succeeds list(?l) & succeeds lh(?l) @=< 0,
+    [def succeeds lh(?l) @=< 0 by completion,
+     lh(?l) = 0,
+     ?l = [] by corollary(lh:zero),
+     succeeds pack([],[]),
+     succeeds pack(?l,[]),
+     ex ps: succeeds pack(?l,?ps)],
+    ex ps: succeeds pack(?l,?ps)),
+   all l: succeeds list(?l) & succeeds lh(?l) @=< 0 =>
+     (ex ps: succeeds pack(?l,?ps))),
+  step([n],
+   [all l: succeeds list(?l) & succeeds lh(?l) @=< ?n =>
+      (ex ps: succeeds pack(?l,?ps)),
+    succeeds nat(?n)],
+   assume(succeeds list(?l) & succeeds lh(?l) @=< s(?n),
+    [def succeeds list(?l) by completion,
+     cases(
+      ?l = [],
+      [succeeds pack([],[]),
+       succeeds pack(?l,[]),
+       ex ps: succeeds pack(?l,?ps)],
+      ex [x,xs]: ?l = [?x|?xs] & succeeds list(?xs),
+      [exist([x,xs],
+        ?l = [?x|?xs] & succeeds list(?xs),
+        [lh([?x|?xs]) = s(lh(?xs)) by corollary(lh:cons),
+         succeeds lh([?x|?xs]) @=< s(?n),
+         succeeds s(lh(?xs)) @=< s(?n),
+         def succeeds s(lh(?xs)) @=< s(?n) by completion,
+         succeeds lh(?xs) @=< ?n,
+         ex [ys,z]: succeeds transfer(?x,?xs,?ys,?z)
+           by lemma(transfer:existence),
+         exist([ys,z],
+          succeeds transfer(?x,?xs,?ys,?z),
+          [succeeds list(?ys) & succeeds lh(?ys) @=< ?n by lemma(pack:bound),
+           ex ps: succeeds pack(?ys,?ps),
+           exist(zs,
+            succeeds pack(?ys,?zs),
+            [succeeds pack([?x|?xs],[?z|?zs]),
+             succeeds pack(?l,[?z|?zs]),
+             ex ps: succeeds pack(?l,?ps)],
+            ex ps: succeeds pack(?l,?ps))],
+          ex ps: succeeds pack(?l,?ps))],
+        ex ps: succeeds pack(?l,?ps))],
+      ex ps: succeeds pack(?l,?ps))],
+    ex ps: succeeds pack(?l,?ps)),
+   all l: succeeds list(?l) & succeeds lh(?l) @=< s(?n) =>
+     (ex ps: succeeds pack(?l,?ps)))])
+).
+
+:- theorem(pack:existence,
+all l: succeeds list(?l) => (ex ps: succeeds pack(?l,?ps)),
+assume(succeeds list(?l),
+ [succeeds nat(lh(?l)) by corollary(lh:types),
+  succeeds lh(?l) @=< lh(?l) by theorem(leq:reflexive),
+  all l1: succeeds list(?l1) & succeeds lh(?l1) @=< lh(?l) =>
+    (ex ps: succeeds pack(?l1,?ps)) by lemma(pack:existence:bound),
+  ex ps: succeeds pack(?l,?ps)],
+ ex ps: succeeds pack(?l,?ps))
+).
+
+:- bye(p09).
