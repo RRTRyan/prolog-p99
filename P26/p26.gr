@@ -1,0 +1,29 @@
+:- assert_clauses(n(combination,3),[
+ clause([n(combination,3),[n(0,0)],$(l),[n([],0)]],
+  [&],
+  [l]/0),
+ clause([n(combination,3),[n(s,1),$(k)],$(l),[n('.',2),$(x),$(xs)]],
+  [&,[n(el,3),$(x),$(l),$(r)],[n(combination,3),$(k),$(r),$(xs)]],
+  [k,l,x,xs,r]/0)
+]).
+
+:- assert_clauses(n(el,3),[
+ clause([n(el,3),$(x),[n('.',2),$(x),$(l)],$(l)],
+  [&],
+  [x,l]/0),
+ clause([n(el,3),$(x),[n('.',2),$(y),$(l)],$(r)],
+  [n(el,3),$(x),$(l),$(r)],
+  [x,y,l,r]/0)
+]).
+
+:- assert_clauses(n(subseq,2),[
+ clause([n(subseq,2),[n([],0)],[n([],0)]],
+  [&],
+  []/0),
+ clause([n(subseq,2),[n('.',2),$(x),$(xs)],[n('.',2),$(x),$(ys)]],
+  [n(subseq,2),$(xs),$(ys)],
+  [x,xs,ys]/0),
+ clause([n(subseq,2),$(xs),[n('.',2),$(y),$(ys)]],
+  [n(subseq,2),$(xs),$(ys)],
+  [xs,y,ys]/0)
+]).

@@ -1,0 +1,339 @@
+/* p26.pr — Formal proofs for P26: Generate the combinations of K objects */
+
+:- initialize.
+
+:- tex_file($(tmp)/p26).
+:- thm_file($(tmp)/p26).
+
+:- needs_gr($(tmp)/p26).
+:- needs_gr($(lib)/nat/nat).
+:- needs_thm($(lib)/nat/nat).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/list/list).
+
+% ============================================================
+% Part A. el/3 and subseq/2
+% ============================================================
+
+:- lemma(el:types,
+all [x,l,r]: succeeds el(?x,?l,?r) & succeeds list(?l) =>
+  succeeds list(?r) & succeeds lh(?r) @< lh(?l),
+[induction(
+  [all [x,l,r]: succeeds el(?x,?l,?r) =>
+    succeeds list(?l) => succeeds list(?r) & succeeds lh(?r) @< lh(?l)],
+  [step([x,l], [],
+    assume(succeeds list([?x|?l]),
+     [def succeeds list([?x|?l]) by completion,
+      succeeds list(?l),
+      lh([?x|?l]) = s(lh(?l)) by corollary(lh:cons),
+      succeeds nat(lh(?l)) by corollary(lh:types),
+      succeeds lh(?l) @< s(lh(?l)) by lemma(less:one),
+      succeeds lh(?l) @< lh([?x|?l])],
+     succeeds list(?l) & succeeds lh(?l) @< lh([?x|?l])),
+    succeeds list([?x|?l]) => succeeds list(?l) & succeeds lh(?l) @< lh([?x|?l])),
+   step([x,y,l,r],
+    [succeeds list(?l) => succeeds list(?r) & succeeds lh(?r) @< lh(?l),
+     succeeds el(?x,?l,?r)],
+    assume(succeeds list([?y|?l]),
+     [def succeeds list([?y|?l]) by completion,
+      succeeds list(?l),
+      succeeds list(?r) & succeeds lh(?r) @< lh(?l),
+      succeeds lh(?r) @< s(lh(?l)) by lemma(less:weakening),
+      lh([?y|?l]) = s(lh(?l)) by corollary(lh:cons),
+      succeeds lh(?r) @< lh([?y|?l])],
+     succeeds list(?r) & succeeds lh(?r) @< lh([?y|?l])),
+    succeeds list([?y|?l]) => succeeds list(?r) & succeeds lh(?r) @< lh([?y|?l]))]),
+ assume(succeeds el(?x,?l,?r) & succeeds list(?l),
+  [succeeds list(?l) => succeeds list(?r) & succeeds lh(?r) @< lh(?l),
+   succeeds list(?r) & succeeds lh(?r) @< lh(?l)],
+  succeeds list(?r) & succeeds lh(?r) @< lh(?l))]
+).
+
+:- lemma(el:ground,
+all [x,l,r]: succeeds el(?x,?l,?r) & gr(?l) => gr(?x) & gr(?r),
+[induction(
+  [all [x,l,r]: succeeds el(?x,?l,?r) => gr(?l) => gr(?x) & gr(?r)],
+  [step([x,l], [], assume(gr([?x|?l]), [], gr(?x) & gr(?l)),
+    gr([?x|?l]) => gr(?x) & gr(?l)),
+   step([x,y,l,r],
+    [gr(?l) => gr(?x) & gr(?r), succeeds el(?x,?l,?r)],
+    assume(gr([?y|?l]), [gr(?l), gr(?x) & gr(?r)], gr(?x) & gr(?r)),
+    gr([?y|?l]) => gr(?x) & gr(?r))]),
+ assume(succeeds el(?x,?l,?r) & gr(?l),
+  [gr(?l) => gr(?x) & gr(?r), gr(?x) & gr(?r)],
+  gr(?x) & gr(?r))]
+).
+
+:- lemma(el:termination,
+all [x,l,r]: succeeds list(?l) => terminates el(?x,?l,?r),
+[induction(
+  [all l: succeeds list(?l) => (all [x,r]: terminates el(?x,?l,?r))],
+  [step([], [],
+    terminates el(?x,[],?r) by completion,
+    all [x,r]: terminates el(?x,[],?r)),
+   step([y,l],
+    [all [x,r]: terminates el(?x,?l,?r), succeeds list(?l)],
+    terminates el(?x,[?y|?l],?r) by completion,
+    all [x,r]: terminates el(?x,[?y|?l],?r))]),
+ assume(succeeds list(?l),
+  [all [x,r]: terminates el(?x,?l,?r), terminates el(?x,?l,?r)],
+  terminates el(?x,?l,?r))]
+).
+
+% el picks X and leaves the suffix after it: X followed by a subsequence of
+% that suffix is a subsequence of L.
+:- lemma(el:subseq,
+all [x,l,r,xs]: succeeds el(?x,?l,?r) & succeeds subseq(?xs,?r) =>
+  succeeds subseq([?x|?xs],?l),
+[induction(
+  [all [x,l,r]: succeeds el(?x,?l,?r) =>
+    (all xs: succeeds subseq(?xs,?r) => succeeds subseq([?x|?xs],?l))],
+  [step([x,l], [],
+    assume(succeeds subseq(?xs,?l), succeeds subseq([?x|?xs],[?x|?l]),
+     succeeds subseq([?x|?xs],[?x|?l])),
+    all xs: succeeds subseq(?xs,?l) => succeeds subseq([?x|?xs],[?x|?l])),
+   step([x,y,l,r],
+    [all xs: succeeds subseq(?xs,?r) => succeeds subseq([?x|?xs],?l),
+     succeeds el(?x,?l,?r)],
+    assume(succeeds subseq(?xs,?r),
+     [succeeds subseq([?x|?xs],?l), succeeds subseq([?x|?xs],[?y|?l])],
+     succeeds subseq([?x|?xs],[?y|?l])),
+    all xs: succeeds subseq(?xs,?r) => succeeds subseq([?x|?xs],[?y|?l]))]),
+ assume(succeeds el(?x,?l,?r) & succeeds subseq(?xs,?r),
+  [all xs: succeeds subseq(?xs,?r) => succeeds subseq([?x|?xs],?l),
+   succeeds subseq([?x|?xs],?l)],
+  succeeds subseq([?x|?xs],?l))]
+).
+
+:- lemma(subseq:nil,
+all l: succeeds list(?l) => succeeds subseq([],?l),
+induction(
+ [all l: succeeds list(?l) => succeeds subseq([],?l)],
+ [step([], [], [], succeeds subseq([],[])),
+  step([y,l], [succeeds subseq([],?l), succeeds list(?l)], [],
+   succeeds subseq([],[?y|?l]))])
+).
+
+:- lemma(subseq:types,
+all [xs,ys]: succeeds subseq(?xs,?ys) => succeeds list(?xs) & succeeds list(?ys),
+induction(
+ [all [xs,ys]: succeeds subseq(?xs,?ys) => succeeds list(?xs) & succeeds list(?ys)],
+ [step([], [], [], succeeds list([]) & succeeds list([])),
+  step([x,xs,ys], [succeeds list(?xs) & succeeds list(?ys), succeeds subseq(?xs,?ys)],
+   [], succeeds list([?x|?xs]) & succeeds list([?x|?ys])),
+  step([xs,y,ys], [succeeds list(?xs) & succeeds list(?ys), succeeds subseq(?xs,?ys)],
+   [], succeeds list(?xs) & succeeds list([?y|?ys]))])
+).
+
+% ============================================================
+% Part B. combination/3
+% ============================================================
+
+:- lemma(combination:types,
+all [k,l,c]: succeeds combination(?k,?l,?c) =>
+  succeeds nat(?k) & succeeds list(?c) & lh(?c) = ?k,
+induction(
+ [all [k,l,c]: succeeds combination(?k,?l,?c) =>
+   succeeds nat(?k) & succeeds list(?c) & lh(?c) = ?k],
+ [step([l], [],
+   [succeeds nat(0), succeeds list([]), lh([]) = 0 by corollary(lh:nil)],
+   succeeds nat(0) & succeeds list([]) & lh([]) = 0),
+  step([k,l,x,xs,r],
+   [succeeds nat(?k) & succeeds list(?xs) & lh(?xs) = ?k,
+    succeeds el(?x,?l,?r),
+    succeeds combination(?k,?r,?xs)],
+   [succeeds nat(s(?k)), succeeds list([?x|?xs]),
+    lh([?x|?xs]) = s(lh(?xs)) by corollary(lh:cons),
+    lh([?x|?xs]) = s(?k)],
+   succeeds nat(s(?k)) & succeeds list([?x|?xs]) & lh([?x|?xs]) = s(?k))])
+).
+
+% Soundness: every combination is a subsequence of L.
+:- theorem(combination:subseq,
+all [k,l,c]: succeeds combination(?k,?l,?c) & succeeds list(?l) =>
+  succeeds subseq(?c,?l),
+[induction(
+  [all [k,l,c]: succeeds combination(?k,?l,?c) =>
+    succeeds list(?l) => succeeds subseq(?c,?l)],
+  [step([l], [],
+    assume(succeeds list(?l), succeeds subseq([],?l) by lemma(subseq:nil),
+     succeeds subseq([],?l)),
+    succeeds list(?l) => succeeds subseq([],?l)),
+   step([k,l,x,xs,r],
+    [succeeds list(?r) => succeeds subseq(?xs,?r),
+     succeeds el(?x,?l,?r),
+     succeeds combination(?k,?r,?xs)],
+    assume(succeeds list(?l),
+     [succeeds list(?r) & succeeds lh(?r) @< lh(?l) by lemma(el:types),
+      succeeds subseq(?xs,?r),
+      succeeds subseq([?x|?xs],?l) by lemma(el:subseq)],
+     succeeds subseq([?x|?xs],?l)),
+    succeeds list(?l) => succeeds subseq([?x|?xs],?l))]),
+ assume(succeeds combination(?k,?l,?c) & succeeds list(?l),
+  [succeeds list(?l) => succeeds subseq(?c,?l), succeeds subseq(?c,?l)],
+  succeeds subseq(?c,?l))]
+).
+
+:- lemma(combination:cons,
+all [k,y,l,c]: succeeds combination(?k,?l,?c) => succeeds combination(?k,[?y|?l],?c),
+assume(succeeds combination(?k,?l,?c),
+ [def succeeds combination(?k,?l,?c) by completion,
+  cases(
+   ?k = 0 & ?c = [],
+   succeeds combination(?k,[?y|?l],?c),
+   ex [k0,x,xs,r]: ?k = s(?k0) & ?c = [?x|?xs] & succeeds el(?x,?l,?r) &
+     succeeds combination(?k0,?r,?xs),
+   exist([k0,x,xs,r],
+    ?k = s(?k0) & ?c = [?x|?xs] & succeeds el(?x,?l,?r) &
+     succeeds combination(?k0,?r,?xs),
+    [succeeds el(?x,[?y|?l],?r),
+     succeeds combination(s(?k0),[?y|?l],[?x|?xs]),
+     succeeds combination(?k,[?y|?l],?c)],
+    succeeds combination(?k,[?y|?l],?c)),
+   succeeds combination(?k,[?y|?l],?c))],
+ succeeds combination(?k,[?y|?l],?c))
+).
+
+% Completeness: every subsequence C of L is generated, with K = lh(C).
+:- theorem(combination:completeness,
+all [c,l]: succeeds subseq(?c,?l) => succeeds combination(lh(?c),?l,?c),
+induction(
+ [all [c,l]: succeeds subseq(?c,?l) => succeeds combination(lh(?c),?l,?c)],
+ [step([], [],
+   [lh([]) = 0 by corollary(lh:nil),
+    succeeds combination(0,[],[]),
+    succeeds combination(lh([]),[],[])],
+   succeeds combination(lh([]),[],[])),
+  step([x,xs,ys],
+   [succeeds combination(lh(?xs),?ys,?xs), succeeds subseq(?xs,?ys)],
+   [succeeds list(?xs) & succeeds list(?ys) by lemma(subseq:types),
+    lh([?x|?xs]) = s(lh(?xs)) by corollary(lh:cons),
+    succeeds el(?x,[?x|?ys],?ys),
+    succeeds combination(s(lh(?xs)),[?x|?ys],[?x|?xs]),
+    succeeds combination(lh([?x|?xs]),[?x|?ys],[?x|?xs])],
+   succeeds combination(lh([?x|?xs]),[?x|?ys],[?x|?xs])),
+  step([xs,y,ys],
+   [succeeds combination(lh(?xs),?ys,?xs), succeeds subseq(?xs,?ys)],
+   succeeds combination(lh(?xs),[?y|?ys],?xs) by lemma(combination:cons),
+   succeeds combination(lh(?xs),[?y|?ys],?xs))])
+).
+
+% Full characterisation.
+:- corollary(combination:characterisation,
+all [k,l,c]: succeeds list(?l) =>
+  (succeeds combination(?k,?l,?c) <=> succeeds subseq(?c,?l) & lh(?c) = ?k),
+assume(succeeds list(?l),
+ [assume(succeeds combination(?k,?l,?c),
+   [succeeds subseq(?c,?l) by theorem(combination:subseq),
+    succeeds nat(?k) & succeeds list(?c) & lh(?c) = ?k by lemma(combination:types)],
+   succeeds subseq(?c,?l) & lh(?c) = ?k),
+  assume(succeeds subseq(?c,?l) & lh(?c) = ?k,
+   [succeeds combination(lh(?c),?l,?c) by theorem(combination:completeness),
+    succeeds combination(?k,?l,?c)],
+   succeeds combination(?k,?l,?c))],
+ succeeds combination(?k,?l,?c) <=> succeeds subseq(?c,?l) & lh(?c) = ?k)
+).
+
+:- lemma(combination:ground,
+all [k,l,c]: succeeds combination(?k,?l,?c) & gr(?l) => gr(?c),
+[induction(
+  [all [k,l,c]: succeeds combination(?k,?l,?c) => gr(?l) => gr(?c)],
+  [step([l], [], assume(gr(?l), gr([]), gr([])), gr(?l) => gr([])),
+   step([k,l,x,xs,r],
+    [gr(?r) => gr(?xs), succeeds el(?x,?l,?r), succeeds combination(?k,?r,?xs)],
+    assume(gr(?l),
+     [gr(?x) & gr(?r) by lemma(el:ground), gr(?xs), gr([?x|?xs])],
+     gr([?x|?xs])),
+    gr(?l) => gr([?x|?xs]))]),
+ assume(succeeds combination(?k,?l,?c) & gr(?l),
+  [gr(?l) => gr(?c), gr(?c)],
+  gr(?c))]
+).
+
+% Termination of the generator: all solutions are produced in finite time.
+:- lemma(combination:termination,
+all [k,l,c]: succeeds nat(?k) & succeeds list(?l) => terminates combination(?k,?l,?c),
+[induction(
+  [all k: succeeds nat(?k) =>
+    (all [l,c]: succeeds list(?l) => terminates combination(?k,?l,?c))],
+  [step([], [],
+    assume(succeeds list(?l),
+     terminates combination(0,?l,?c) by completion,
+     terminates combination(0,?l,?c)),
+    all [l,c]: succeeds list(?l) => terminates combination(0,?l,?c)),
+   step([k],
+    [all [l,c]: succeeds list(?l) => terminates combination(?k,?l,?c),
+     succeeds nat(?k)],
+    assume(succeeds list(?l),
+     [terminates el(?x,?l,?r) by lemma(el:termination),
+      assume(succeeds el(?x,?l,?r),
+       [succeeds list(?r) & succeeds lh(?r) @< lh(?l) by lemma(el:types),
+        terminates combination(?k,?r,?xs)],
+       terminates combination(?k,?r,?xs)),
+      terminates (el(?x,?l,?r) & combination(?k,?r,?xs)),
+      all [x,xs,r]: terminates (el(?x,?l,?r) & combination(?k,?r,?xs)),
+      terminates combination(s(?k),?l,?c) by completion],
+     terminates combination(s(?k),?l,?c)),
+    all [l,c]: succeeds list(?l) => terminates combination(s(?k),?l,?c))]),
+ assume(succeeds nat(?k) & succeeds list(?l),
+  [all [l,c]: succeeds list(?l) => terminates combination(?k,?l,?c),
+   terminates combination(?k,?l,?c)],
+  terminates combination(?k,?l,?c))]
+).
+
+% Existence: there is a combination whenever K =< lh(L).
+:- theorem(combination:existence,
+all [k,l]: succeeds list(?l) & succeeds ?k @=< lh(?l) =>
+  (ex c: succeeds combination(?k,?l,?c)),
+[induction(
+  [all k: succeeds nat(?k) =>
+    (all l: succeeds list(?l) & succeeds ?k @=< lh(?l) =>
+      (ex c: succeeds combination(?k,?l,?c)))],
+  [step([], [],
+    assume(succeeds list(?l) & succeeds 0 @=< lh(?l),
+     [succeeds combination(0,?l,[]), ex c: succeeds combination(0,?l,?c)],
+     ex c: succeeds combination(0,?l,?c)),
+    all l: succeeds list(?l) & succeeds 0 @=< lh(?l) =>
+      (ex c: succeeds combination(0,?l,?c))),
+   step([k],
+    [all l: succeeds list(?l) & succeeds ?k @=< lh(?l) =>
+      (ex c: succeeds combination(?k,?l,?c)),
+     succeeds nat(?k)],
+    assume(succeeds list(?l) & succeeds s(?k) @=< lh(?l),
+     [def succeeds list(?l) by completion,
+      cases(
+       ?l = [],
+       [lh([]) = 0 by corollary(lh:nil),
+        succeeds s(?k) @=< lh([]),
+        succeeds s(?k) @=< 0,
+        def succeeds s(?k) @=< 0 by completion,
+        ff],
+       ex [y,ys]: ?l = [?y|?ys] & succeeds list(?ys),
+       exist([y,ys],
+        ?l = [?y|?ys] & succeeds list(?ys),
+        [lh([?y|?ys]) = s(lh(?ys)) by corollary(lh:cons),
+         succeeds s(?k) @=< lh([?y|?ys]),
+         succeeds s(?k) @=< s(lh(?ys)),
+         def succeeds s(?k) @=< s(lh(?ys)) by completion,
+         succeeds ?k @=< lh(?ys),
+         ex c: succeeds combination(?k,?ys,?c),
+         exist(c, succeeds combination(?k,?ys,?c),
+          [succeeds el(?y,[?y|?ys],?ys),
+           succeeds combination(s(?k),[?y|?ys],[?y|?c]),
+           succeeds combination(s(?k),?l,[?y|?c]),
+           ex c: succeeds combination(s(?k),?l,?c)],
+          ex c: succeeds combination(s(?k),?l,?c))],
+        ex c: succeeds combination(s(?k),?l,?c)),
+       ex c: succeeds combination(s(?k),?l,?c))],
+     ex c: succeeds combination(s(?k),?l,?c)),
+    all l: succeeds list(?l) & succeeds s(?k) @=< lh(?l) =>
+      (ex c: succeeds combination(s(?k),?l,?c)))]),
+ assume(succeeds list(?l) & succeeds ?k @=< lh(?l),
+  [succeeds nat(?k) by lemma(leq:types),
+   all l: succeeds list(?l) & succeeds ?k @=< lh(?l) =>
+     (ex c: succeeds combination(?k,?l,?c)),
+   ex c: succeeds combination(?k,?l,?c)],
+  ex c: succeeds combination(?k,?l,?c))]
+).
+
+:- bye(p26).
