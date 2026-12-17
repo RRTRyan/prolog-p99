@@ -1021,6 +1021,126 @@ Prefer recursion heads that peel one constructor (`s(K)` → `K`) over
 single `def ... by completion` + `ff`, whereas the two-level head needs
 a strengthened IH.
 
+### Applying a `<=>` theorem
+
+`by theorem(T)` where `T` is a biconditional does **not** derive one side
+from the other directly ("incorrect derivation step"). First state the
+instantiated iff, then the side you need (as the library's
+`reverse:failure` does):
+
+```prolog
+succeeds my_reverse(?l1,?l2) <=> succeeds reverse(?l1,?l2)
+  by theorem(my_reverse:reverse),
+succeeds reverse(?l1,?l2)
+```
+
+Cleaner: prove one-line corollaries `T:1` / `T:2`, one per direction, and
+cite those (P05).
+
+### Equality chains to rewrite under a function symbol
+
+From `lh(?a) @+ lh(?b) = lh(?c)`, `lh(?a) = ?n` and `lh(?b) = ?m`, LPTP does not
+jump to `lh(?c) = ?n @+ ?m`. Write the chain; each link must be justified
+by a fact already in context:
+
+```prolog
+lh(?c) = lh(?a) @+ lh(?b) = ?n @+ ?m,
+lh(?c) = ?n @+ ?m
+```
+
+### Exact shape of the termination completion
+
+`terminates P by completion` needs, **for each clause**,
+`all ClauseVars: HeadEquations => terminates Body` (`src/cmp.pl`,
+`cmp__op_clause(terminates,…)`). Facts give `tt`, `terminates (X = Y)` is
+`tt`, and `terminates ~G` is `terminates G & gr(vars of G)`. Usually it is
+enough to put `terminates` of the recursive calls and the `gr` facts in
+context. But when a clause must be **refuted** (its head cannot match
+because of a negated hypothesis), give its conjunct explicitly, proved by
+contradiction (P07):
+
+```prolog
+assume(?x = [?x0|?xs],
+ [succeeds nil_or_cons([?x0|?xs]), succeeds nil_or_cons(?x), ff],
+ terminates (my_flatten(?x0,?ys1) & my_flatten(?xs,?ys2) & append(?ys1,?ys2,?z))),
+all [x0,xs,ys1,ys2]: ?x = [?x0|?xs] =>
+  terminates (my_flatten(?x0,?ys1) & my_flatten(?xs,?ys2) & append(?ys1,?ys2,?z)),
+terminates my_flatten(?x,?z) by completion
+```
+
+Stating only `all [x0,xs]: ?x = [?x0|?xs] => ff` is **not** enough.
+
+### Negation in success induction and completion
+
+For a clause `H :- \+ G, B`, the success-induction step hypotheses are
+`fails G` (or `?x <> ?y` when `G` is `X = Y`), followed by `succeeds B`. In
+completions, the negated goal also appears as `fails G` / `?x <> ?y`. An
+equation between identical terms (`?x = ?x`) is **dropped** from a
+completion, but `?x <> ?x` is **kept** (close it with `?x = ?x, ff`).
+`?x = ?y \/ ?x <> ?y` is always derivable, which is the case split needed
+for existence proofs over `\+ X = Y` (P08, P09).
+
+### n-way case analysis
+
+The 5-argument `cases(F1,D1,F2,D2,C)` covers two branches only. For three
+or more clauses, use the list form (see `examples/alpha`):
+
+```prolog
+cases([case(F1,[...]), case(F2,[...]), case(F3,[...])], Conclusion)
+```
+
+### Probe files to find a completion's exact shape
+
+Guessing the disjunction after `def … by completion` (equation order,
+which merged variable survives, `?x = ?y` vs `?y = ?x`) is error-prone.
+Put several candidate lemmas in a scratch `LPTP/tmp/probe.pr`, each of the
+form
+
+```prolog
+:- lemma(a1, all [...]: succeeds P(...) => CANDIDATE,
+   assume(succeeds P(...), [def succeeds P(...) by completion], CANDIDATE)).
+```
+
+Run it once: the candidate without `underivable formula` is the right one
+(P08, P09). Example finding: for `compress([?x,?y|?ys],?w)` against the head
+`[X,X|Xs]`, the branch is `?x = ?y & succeeds compress([?x|?ys],?w)`.
+
+### Explicit witness equation before `ex`
+
+`ex z1: [?x] = [?x|?z1]` as a single step can fail. State the witness
+instance first:
+
+```prolog
+[[?x] = [?x|[]],
+ ex z1: [?x] = [?x|?z1]]
+```
+
+### Recursion on a suffix: induction on a length bound
+
+When the recursive call is on a *suffix* of the tail (P09 `pack`, which
+recurses on what `transfer` leaves over), use the `@=<` strengthened nat
+induction on a bound for `lh`:
+
+```prolog
+all n: succeeds nat(?n) =>
+  (all l: succeeds list(?l) & succeeds lh(?l) @=< ?n => P(?l))
+```
+
+In the step, `lh([?x|?xs]) = s(lh(?xs))` (`lh:cons`), and unfolding
+`succeeds s(lh(?xs)) @=< s(?n)` by completion gives `lh(?xs) @=< ?n`. The
+suffix bound comes from `append:lh:leq:second` + `leq:transitive`. Wrap it up
+with `?n := lh(?l)` (`lh:types`, `leq:reflexive`).
+
+### Specification predicates
+
+When correctness needs a notion the program does not define (no adjacent
+duplicates, concatenation of a list of lists, constant runs, decoding),
+add a small pure **specification predicate** to `.pl` and `.gr`, and state the
+theorem with it: `compressed/1` (P08), `concat/2` and `run/1` (P09),
+`replicate/3` and `decode/2` (P10), `nested/1` as an induction measure (P07).
+Preconditions on *elements* of a list are written as bounded universals,
+`all q: succeeds member(?q,?l) => succeeds list(?q)`.
+
 ### Proof file must end with `:- bye(modulename).`
 
 Omitting this causes LPTP to not finalize the module, and the `.thm` file may not be generated.
