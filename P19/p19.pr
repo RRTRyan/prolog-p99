@@ -1,0 +1,968 @@
+/* p19.pr — Formal proofs for P19: Rotate a list N places to the left */
+
+:- initialize.
+
+:- tex_file($(tmp)/p19).
+:- thm_file($(tmp)/p19).
+
+:- needs_gr($(tmp)/p19).
+:- needs_gr($(tmp)/p17).           % split/4
+:- needs_thm($(tmp)/p17).
+:- needs_gr($(tmp)/p04).           % my_length/2
+:- needs_thm($(tmp)/p04).
+:- needs_gr($(lib)/nat/nat).
+:- needs_thm($(lib)/nat/nat).
+:- needs_gr($(lib)/nat/int).           % int/1
+:- needs_thm($(lib)/nat/int).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/list/list).
+
+% ============================================================
+% Part A. Helpers on plus/3
+% ============================================================
+
+:- lemma(plus:function,
+all [x,y,z]: succeeds nat(?x) & succeeds plus(?x,?y,?z) => ?x @+ ?y = ?z,
+assume(succeeds nat(?x) & succeeds plus(?x,?y,?z),
+ ?x @+ ?y = ?z by uniqueness(@+,2),
+ ?x @+ ?y = ?z)
+).
+
+:- lemma(plus:cancel,
+all [x,y1,y2,z]: succeeds plus(?x,?y1,?z) & succeeds plus(?x,?y2,?z) => ?y1 = ?y2,
+assume(succeeds plus(?x,?y1,?z) & succeeds plus(?x,?y2,?z),
+ [succeeds nat(?x) by lemma(plus:types:1),
+  ?x @+ ?y1 = ?z by lemma(plus:function),
+  ?x @+ ?y2 = ?z by lemma(plus:function),
+  ?x @+ ?y1 = ?x @+ ?y2,
+  ?y1 = ?y2 by lemma(plus:injective:second)],
+ ?y1 = ?y2)
+).
+
+% s(D) @+ N1 = N and N @=< s(K) give N1 @=< K.
+:- lemma(plus:bound,
+all [d,n1,n,k]: succeeds nat(?d) & succeeds nat(?n) &
+  succeeds plus(s(?d),?n1,?n) & succeeds ?n @=< s(?k) =>
+  succeeds nat(?n1) & succeeds ?n1 @=< ?k,
+assume(succeeds nat(?d) & succeeds nat(?n) &
+  succeeds plus(s(?d),?n1,?n) & succeeds ?n @=< s(?k),
+ [def succeeds plus(s(?d),?n1,?n) by completion,
+  ex z: ?n = s(?z) & succeeds plus(?d,?n1,?z),
+  exist(z,
+   ?n = s(?z) & succeeds plus(?d,?n1,?z),
+   [succeeds nat(s(?z)),
+    def succeeds nat(s(?z)) by completion,
+    succeeds nat(?z),
+    succeeds nat(?n1) by lemma(plus:types:3),
+    ?d @+ ?n1 = ?z by lemma(plus:function),
+    succeeds s(?z) @=< s(?k),
+    def succeeds s(?z) @=< s(?k) by completion,
+    succeeds ?z @=< ?k,
+    succeeds ?n1 @=< ?d @+ ?n1 by corollary(leq:plus:second),
+    succeeds ?n1 @=< ?z,
+    succeeds ?n1 @=< ?k by theorem(leq:transitive)],
+   succeeds nat(?n1) & succeeds ?n1 @=< ?k)],
+ succeeds nat(?n1) & succeeds ?n1 @=< ?k)
+).
+
+% ============================================================
+% Part B. nmod/3: remainder by repeated subtraction
+% ============================================================
+
+:- lemma(nmod:types,
+all [n,d,k]: succeeds nmod(?n,?d,?k) => succeeds nat(?n) & succeeds nat(?k),
+induction(
+ [all [n,d,k]: succeeds nmod(?n,?d,?k) => succeeds nat(?n) & succeeds nat(?k)],
+ [step([n,d],
+   [succeeds ?n @< ?d],
+   [succeeds nat(?n) by lemma(less:types)],
+   succeeds nat(?n) & succeeds nat(?n)),
+  step([n,d,k,n1],
+   [succeeds nat(?n1) & succeeds nat(?k),
+    succeeds ?d @=< ?n,
+    succeeds plus(?d,?n1,?n),
+    succeeds nmod(?n1,?d,?k)],
+   [succeeds nat(?n) by lemma(plus:types:2)],
+   succeeds nat(?n) & succeeds nat(?k))])
+).
+
+:- lemma(nmod:less,
+all [n,d,k]: succeeds nmod(?n,?d,?k) => succeeds ?k @< ?d,
+induction(
+ [all [n,d,k]: succeeds nmod(?n,?d,?k) => succeeds ?k @< ?d],
+ [step([n,d], [succeeds ?n @< ?d], [], succeeds ?n @< ?d),
+  step([n,d,k,n1],
+   [succeeds ?k @< ?d, succeeds ?d @=< ?n, succeeds plus(?d,?n1,?n),
+    succeeds nmod(?n1,?d,?k)],
+   [], succeeds ?k @< ?d)])
+).
+
+% Specification: N = Q * D + K.
+:- lemma(nmod:spec,
+all [n,d,k]: succeeds nmod(?n,?d,?k) & succeeds nat(?d) =>
+  (ex q: succeeds nat(?q) & ?q @* ?d @+ ?k = ?n),
+[induction(
+  [all [n,d,k]: succeeds nmod(?n,?d,?k) =>
+    succeeds nat(?d) => (ex q: succeeds nat(?q) & ?q @* ?d @+ ?k = ?n)],
+  [step([n,d],
+    [succeeds ?n @< ?d],
+    assume(succeeds nat(?d),
+     [succeeds nat(0),
+      0 @* ?d = 0 by corollary(times:zero),
+      0 @+ ?n = ?n by corollary(plus:zero),
+      0 @* ?d @+ ?n = 0 @+ ?n = ?n,
+      succeeds nat(0) & 0 @* ?d @+ ?n = ?n,
+      ex q: succeeds nat(?q) & ?q @* ?d @+ ?n = ?n],
+     ex q: succeeds nat(?q) & ?q @* ?d @+ ?n = ?n),
+    succeeds nat(?d) => (ex q: succeeds nat(?q) & ?q @* ?d @+ ?n = ?n)),
+   step([n,d,k,n1],
+    [succeeds nat(?d) => (ex q: succeeds nat(?q) & ?q @* ?d @+ ?k = ?n1),
+     succeeds ?d @=< ?n,
+     succeeds plus(?d,?n1,?n),
+     succeeds nmod(?n1,?d,?k)],
+    assume(succeeds nat(?d),
+     [ex q: succeeds nat(?q) & ?q @* ?d @+ ?k = ?n1,
+      exist(q,
+       succeeds nat(?q) & ?q @* ?d @+ ?k = ?n1,
+       [succeeds nat(?n1) & succeeds nat(?k) by lemma(nmod:types),
+        ?d @+ ?n1 = ?n by lemma(plus:function),
+        s(?q) @* ?d = ?d @+ ?q @* ?d by corollary(times:successor),
+        succeeds nat(?q @* ?d) by corollary(times:types),
+        ?d @+ ?q @* ?d @+ ?k = ?d @+ (?q @* ?d @+ ?k) by theorem(plus:associative),
+        s(?q) @* ?d @+ ?k = ?d @+ ?q @* ?d @+ ?k = ?d @+ (?q @* ?d @+ ?k) =
+          ?d @+ ?n1 = ?n,
+        succeeds nat(s(?q)),
+        succeeds nat(s(?q)) & s(?q) @* ?d @+ ?k = ?n,
+        ex q: succeeds nat(?q) & ?q @* ?d @+ ?k = ?n],
+       ex q: succeeds nat(?q) & ?q @* ?d @+ ?k = ?n)],
+     ex q: succeeds nat(?q) & ?q @* ?d @+ ?k = ?n),
+    succeeds nat(?d) => (ex q: succeeds nat(?q) & ?q @* ?d @+ ?k = ?n))]),
+ assume(succeeds nmod(?n,?d,?k) & succeeds nat(?d),
+  [succeeds nat(?d) => (ex q: succeeds nat(?q) & ?q @* ?d @+ ?k = ?n),
+   ex q: succeeds nat(?q) & ?q @* ?d @+ ?k = ?n],
+  ex q: succeeds nat(?q) & ?q @* ?d @+ ?k = ?n)]
+).
+
+:- lemma(nmod:uniqueness,
+all [n,d,k1,k2]: succeeds nmod(?n,?d,?k1) & succeeds nmod(?n,?d,?k2) => ?k1 = ?k2,
+[induction(
+  [all [n,d,k1]: succeeds nmod(?n,?d,?k1) =>
+    (all k2: succeeds nmod(?n,?d,?k2) => ?k1 = ?k2)],
+  [step([n,d],
+    [succeeds ?n @< ?d],
+    assume(succeeds nmod(?n,?d,?k2),
+     [def succeeds nmod(?n,?d,?k2) by completion,
+      cases(
+       ?k2 = ?n & succeeds ?n @< ?d,
+       [],
+       ex n1: succeeds ?d @=< ?n & succeeds plus(?d,?n1,?n) &
+         succeeds nmod(?n1,?d,?k2),
+       exist(n1,
+        succeeds ?d @=< ?n & succeeds plus(?d,?n1,?n) & succeeds nmod(?n1,?d,?k2),
+        [succeeds ?d @< ?d by theorem(leq:less:transitive),
+         succeeds nat(?d) by lemma(less:types),
+         ~ succeeds ?d @< ?d by theorem(less:strictness),
+         ff],
+        ?n = ?k2),
+       ?n = ?k2)],
+     ?n = ?k2),
+    all k2: succeeds nmod(?n,?d,?k2) => ?n = ?k2),
+   step([n,d,k,n1],
+    [all k2: succeeds nmod(?n1,?d,?k2) => ?k = ?k2,
+     succeeds ?d @=< ?n,
+     succeeds plus(?d,?n1,?n),
+     succeeds nmod(?n1,?d,?k)],
+    assume(succeeds nmod(?n,?d,?k2),
+     [def succeeds nmod(?n,?d,?k2) by completion,
+      cases(
+       ?k2 = ?n & succeeds ?n @< ?d,
+       [succeeds ?d @< ?d by theorem(leq:less:transitive),
+        succeeds nat(?d) by lemma(less:types),
+        ~ succeeds ?d @< ?d by theorem(less:strictness),
+        ff],
+       ex n2: succeeds ?d @=< ?n & succeeds plus(?d,?n2,?n) &
+         succeeds nmod(?n2,?d,?k2),
+       exist(n2,
+        succeeds ?d @=< ?n & succeeds plus(?d,?n2,?n) & succeeds nmod(?n2,?d,?k2),
+        [?n1 = ?n2 by lemma(plus:cancel),
+         succeeds nmod(?n1,?d,?k2),
+         ?k = ?k2],
+        ?k = ?k2),
+       ?k = ?k2)],
+     ?k = ?k2),
+    all k2: succeeds nmod(?n,?d,?k2) => ?k = ?k2)]),
+ assume(succeeds nmod(?n,?d,?k1) & succeeds nmod(?n,?d,?k2),
+  [all k2: succeeds nmod(?n,?d,?k2) => ?k1 = ?k2, ?k1 = ?k2],
+  ?k1 = ?k2)]
+).
+
+:- lemma(nmod:termination:bound,
+all kk: succeeds nat(?kk) =>
+  (all [n,d,r]: succeeds nat(?n) & succeeds nat(?d) & succeeds ?n @=< ?kk =>
+     terminates nmod(?n,s(?d),?r)),
+induction(
+ [all kk: succeeds nat(?kk) =>
+   (all [n,d,r]: succeeds nat(?n) & succeeds nat(?d) & succeeds ?n @=< ?kk =>
+      terminates nmod(?n,s(?d),?r))],
+ [step([],
+   [],
+   assume(succeeds nat(?n) & succeeds nat(?d) & succeeds ?n @=< 0,
+    [terminates ?n @< s(?d) by lemma(less:termination:1),
+     succeeds nat(s(?d)),
+     terminates s(?d) @=< ?n by lemma(leq:termination:1),
+     assume(succeeds s(?d) @=< ?n,
+      [succeeds s(?d) @=< 0 by theorem(leq:transitive),
+       def succeeds s(?d) @=< 0 by completion,
+       ff],
+      terminates (plus(s(?d),?n1,?n) & nmod(?n1,s(?d),?r))),
+     terminates (s(?d) @=< ?n & plus(s(?d),?n1,?n) & nmod(?n1,s(?d),?r)),
+     all n1: terminates (s(?d) @=< ?n & plus(s(?d),?n1,?n) & nmod(?n1,s(?d),?r)),
+     terminates nmod(?n,s(?d),?r) by completion],
+    terminates nmod(?n,s(?d),?r)),
+   all [n,d,r]: succeeds nat(?n) & succeeds nat(?d) & succeeds ?n @=< 0 =>
+     terminates nmod(?n,s(?d),?r)),
+  step([kk],
+   [all [n,d,r]: succeeds nat(?n) & succeeds nat(?d) & succeeds ?n @=< ?kk =>
+      terminates nmod(?n,s(?d),?r),
+    succeeds nat(?kk)],
+   assume(succeeds nat(?n) & succeeds nat(?d) & succeeds ?n @=< s(?kk),
+    [terminates ?n @< s(?d) by lemma(less:termination:1),
+     succeeds nat(s(?d)),
+     terminates s(?d) @=< ?n by lemma(leq:termination:1),
+     assume(succeeds s(?d) @=< ?n,
+      [terminates plus(s(?d),?n1,?n) by lemma(plus:termination:1),
+       assume(succeeds plus(s(?d),?n1,?n),
+        [succeeds nat(?n1) & succeeds ?n1 @=< ?kk by lemma(plus:bound),
+         terminates nmod(?n1,s(?d),?r)],
+        terminates nmod(?n1,s(?d),?r)),
+       terminates (plus(s(?d),?n1,?n) & nmod(?n1,s(?d),?r))],
+      terminates (plus(s(?d),?n1,?n) & nmod(?n1,s(?d),?r))),
+     terminates (s(?d) @=< ?n & plus(s(?d),?n1,?n) & nmod(?n1,s(?d),?r)),
+     all n1: terminates (s(?d) @=< ?n & plus(s(?d),?n1,?n) & nmod(?n1,s(?d),?r)),
+     terminates nmod(?n,s(?d),?r) by completion],
+    terminates nmod(?n,s(?d),?r)),
+   all [n,d,r]: succeeds nat(?n) & succeeds nat(?d) & succeeds ?n @=< s(?kk) =>
+     terminates nmod(?n,s(?d),?r))])
+).
+
+:- lemma(nmod:termination,
+all [n,d,r]: succeeds nat(?n) & succeeds nat(?d) => terminates nmod(?n,s(?d),?r),
+assume(succeeds nat(?n) & succeeds nat(?d),
+ [succeeds ?n @=< ?n by theorem(leq:reflexive),
+  all [n1,d,r]: succeeds nat(?n1) & succeeds nat(?d) & succeeds ?n1 @=< ?n =>
+    terminates nmod(?n1,s(?d),?r) by lemma(nmod:termination:bound),
+  terminates nmod(?n,s(?d),?r)],
+ terminates nmod(?n,s(?d),?r))
+).
+
+:- lemma(nmod:existence:bound,
+all kk: succeeds nat(?kk) =>
+  (all [n,d]: succeeds nat(?n) & succeeds nat(?d) & succeeds ?n @=< ?kk =>
+     (ex k: succeeds nmod(?n,s(?d),?k))),
+induction(
+ [all kk: succeeds nat(?kk) =>
+   (all [n,d]: succeeds nat(?n) & succeeds nat(?d) & succeeds ?n @=< ?kk =>
+      (ex k: succeeds nmod(?n,s(?d),?k)))],
+ [step([],
+   [],
+   assume(succeeds nat(?n) & succeeds nat(?d) & succeeds ?n @=< 0,
+    [succeeds nat(s(?d)),
+     succeeds ?n @< s(?d) \/ succeeds s(?d) @=< ?n by corollary(less:leq:total),
+     cases(
+      succeeds ?n @< s(?d),
+      [succeeds nmod(?n,s(?d),?n), ex k: succeeds nmod(?n,s(?d),?k)],
+      succeeds s(?d) @=< ?n,
+      [succeeds s(?d) @=< 0 by theorem(leq:transitive),
+       def succeeds s(?d) @=< 0 by completion,
+       ff],
+      ex k: succeeds nmod(?n,s(?d),?k))],
+    ex k: succeeds nmod(?n,s(?d),?k)),
+   all [n,d]: succeeds nat(?n) & succeeds nat(?d) & succeeds ?n @=< 0 =>
+     (ex k: succeeds nmod(?n,s(?d),?k))),
+  step([kk],
+   [all [n,d]: succeeds nat(?n) & succeeds nat(?d) & succeeds ?n @=< ?kk =>
+      (ex k: succeeds nmod(?n,s(?d),?k)),
+    succeeds nat(?kk)],
+   assume(succeeds nat(?n) & succeeds nat(?d) & succeeds ?n @=< s(?kk),
+    [succeeds nat(s(?d)),
+     succeeds ?n @< s(?d) \/ succeeds s(?d) @=< ?n by corollary(less:leq:total),
+     cases(
+      succeeds ?n @< s(?d),
+      [succeeds nmod(?n,s(?d),?n), ex k: succeeds nmod(?n,s(?d),?k)],
+      succeeds s(?d) @=< ?n,
+      [ex n1: succeeds plus(s(?d),?n1,?n) by lemma(leq:plus),
+       exist(n1,
+        succeeds plus(s(?d),?n1,?n),
+        [succeeds nat(?n1) & succeeds ?n1 @=< ?kk by lemma(plus:bound),
+         ex k: succeeds nmod(?n1,s(?d),?k),
+         exist(k,
+          succeeds nmod(?n1,s(?d),?k),
+          [succeeds nmod(?n,s(?d),?k), ex k: succeeds nmod(?n,s(?d),?k)],
+          ex k: succeeds nmod(?n,s(?d),?k))],
+        ex k: succeeds nmod(?n,s(?d),?k))],
+      ex k: succeeds nmod(?n,s(?d),?k))],
+    ex k: succeeds nmod(?n,s(?d),?k)),
+   all [n,d]: succeeds nat(?n) & succeeds nat(?d) & succeeds ?n @=< s(?kk) =>
+     (ex k: succeeds nmod(?n,s(?d),?k)))])
+).
+
+:- lemma(nmod:existence,
+all [n,d]: succeeds nat(?n) & succeeds nat(?d) => (ex k: succeeds nmod(?n,s(?d),?k)),
+assume(succeeds nat(?n) & succeeds nat(?d),
+ [succeeds ?n @=< ?n by theorem(leq:reflexive),
+  all [n1,d]: succeeds nat(?n1) & succeeds nat(?d) & succeeds ?n1 @=< ?n =>
+    (ex k: succeeds nmod(?n1,s(?d),?k)) by lemma(nmod:existence:bound),
+  ex k: succeeds nmod(?n,s(?d),?k)],
+ ex k: succeeds nmod(?n,s(?d),?k))
+).
+
+% ============================================================
+% Part C. shift/3: N mod Len for an integer N
+% ============================================================
+
+:- lemma(plus:less,
+all [x,y,z,z0]: succeeds plus(?x,?y,?z) & ?y = s(?z0) => succeeds ?x @< ?z,
+[induction(
+  [all [x,y,z]: succeeds plus(?x,?y,?z) =>
+    (all z0: ?y = s(?z0) => succeeds ?x @< ?z)],
+  [step([y], [],
+    assume(?y = s(?z0), [succeeds 0 @< s(?z0), succeeds 0 @< ?y], succeeds 0 @< ?y),
+    all z0: ?y = s(?z0) => succeeds 0 @< ?y),
+   step([x,y,z],
+    [all z0: ?y = s(?z0) => succeeds ?x @< ?z, succeeds plus(?x,?y,?z)],
+    assume(?y = s(?z0), [succeeds ?x @< ?z, succeeds s(?x) @< s(?z)],
+     succeeds s(?x) @< s(?z)),
+    all z0: ?y = s(?z0) => succeeds s(?x) @< s(?z))]),
+ assume(succeeds plus(?x,?y,?z) & ?y = s(?z0),
+  [all z0: ?y = s(?z0) => succeeds ?x @< ?z, succeeds ?x @< ?z],
+  succeeds ?x @< ?z)]
+).
+
+:- lemma(shift:cases,
+all [n,len,k]: succeeds shift(?n,?len,?k) =>
+  succeeds nat(?n) & succeeds nmod(?n,?len,?k) \/
+  (ex m: ?n = -s(?m) & ?k = 0 & succeeds nmod(s(?m),?len,0)) \/
+  (ex [m,k0]: ?n = -s(?m) & succeeds nmod(s(?m),?len,s(?k0)) &
+     succeeds plus(?k,s(?k0),?len)),
+assume(succeeds shift(?n,?len,?k),
+ [def succeeds shift(?n,?len,?k) by completion],
+ succeeds nat(?n) & succeeds nmod(?n,?len,?k) \/
+ (ex m: ?n = -s(?m) & ?k = 0 & succeeds nmod(s(?m),?len,0)) \/
+ (ex [m,k0]: ?n = -s(?m) & succeeds nmod(s(?m),?len,s(?k0)) &
+    succeeds plus(?k,s(?k0),?len)))
+).
+
+:- lemma(shift:types,
+all [n,len,k]: succeeds shift(?n,?len,?k) => succeeds nat(?k) & succeeds ?k @< ?len,
+assume(succeeds shift(?n,?len,?k),
+ [succeeds nat(?n) & succeeds nmod(?n,?len,?k) \/
+  (ex m: ?n = -s(?m) & ?k = 0 & succeeds nmod(s(?m),?len,0)) \/
+  (ex [m,k0]: ?n = -s(?m) & succeeds nmod(s(?m),?len,s(?k0)) &
+     succeeds plus(?k,s(?k0),?len)) by lemma(shift:cases),
+  cases(
+   [case(succeeds nat(?n) & succeeds nmod(?n,?len,?k),
+     [succeeds nat(?n) & succeeds nat(?k) by lemma(nmod:types),
+      succeeds ?k @< ?len by lemma(nmod:less)]),
+    case(ex m: ?n = -s(?m) & ?k = 0 & succeeds nmod(s(?m),?len,0),
+     exist(m,
+      ?n = -s(?m) & ?k = 0 & succeeds nmod(s(?m),?len,0),
+      [succeeds 0 @< ?len by lemma(nmod:less),
+       succeeds nat(0),
+       succeeds nat(?k), succeeds ?k @< ?len],
+      succeeds nat(?k) & succeeds ?k @< ?len)),
+    case(ex [m,k0]: ?n = -s(?m) & succeeds nmod(s(?m),?len,s(?k0)) &
+       succeeds plus(?k,s(?k0),?len),
+     exist([m,k0],
+      ?n = -s(?m) & succeeds nmod(s(?m),?len,s(?k0)) &
+       succeeds plus(?k,s(?k0),?len),
+      [succeeds nat(?k) by lemma(plus:types:1),
+       s(?k0) = s(?k0),
+       succeeds ?k @< ?len by lemma(plus:less)],
+      succeeds nat(?k) & succeeds ?k @< ?len))],
+   succeeds nat(?k) & succeeds ?k @< ?len)],
+ succeeds nat(?k) & succeeds ?k @< ?len)
+).
+
+% Specification for a natural N: N = Q * Len + K.
+:- theorem(shift:nat,
+all [n,len,k]: succeeds shift(?n,?len,?k) & succeeds nat(?n) & succeeds nat(?len) =>
+  (ex q: succeeds nat(?q) & ?q @* ?len @+ ?k = ?n),
+assume(succeeds shift(?n,?len,?k) & succeeds nat(?n) & succeeds nat(?len),
+ [succeeds nat(?n) & succeeds nmod(?n,?len,?k) \/
+  (ex m: ?n = -s(?m) & ?k = 0 & succeeds nmod(s(?m),?len,0)) \/
+  (ex [m,k0]: ?n = -s(?m) & succeeds nmod(s(?m),?len,s(?k0)) &
+     succeeds plus(?k,s(?k0),?len)) by lemma(shift:cases),
+  cases(
+   [case(succeeds nat(?n) & succeeds nmod(?n,?len,?k),
+     ex q: succeeds nat(?q) & ?q @* ?len @+ ?k = ?n by lemma(nmod:spec)),
+    case(ex m: ?n = -s(?m) & ?k = 0 & succeeds nmod(s(?m),?len,0),
+     exist(m,
+      ?n = -s(?m) & ?k = 0 & succeeds nmod(s(?m),?len,0),
+      [succeeds nat(-s(?m)),
+       def succeeds nat(-s(?m)) by completion, ff],
+      ex q: succeeds nat(?q) & ?q @* ?len @+ ?k = ?n)),
+    case(ex [m,k0]: ?n = -s(?m) & succeeds nmod(s(?m),?len,s(?k0)) &
+       succeeds plus(?k,s(?k0),?len),
+     exist([m,k0],
+      ?n = -s(?m) & succeeds nmod(s(?m),?len,s(?k0)) &
+       succeeds plus(?k,s(?k0),?len),
+      [succeeds nat(-s(?m)),
+       def succeeds nat(-s(?m)) by completion, ff],
+      ex q: succeeds nat(?q) & ?q @* ?len @+ ?k = ?n))],
+   ex q: succeeds nat(?q) & ?q @* ?len @+ ?k = ?n)],
+ ex q: succeeds nat(?q) & ?q @* ?len @+ ?k = ?n)
+).
+
+% Specification for a negative N = -s(M): K + s(M) = Q * Len.
+:- theorem(shift:neg,
+all [m,len,k]: succeeds shift(-s(?m),?len,?k) & succeeds nat(?len) =>
+  (ex q: succeeds nat(?q) & ?k @+ s(?m) = ?q @* ?len),
+assume(succeeds shift(-s(?m),?len,?k) & succeeds nat(?len),
+ [succeeds nat(-s(?m)) & succeeds nmod(-s(?m),?len,?k) \/
+  (ex m1: -s(?m) = -s(?m1) & ?k = 0 & succeeds nmod(s(?m1),?len,0)) \/
+  (ex [m1,k0]: -s(?m) = -s(?m1) & succeeds nmod(s(?m1),?len,s(?k0)) &
+     succeeds plus(?k,s(?k0),?len)) by lemma(shift:cases),
+  cases(
+   [case(succeeds nat(-s(?m)) & succeeds nmod(-s(?m),?len,?k),
+     [def succeeds nat(-s(?m)) by completion, ff]),
+    case(ex m1: -s(?m) = -s(?m1) & ?k = 0 & succeeds nmod(s(?m1),?len,0),
+     exist(m1,
+      -s(?m) = -s(?m1) & ?k = 0 & succeeds nmod(s(?m1),?len,0),
+      [?m = ?m1,
+       succeeds nmod(s(?m),?len,0),
+       ex q: succeeds nat(?q) & ?q @* ?len @+ 0 = s(?m) by lemma(nmod:spec),
+       exist(q,
+        succeeds nat(?q) & ?q @* ?len @+ 0 = s(?m),
+        [succeeds nat(?q @* ?len) by corollary(times:types),
+         ?q @* ?len @+ 0 = ?q @* ?len by lemma(plus:zero),
+         0 @+ s(?m) = s(?m) by corollary(plus:zero),
+         ?k @+ s(?m) = 0 @+ s(?m) = s(?m) = ?q @* ?len @+ 0 = ?q @* ?len,
+         succeeds nat(?q) & ?k @+ s(?m) = ?q @* ?len,
+         ex q: succeeds nat(?q) & ?k @+ s(?m) = ?q @* ?len],
+        ex q: succeeds nat(?q) & ?k @+ s(?m) = ?q @* ?len)],
+      ex q: succeeds nat(?q) & ?k @+ s(?m) = ?q @* ?len)),
+    case(ex [m1,k0]: -s(?m) = -s(?m1) & succeeds nmod(s(?m1),?len,s(?k0)) &
+       succeeds plus(?k,s(?k0),?len),
+     exist([m1,k0],
+      -s(?m) = -s(?m1) & succeeds nmod(s(?m1),?len,s(?k0)) &
+       succeeds plus(?k,s(?k0),?len),
+      [?m = ?m1,
+       succeeds nmod(s(?m),?len,s(?k0)),
+       ex q: succeeds nat(?q) & ?q @* ?len @+ s(?k0) = s(?m) by lemma(nmod:spec),
+       exist(q,
+        succeeds nat(?q) & ?q @* ?len @+ s(?k0) = s(?m),
+        [succeeds nat(?k) by lemma(plus:types:1),
+         succeeds nat(s(?m)) & succeeds nat(s(?k0)) by lemma(nmod:types),
+         succeeds nat(?q @* ?len) by corollary(times:types),
+         ?k @+ s(?k0) = ?len by lemma(plus:function),
+         ?q @* ?len @+ s(?k0) = s(?k0) @+ ?q @* ?len by theorem(plus:commutative),
+         ?k @+ s(?k0) @+ ?q @* ?len = ?k @+ (s(?k0) @+ ?q @* ?len)
+           by theorem(plus:associative),
+         s(?q) @* ?len = ?len @+ ?q @* ?len by corollary(times:successor),
+         ?k @+ s(?m) = ?k @+ (?q @* ?len @+ s(?k0)) =
+           ?k @+ (s(?k0) @+ ?q @* ?len) = ?k @+ s(?k0) @+ ?q @* ?len =
+           ?len @+ ?q @* ?len = s(?q) @* ?len,
+         succeeds nat(s(?q)),
+         succeeds nat(s(?q)) & ?k @+ s(?m) = s(?q) @* ?len,
+         ex q: succeeds nat(?q) & ?k @+ s(?m) = ?q @* ?len],
+        ex q: succeeds nat(?q) & ?k @+ s(?m) = ?q @* ?len)],
+      ex q: succeeds nat(?q) & ?k @+ s(?m) = ?q @* ?len))],
+   ex q: succeeds nat(?q) & ?k @+ s(?m) = ?q @* ?len)],
+ ex q: succeeds nat(?q) & ?k @+ s(?m) = ?q @* ?len)
+).
+
+:- lemma(shift:uniqueness,
+all [n,len,k1,k2]: succeeds shift(?n,?len,?k1) & succeeds shift(?n,?len,?k2) =>
+  ?k1 = ?k2,
+assume(succeeds shift(?n,?len,?k1) & succeeds shift(?n,?len,?k2),
+ [succeeds nat(?n) & succeeds nmod(?n,?len,?k1) \/
+  (ex m: ?n = -s(?m) & ?k1 = 0 & succeeds nmod(s(?m),?len,0)) \/
+  (ex [m,k0]: ?n = -s(?m) & succeeds nmod(s(?m),?len,s(?k0)) &
+     succeeds plus(?k1,s(?k0),?len)) by lemma(shift:cases),
+  succeeds nat(?n) & succeeds nmod(?n,?len,?k2) \/
+  (ex m: ?n = -s(?m) & ?k2 = 0 & succeeds nmod(s(?m),?len,0)) \/
+  (ex [m,k0]: ?n = -s(?m) & succeeds nmod(s(?m),?len,s(?k0)) &
+     succeeds plus(?k2,s(?k0),?len)) by lemma(shift:cases),
+  cases(
+   [case(succeeds nat(?n) & succeeds nmod(?n,?len,?k1),
+     cases(
+      [case(succeeds nat(?n) & succeeds nmod(?n,?len,?k2),
+        ?k1 = ?k2 by lemma(nmod:uniqueness)),
+       case(ex m: ?n = -s(?m) & ?k2 = 0 & succeeds nmod(s(?m),?len,0),
+        exist(m, ?n = -s(?m) & ?k2 = 0 & succeeds nmod(s(?m),?len,0),
+         [succeeds nat(-s(?m)), def succeeds nat(-s(?m)) by completion, ff],
+         ?k1 = ?k2)),
+       case(ex [m,k0]: ?n = -s(?m) & succeeds nmod(s(?m),?len,s(?k0)) &
+          succeeds plus(?k2,s(?k0),?len),
+        exist([m,k0], ?n = -s(?m) & succeeds nmod(s(?m),?len,s(?k0)) &
+          succeeds plus(?k2,s(?k0),?len),
+         [succeeds nat(-s(?m)), def succeeds nat(-s(?m)) by completion, ff],
+         ?k1 = ?k2))],
+      ?k1 = ?k2)),
+    case(ex m: ?n = -s(?m) & ?k1 = 0 & succeeds nmod(s(?m),?len,0),
+     exist(m, ?n = -s(?m) & ?k1 = 0 & succeeds nmod(s(?m),?len,0),
+      cases(
+       [case(succeeds nat(?n) & succeeds nmod(?n,?len,?k2),
+         [succeeds nat(-s(?m)), def succeeds nat(-s(?m)) by completion, ff]),
+        case(ex m2: ?n = -s(?m2) & ?k2 = 0 & succeeds nmod(s(?m2),?len,0),
+         exist(m2, ?n = -s(?m2) & ?k2 = 0 & succeeds nmod(s(?m2),?len,0),
+          [], ?k1 = ?k2)),
+        case(ex [m2,k0]: ?n = -s(?m2) & succeeds nmod(s(?m2),?len,s(?k0)) &
+           succeeds plus(?k2,s(?k0),?len),
+         exist([m2,k0], ?n = -s(?m2) & succeeds nmod(s(?m2),?len,s(?k0)) &
+           succeeds plus(?k2,s(?k0),?len),
+          [?m = ?m2,
+           succeeds nmod(s(?m),?len,s(?k0)),
+           0 = s(?k0) by lemma(nmod:uniqueness),
+           ff],
+          ?k1 = ?k2))],
+       ?k1 = ?k2),
+      ?k1 = ?k2)),
+    case(ex [m,k0]: ?n = -s(?m) & succeeds nmod(s(?m),?len,s(?k0)) &
+       succeeds plus(?k1,s(?k0),?len),
+     exist([m,k0], ?n = -s(?m) & succeeds nmod(s(?m),?len,s(?k0)) &
+       succeeds plus(?k1,s(?k0),?len),
+      cases(
+       [case(succeeds nat(?n) & succeeds nmod(?n,?len,?k2),
+         [succeeds nat(-s(?m)), def succeeds nat(-s(?m)) by completion, ff]),
+        case(ex m2: ?n = -s(?m2) & ?k2 = 0 & succeeds nmod(s(?m2),?len,0),
+         exist(m2, ?n = -s(?m2) & ?k2 = 0 & succeeds nmod(s(?m2),?len,0),
+          [?m = ?m2,
+           succeeds nmod(s(?m),?len,0),
+           s(?k0) = 0 by lemma(nmod:uniqueness),
+           ff],
+          ?k1 = ?k2)),
+        case(ex [m2,k3]: ?n = -s(?m2) & succeeds nmod(s(?m2),?len,s(?k3)) &
+           succeeds plus(?k2,s(?k3),?len),
+         exist([m2,k3], ?n = -s(?m2) & succeeds nmod(s(?m2),?len,s(?k3)) &
+           succeeds plus(?k2,s(?k3),?len),
+          [?m = ?m2,
+           succeeds nmod(s(?m),?len,s(?k3)),
+           s(?k0) = s(?k3) by lemma(nmod:uniqueness),
+           ?k0 = ?k3,
+           succeeds plus(?k2,s(?k0),?len),
+           succeeds nat(?k1) by lemma(plus:types:1),
+           succeeds nat(?k2) by lemma(plus:types:1),
+           succeeds nat(s(?m)) & succeeds nat(s(?k0)) by lemma(nmod:types),
+           ?k1 @+ s(?k0) = ?len by lemma(plus:function),
+           ?k2 @+ s(?k0) = ?len by lemma(plus:function),
+           ?k1 @+ s(?k0) = ?k2 @+ s(?k0),
+           ?k1 = ?k2 by lemma(plus:injective:first)],
+          ?k1 = ?k2))],
+       ?k1 = ?k2),
+      ?k1 = ?k2))],
+   ?k1 = ?k2)],
+ ?k1 = ?k2)
+).
+
+:- lemma(shift:termination,
+all [n,d,k]: succeeds int(?n) & succeeds nat(?d) => terminates shift(?n,s(?d),?k),
+assume(succeeds int(?n) & succeeds nat(?d),
+ [def succeeds int(?n) by completion,
+  cases(
+   succeeds nat(?n),
+   [terminates nat(?n) by lemma(nat:termination),
+    terminates nmod(?n,s(?d),?k) by lemma(nmod:termination),
+    terminates (nat(?n) & nmod(?n,s(?d),?k)),
+    assume(?n = -s(?m),
+     [succeeds nat(-s(?m)), def succeeds nat(-s(?m)) by completion, ff],
+     terminates nmod(s(?m),s(?d),0)),
+    all m: ?n = -s(?m) => terminates nmod(s(?m),s(?d),0),
+    assume(?n = -s(?m),
+     [succeeds nat(-s(?m)), def succeeds nat(-s(?m)) by completion, ff],
+     terminates (nmod(s(?m),s(?d),s(?k0)) & plus(?k,s(?k0),s(?d)))),
+    all [m,k0]: ?n = -s(?m) =>
+      terminates (nmod(s(?m),s(?d),s(?k0)) & plus(?k,s(?k0),s(?d))),
+    terminates shift(?n,s(?d),?k) by completion],
+   ex x: ?n = -s(?x) & succeeds nat(?x),
+   [exist(x,
+     ?n = -s(?x) & succeeds nat(?x),
+     [terminates nat(-s(?x)) by completion,
+      assume(succeeds nat(-s(?x)),
+       [def succeeds nat(-s(?x)) by completion, ff],
+       terminates nmod(-s(?x),s(?d),?k)),
+      terminates (nat(-s(?x)) & nmod(-s(?x),s(?d),?k)),
+      succeeds nat(s(?x)),
+      terminates nmod(s(?x),s(?d),0) by lemma(nmod:termination),
+      terminates nmod(s(?x),s(?d),s(?k0)) by lemma(nmod:termination),
+      succeeds nat(s(?d)),
+      terminates plus(?k,s(?k0),s(?d)) by lemma(plus:termination:2),
+      terminates (nmod(s(?x),s(?d),s(?k0)) & plus(?k,s(?k0),s(?d))),
+      all k0: terminates (nmod(s(?x),s(?d),s(?k0)) & plus(?k,s(?k0),s(?d))),
+      terminates shift(-s(?x),s(?d),?k) by completion,
+      terminates shift(?n,s(?d),?k)],
+     terminates shift(?n,s(?d),?k))],
+   terminates shift(?n,s(?d),?k))],
+ terminates shift(?n,s(?d),?k))
+).
+
+:- lemma(shift:existence,
+all [n,d]: succeeds int(?n) & succeeds nat(?d) => (ex k: succeeds shift(?n,s(?d),?k)),
+assume(succeeds int(?n) & succeeds nat(?d),
+ [def succeeds int(?n) by completion,
+  cases(
+   succeeds nat(?n),
+   [ex k: succeeds nmod(?n,s(?d),?k) by lemma(nmod:existence),
+    exist(k, succeeds nmod(?n,s(?d),?k),
+     [succeeds shift(?n,s(?d),?k), ex k: succeeds shift(?n,s(?d),?k)],
+     ex k: succeeds shift(?n,s(?d),?k))],
+   ex x: ?n = -s(?x) & succeeds nat(?x),
+   [exist(x,
+     ?n = -s(?x) & succeeds nat(?x),
+     [succeeds nat(s(?x)),
+      ex k1: succeeds nmod(s(?x),s(?d),?k1) by lemma(nmod:existence),
+      exist(k1, succeeds nmod(s(?x),s(?d),?k1),
+       [succeeds nat(s(?x)) & succeeds nat(?k1) by lemma(nmod:types),
+        def succeeds nat(?k1) by completion,
+        cases(
+         ?k1 = 0,
+         [succeeds nmod(s(?x),s(?d),0),
+          succeeds shift(-s(?x),s(?d),0),
+          succeeds shift(?n,s(?d),0),
+          ex k: succeeds shift(?n,s(?d),?k)],
+         ex k0: ?k1 = s(?k0) & succeeds nat(?k0),
+         [exist(k0,
+           ?k1 = s(?k0) & succeeds nat(?k0),
+           [succeeds nmod(s(?x),s(?d),s(?k0)),
+            succeeds s(?k0) @< s(?d) by lemma(nmod:less),
+            succeeds s(?k0) @=< s(?d) by lemma(less:leq),
+            ex z: succeeds plus(s(?k0),?z,s(?d)) by lemma(leq:plus),
+            exist(z, succeeds plus(s(?k0),?z,s(?d)),
+             [succeeds nat(s(?k0)),
+              succeeds nat(s(?d)),
+              succeeds nat(?z) by lemma(plus:types:3),
+              s(?k0) @+ ?z = s(?d) by lemma(plus:function),
+              ?z @+ s(?k0) = s(?k0) @+ ?z by theorem(plus:commutative),
+              succeeds plus(?z,s(?k0),?z @+ s(?k0)) by existence(@+,2),
+              ?z @+ s(?k0) = s(?d),
+              succeeds plus(?z,s(?k0),s(?d)),
+              succeeds shift(-s(?x),s(?d),?z),
+              succeeds shift(?n,s(?d),?z),
+              ex k: succeeds shift(?n,s(?d),?k)],
+             ex k: succeeds shift(?n,s(?d),?k))],
+           ex k: succeeds shift(?n,s(?d),?k))],
+         ex k: succeeds shift(?n,s(?d),?k))],
+       ex k: succeeds shift(?n,s(?d),?k))],
+     ex k: succeeds shift(?n,s(?d),?k))],
+   ex k: succeeds shift(?n,s(?d),?k))],
+ ex k: succeeds shift(?n,s(?d),?k))
+).
+
+% ============================================================
+% Part D. rotate/3
+% ============================================================
+
+:- lemma(rotate:cases,
+all [l,n,r]: succeeds rotate(?l,?n,?r) =>
+  ?l = [] & ?r = [] \/
+  (ex [x,xs,len,k,a,b]: ?l = [?x|?xs] & succeeds my_length([?x|?xs],?len) &
+     succeeds shift(?n,?len,?k) & succeeds split([?x|?xs],?k,?a,?b) &
+     succeeds append(?b,?a,?r)),
+assume(succeeds rotate(?l,?n,?r),
+ [def succeeds rotate(?l,?n,?r) by completion],
+ ?l = [] & ?r = [] \/
+ (ex [x,xs,len,k,a,b]: ?l = [?x|?xs] & succeeds my_length([?x|?xs],?len) &
+    succeeds shift(?n,?len,?k) & succeeds split([?x|?xs],?k,?a,?b) &
+    succeeds append(?b,?a,?r)))
+).
+
+% Main correctness: the result is B ** A where A ** B = L and lh(A) is
+% the shift K computed from N and the length of L.
+:- theorem(rotate:append,
+all [x,xs,n,r]: succeeds rotate([?x|?xs],?n,?r) =>
+  (ex [a,b]: succeeds list([?x|?xs]) & succeeds append(?a,?b,[?x|?xs]) &
+     succeeds append(?b,?a,?r) & succeeds shift(?n,lh([?x|?xs]),lh(?a))),
+assume(succeeds rotate([?x|?xs],?n,?r),
+ [def succeeds rotate([?x|?xs],?n,?r) by completion,
+  ex [len,k,a,b]: succeeds my_length([?x|?xs],?len) & succeeds shift(?n,?len,?k) &
+    succeeds split([?x|?xs],?k,?a,?b) & succeeds append(?b,?a,?r),
+  exist([len,k,a,b],
+   succeeds my_length([?x|?xs],?len) & succeeds shift(?n,?len,?k) &
+    succeeds split([?x|?xs],?k,?a,?b) & succeeds append(?b,?a,?r),
+   [succeeds list([?x|?xs]) & succeeds nat(?len) by lemma(my_length:types),
+    lh([?x|?xs]) = ?len by corollary(my_length:lh:equal),
+    lh(?a) = ?k by theorem(split:lh),
+    succeeds shift(?n,lh([?x|?xs]),lh(?a)),
+    succeeds append(?a,?b,[?x|?xs]) by theorem(split:append),
+    succeeds list([?x|?xs]) & succeeds append(?a,?b,[?x|?xs]) &
+      succeeds append(?b,?a,?r) & succeeds shift(?n,lh([?x|?xs]),lh(?a)),
+    ex [a,b]: succeeds list([?x|?xs]) & succeeds append(?a,?b,[?x|?xs]) &
+      succeeds append(?b,?a,?r) & succeeds shift(?n,lh([?x|?xs]),lh(?a))],
+   ex [a,b]: succeeds list([?x|?xs]) & succeeds append(?a,?b,[?x|?xs]) &
+     succeeds append(?b,?a,?r) & succeeds shift(?n,lh([?x|?xs]),lh(?a)))],
+ ex [a,b]: succeeds list([?x|?xs]) & succeeds append(?a,?b,[?x|?xs]) &
+   succeeds append(?b,?a,?r) & succeeds shift(?n,lh([?x|?xs]),lh(?a)))
+).
+
+% Rotation by a natural N: lh(A) = N mod lh(L).
+:- corollary(rotate:nat,
+all [x,xs,n,r]: succeeds rotate([?x|?xs],?n,?r) & succeeds nat(?n) =>
+  (ex [a,b,q]: succeeds append(?a,?b,[?x|?xs]) & succeeds append(?b,?a,?r) &
+     succeeds lh(?a) @< lh([?x|?xs]) & succeeds nat(?q) &
+     ?q @* lh([?x|?xs]) @+ lh(?a) = ?n),
+assume(succeeds rotate([?x|?xs],?n,?r) & succeeds nat(?n),
+ [ex [a,b]: succeeds list([?x|?xs]) & succeeds append(?a,?b,[?x|?xs]) &
+    succeeds append(?b,?a,?r) & succeeds shift(?n,lh([?x|?xs]),lh(?a))
+    by theorem(rotate:append),
+  exist([a,b],
+   succeeds list([?x|?xs]) & succeeds append(?a,?b,[?x|?xs]) &
+    succeeds append(?b,?a,?r) & succeeds shift(?n,lh([?x|?xs]),lh(?a)),
+   [succeeds nat(lh([?x|?xs])) by corollary(lh:types),
+    succeeds nat(lh(?a)) & succeeds lh(?a) @< lh([?x|?xs]) by lemma(shift:types),
+    ex q: succeeds nat(?q) & ?q @* lh([?x|?xs]) @+ lh(?a) = ?n by theorem(shift:nat),
+    exist(q,
+     succeeds nat(?q) & ?q @* lh([?x|?xs]) @+ lh(?a) = ?n,
+     [succeeds append(?a,?b,[?x|?xs]) & succeeds append(?b,?a,?r) &
+        succeeds lh(?a) @< lh([?x|?xs]) & succeeds nat(?q) &
+        ?q @* lh([?x|?xs]) @+ lh(?a) = ?n,
+      ex [a,b,q]: succeeds append(?a,?b,[?x|?xs]) & succeeds append(?b,?a,?r) &
+        succeeds lh(?a) @< lh([?x|?xs]) & succeeds nat(?q) &
+        ?q @* lh([?x|?xs]) @+ lh(?a) = ?n],
+     ex [a,b,q]: succeeds append(?a,?b,[?x|?xs]) & succeeds append(?b,?a,?r) &
+       succeeds lh(?a) @< lh([?x|?xs]) & succeeds nat(?q) &
+       ?q @* lh([?x|?xs]) @+ lh(?a) = ?n)],
+   ex [a,b,q]: succeeds append(?a,?b,[?x|?xs]) & succeeds append(?b,?a,?r) &
+     succeeds lh(?a) @< lh([?x|?xs]) & succeeds nat(?q) &
+     ?q @* lh([?x|?xs]) @+ lh(?a) = ?n)],
+ ex [a,b,q]: succeeds append(?a,?b,[?x|?xs]) & succeeds append(?b,?a,?r) &
+   succeeds lh(?a) @< lh([?x|?xs]) & succeeds nat(?q) &
+   ?q @* lh([?x|?xs]) @+ lh(?a) = ?n)
+).
+
+% Rotation by a negative -s(M): lh(A) + s(M) is a multiple of lh(L).
+:- corollary(rotate:neg,
+all [x,xs,m,r]: succeeds rotate([?x|?xs],-s(?m),?r) =>
+  (ex [a,b,q]: succeeds append(?a,?b,[?x|?xs]) & succeeds append(?b,?a,?r) &
+     succeeds lh(?a) @< lh([?x|?xs]) & succeeds nat(?q) &
+     lh(?a) @+ s(?m) = ?q @* lh([?x|?xs])),
+assume(succeeds rotate([?x|?xs],-s(?m),?r),
+ [ex [a,b]: succeeds list([?x|?xs]) & succeeds append(?a,?b,[?x|?xs]) &
+    succeeds append(?b,?a,?r) & succeeds shift(-s(?m),lh([?x|?xs]),lh(?a))
+    by theorem(rotate:append),
+  exist([a,b],
+   succeeds list([?x|?xs]) & succeeds append(?a,?b,[?x|?xs]) &
+    succeeds append(?b,?a,?r) & succeeds shift(-s(?m),lh([?x|?xs]),lh(?a)),
+   [succeeds nat(lh([?x|?xs])) by corollary(lh:types),
+    succeeds nat(lh(?a)) & succeeds lh(?a) @< lh([?x|?xs]) by lemma(shift:types),
+    ex q: succeeds nat(?q) & lh(?a) @+ s(?m) = ?q @* lh([?x|?xs])
+      by theorem(shift:neg),
+    exist(q,
+     succeeds nat(?q) & lh(?a) @+ s(?m) = ?q @* lh([?x|?xs]),
+     [succeeds append(?a,?b,[?x|?xs]) & succeeds append(?b,?a,?r) &
+        succeeds lh(?a) @< lh([?x|?xs]) & succeeds nat(?q) &
+        lh(?a) @+ s(?m) = ?q @* lh([?x|?xs]),
+      ex [a,b,q]: succeeds append(?a,?b,[?x|?xs]) & succeeds append(?b,?a,?r) &
+        succeeds lh(?a) @< lh([?x|?xs]) & succeeds nat(?q) &
+        lh(?a) @+ s(?m) = ?q @* lh([?x|?xs])],
+     ex [a,b,q]: succeeds append(?a,?b,[?x|?xs]) & succeeds append(?b,?a,?r) &
+       succeeds lh(?a) @< lh([?x|?xs]) & succeeds nat(?q) &
+       lh(?a) @+ s(?m) = ?q @* lh([?x|?xs]))],
+   ex [a,b,q]: succeeds append(?a,?b,[?x|?xs]) & succeeds append(?b,?a,?r) &
+     succeeds lh(?a) @< lh([?x|?xs]) & succeeds nat(?q) &
+     lh(?a) @+ s(?m) = ?q @* lh([?x|?xs]))],
+ ex [a,b,q]: succeeds append(?a,?b,[?x|?xs]) & succeeds append(?b,?a,?r) &
+   succeeds lh(?a) @< lh([?x|?xs]) & succeeds nat(?q) &
+   lh(?a) @+ s(?m) = ?q @* lh([?x|?xs]))
+).
+
+:- lemma(rotate:types,
+all [l,n,r]: succeeds rotate(?l,?n,?r) => succeeds list(?l) & succeeds list(?r),
+assume(succeeds rotate(?l,?n,?r),
+ [?l = [] & ?r = [] \/
+  (ex [x,xs,len,k,a,b]: ?l = [?x|?xs] & succeeds my_length([?x|?xs],?len) &
+     succeeds shift(?n,?len,?k) & succeeds split([?x|?xs],?k,?a,?b) &
+     succeeds append(?b,?a,?r)) by lemma(rotate:cases),
+  cases(
+   ?l = [] & ?r = [],
+   [succeeds list([])],
+   ex [x,xs,len,k,a,b]: ?l = [?x|?xs] & succeeds my_length([?x|?xs],?len) &
+     succeeds shift(?n,?len,?k) & succeeds split([?x|?xs],?k,?a,?b) &
+     succeeds append(?b,?a,?r),
+   exist([x,xs,len,k,a,b],
+    ?l = [?x|?xs] & succeeds my_length([?x|?xs],?len) &
+     succeeds shift(?n,?len,?k) & succeeds split([?x|?xs],?k,?a,?b) &
+     succeeds append(?b,?a,?r),
+    [succeeds list([?x|?xs]) & succeeds nat(?len) by lemma(my_length:types),
+     succeeds nat(?k) & succeeds list(?a) by lemma(split:types),
+     succeeds list(?r) by lemma(append:types:2)],
+    succeeds list(?l) & succeeds list(?r)),
+   succeeds list(?l) & succeeds list(?r))],
+ succeeds list(?l) & succeeds list(?r))
+).
+
+:- lemma(rotate:ground,
+all [l,n,r]: succeeds rotate(?l,?n,?r) & gr(?l) => gr(?r),
+assume(succeeds rotate(?l,?n,?r) & gr(?l),
+ [?l = [] & ?r = [] \/
+  (ex [x,xs,len,k,a,b]: ?l = [?x|?xs] & succeeds my_length([?x|?xs],?len) &
+     succeeds shift(?n,?len,?k) & succeeds split([?x|?xs],?k,?a,?b) &
+     succeeds append(?b,?a,?r)) by lemma(rotate:cases),
+  cases(
+   ?l = [] & ?r = [],
+   [],
+   ex [x,xs,len,k,a,b]: ?l = [?x|?xs] & succeeds my_length([?x|?xs],?len) &
+     succeeds shift(?n,?len,?k) & succeeds split([?x|?xs],?k,?a,?b) &
+     succeeds append(?b,?a,?r),
+   exist([x,xs,len,k,a,b],
+    ?l = [?x|?xs] & succeeds my_length([?x|?xs],?len) &
+     succeeds shift(?n,?len,?k) & succeeds split([?x|?xs],?k,?a,?b) &
+     succeeds append(?b,?a,?r),
+    [gr([?x|?xs]),
+     gr(?a) & gr(?b) by lemma(split:ground),
+     gr(?r) by lemma(append:ground:1)],
+    gr(?r)),
+   gr(?r))],
+ gr(?r))
+).
+
+:- lemma(rotate:uniqueness,
+all [l,n,r1,r2]: succeeds rotate(?l,?n,?r1) & succeeds rotate(?l,?n,?r2) =>
+  ?r1 = ?r2,
+assume(succeeds rotate(?l,?n,?r1) & succeeds rotate(?l,?n,?r2),
+ [?l = [] & ?r1 = [] \/
+  (ex [x,xs,len,k,a,b]: ?l = [?x|?xs] & succeeds my_length([?x|?xs],?len) &
+     succeeds shift(?n,?len,?k) & succeeds split([?x|?xs],?k,?a,?b) &
+     succeeds append(?b,?a,?r1)) by lemma(rotate:cases),
+  ?l = [] & ?r2 = [] \/
+  (ex [x,xs,len,k,a,b]: ?l = [?x|?xs] & succeeds my_length([?x|?xs],?len) &
+     succeeds shift(?n,?len,?k) & succeeds split([?x|?xs],?k,?a,?b) &
+     succeeds append(?b,?a,?r2)) by lemma(rotate:cases),
+  cases(
+   ?l = [] & ?r1 = [],
+   cases(
+    ?l = [] & ?r2 = [],
+    [],
+    ex [x,xs,len,k,a,b]: ?l = [?x|?xs] & succeeds my_length([?x|?xs],?len) &
+      succeeds shift(?n,?len,?k) & succeeds split([?x|?xs],?k,?a,?b) &
+      succeeds append(?b,?a,?r2),
+    exist([x,xs,len,k,a,b],
+     ?l = [?x|?xs] & succeeds my_length([?x|?xs],?len) &
+      succeeds shift(?n,?len,?k) & succeeds split([?x|?xs],?k,?a,?b) &
+      succeeds append(?b,?a,?r2),
+     [[] = [?x|?xs], ff],
+     ?r1 = ?r2),
+    ?r1 = ?r2),
+   ex [x,xs,len,k,a,b]: ?l = [?x|?xs] & succeeds my_length([?x|?xs],?len) &
+     succeeds shift(?n,?len,?k) & succeeds split([?x|?xs],?k,?a,?b) &
+     succeeds append(?b,?a,?r1),
+   exist([x,xs,len,k,a,b],
+    ?l = [?x|?xs] & succeeds my_length([?x|?xs],?len) &
+     succeeds shift(?n,?len,?k) & succeeds split([?x|?xs],?k,?a,?b) &
+     succeeds append(?b,?a,?r1),
+    cases(
+     ?l = [] & ?r2 = [],
+     [[] = [?x|?xs], ff],
+     ex [x1,xs1,len1,k1,a1,b1]: ?l = [?x1|?xs1] &
+       succeeds my_length([?x1|?xs1],?len1) &
+       succeeds shift(?n,?len1,?k1) & succeeds split([?x1|?xs1],?k1,?a1,?b1) &
+       succeeds append(?b1,?a1,?r2),
+     exist([x1,xs1,len1,k1,a1,b1],
+      ?l = [?x1|?xs1] & succeeds my_length([?x1|?xs1],?len1) &
+       succeeds shift(?n,?len1,?k1) & succeeds split([?x1|?xs1],?k1,?a1,?b1) &
+       succeeds append(?b1,?a1,?r2),
+      [[?x|?xs] = [?x1|?xs1],
+       ?x = ?x1 & ?xs = ?xs1,
+       succeeds my_length([?x|?xs],?len1),
+       ?len = ?len1 by lemma(my_length:uniqueness),
+       succeeds shift(?n,?len,?k1),
+       ?k = ?k1 by lemma(shift:uniqueness),
+       succeeds split([?x|?xs],?k,?a1,?b1),
+       ?a = ?a1 & ?b = ?b1 by lemma(split:uniqueness),
+       succeeds append(?b,?a,?r2),
+       ?r1 = ?r2 by lemma(append:uniqueness)],
+      ?r1 = ?r2),
+     ?r1 = ?r2),
+    ?r1 = ?r2),
+   ?r1 = ?r2)],
+ ?r1 = ?r2)
+).
+
+:- lemma(rotate:termination,
+all [l,n,r]: succeeds list(?l) & succeeds int(?n) => terminates rotate(?l,?n,?r),
+assume(succeeds list(?l) & succeeds int(?n),
+ [def succeeds list(?l) by completion,
+  cases(
+   ?l = [],
+   [terminates rotate([],?n,?r) by completion, terminates rotate(?l,?n,?r)],
+   ex [x,xs]: ?l = [?x|?xs] & succeeds list(?xs),
+   exist([x,xs],
+    ?l = [?x|?xs] & succeeds list(?xs),
+    [succeeds list([?x|?xs]),
+     terminates my_length([?x|?xs],?len) by lemma(my_length:termination:1),
+     assume(succeeds my_length([?x|?xs],?len),
+      [def succeeds my_length([?x|?xs],?len) by completion,
+       ex m: ?len = s(?m) & succeeds my_length(?xs,?m),
+       exist(m,
+        ?len = s(?m) & succeeds my_length(?xs,?m),
+        [succeeds list(?xs) & succeeds nat(?m) by lemma(my_length:types),
+         terminates shift(?n,s(?m),?k) by lemma(shift:termination),
+         terminates shift(?n,?len,?k),
+         assume(succeeds shift(?n,?len,?k),
+          [terminates split([?x|?xs],?k,?a,?b) by lemma(split:termination:2),
+           assume(succeeds split([?x|?xs],?k,?a,?b),
+            [succeeds list(?b) by lemma(split:list),
+             terminates append(?b,?a,?r) by lemma(append:termination:1)],
+            terminates append(?b,?a,?r)),
+           terminates (split([?x|?xs],?k,?a,?b) & append(?b,?a,?r))],
+          terminates (split([?x|?xs],?k,?a,?b) & append(?b,?a,?r))),
+         terminates (shift(?n,?len,?k) & split([?x|?xs],?k,?a,?b) &
+           append(?b,?a,?r))],
+        terminates (shift(?n,?len,?k) & split([?x|?xs],?k,?a,?b) &
+          append(?b,?a,?r)))],
+      terminates (shift(?n,?len,?k) & split([?x|?xs],?k,?a,?b) &
+        append(?b,?a,?r))),
+     terminates (my_length([?x|?xs],?len) & shift(?n,?len,?k) &
+       split([?x|?xs],?k,?a,?b) & append(?b,?a,?r)),
+     all [len,k,a,b]: terminates (my_length([?x|?xs],?len) & shift(?n,?len,?k) &
+       split([?x|?xs],?k,?a,?b) & append(?b,?a,?r)),
+     terminates rotate([?x|?xs],?n,?r) by completion,
+     terminates rotate(?l,?n,?r)],
+    terminates rotate(?l,?n,?r)),
+   terminates rotate(?l,?n,?r))],
+ terminates rotate(?l,?n,?r))
+).
+
+:- theorem(rotate:existence,
+all [l,n]: succeeds list(?l) & succeeds int(?n) => (ex r: succeeds rotate(?l,?n,?r)),
+assume(succeeds list(?l) & succeeds int(?n),
+ [def succeeds list(?l) by completion,
+  cases(
+   ?l = [],
+   [succeeds rotate([],?n,[]), succeeds rotate(?l,?n,[]),
+    ex r: succeeds rotate(?l,?n,?r)],
+   ex [x,xs]: ?l = [?x|?xs] & succeeds list(?xs),
+   exist([x,xs],
+    ?l = [?x|?xs] & succeeds list(?xs),
+    [succeeds list([?x|?xs]),
+     ex m: succeeds my_length(?xs,?m) by lemma(my_length:existence),
+     exist(m,
+      succeeds my_length(?xs,?m),
+      [succeeds list(?xs) & succeeds nat(?m) by lemma(my_length:types),
+       succeeds my_length([?x|?xs],s(?m)),
+       ex k: succeeds shift(?n,s(?m),?k) by lemma(shift:existence),
+       exist(k,
+        succeeds shift(?n,s(?m),?k),
+        [succeeds nat(?k) & succeeds ?k @< s(?m) by lemma(shift:types),
+         succeeds ?k @=< s(?m) by lemma(less:leq),
+         lh([?x|?xs]) = s(?m) by corollary(my_length:lh:equal),
+         succeeds ?k @=< lh([?x|?xs]),
+         ex [a,b]: succeeds split([?x|?xs],?k,?a,?b) by theorem(split:existence),
+         exist([a,b],
+          succeeds split([?x|?xs],?k,?a,?b),
+          [succeeds list(?b) by lemma(split:list),
+           ex r: succeeds append(?b,?a,?r) by lemma(append:existence),
+           exist(r,
+            succeeds append(?b,?a,?r),
+            [succeeds rotate([?x|?xs],?n,?r),
+             succeeds rotate(?l,?n,?r),
+             ex r: succeeds rotate(?l,?n,?r)],
+            ex r: succeeds rotate(?l,?n,?r))],
+          ex r: succeeds rotate(?l,?n,?r))],
+        ex r: succeeds rotate(?l,?n,?r))],
+      ex r: succeeds rotate(?l,?n,?r))],
+    ex r: succeeds rotate(?l,?n,?r)),
+   ex r: succeeds rotate(?l,?n,?r))],
+ ex r: succeeds rotate(?l,?n,?r))
+).
+
+:- bye(p19).
