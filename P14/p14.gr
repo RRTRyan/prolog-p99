@@ -1,0 +1,8 @@
+:- assert_clauses(n(dupli,2),[
+ clause([n(dupli,2),[n([],0)],[n([],0)]],
+  [&],
+  []/0),
+ clause([n(dupli,2),[n('.',2),$(x),$(xs)],[n('.',2),$(x),[n('.',2),$(x),$(ys)]]],
+  [n(dupli,2),$(xs),$(ys)],
+  [x,xs,ys]/0)
+]).

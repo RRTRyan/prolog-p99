@@ -1147,6 +1147,18 @@ Preconditions on *elements* of a list are written as bounded universals,
 `?k = ?n & ?e = ?x \/ succeeds member([?k,?e],?zs)`, **not**
 `[?k,?e] = [?n,?x] \/ …`. Use the componentwise form in `cases` (P12).
 
+### Termination when the recursion consumes two elements
+
+For a clause like `dupli([X|Xs],[X,X|Ys]) :- dupli(Xs,Ys)` in mode `(-,+)`,
+induct on `list(r)` with a **pair** of statements:
+`(all l: terminates p(?l,?r)) & (all [y,l]: terminates p(?l,[?y|?r]))`.
+In the step for `[?z|?r]`, the first half is the IH's second half, and the
+second half follows `by completion` from the IH's first half (P14).
+
+### `lh([]) = 0` needs `corollary(lh:nil)`
+
+Like `lh:cons`, the base equation of `lh` is not automatic.
+
 ### Proof file must end with `:- bye(modulename).`
 
 Omitting this causes LPTP to not finalize the module, and the `.thm` file may not be generated.

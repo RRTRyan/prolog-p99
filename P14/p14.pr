@@ -1,0 +1,310 @@
+/* p14.pr — Formal proofs for P14: Duplicate the elements of a list */
+
+:- initialize.
+
+:- tex_file($(tmp)/p14).
+:- thm_file($(tmp)/p14).
+
+:- needs_gr($(tmp)/p14).
+:- needs_gr($(lib)/nat/nat).
+:- needs_thm($(lib)/nat/nat).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/list/list).
+
+% ============================================================
+% Types and groundness
+% ============================================================
+
+:- lemma(dupli:types,
+all [l,r]: succeeds dupli(?l,?r) => succeeds list(?l) & succeeds list(?r),
+induction(
+ [all [l,r]: succeeds dupli(?l,?r) => succeeds list(?l) & succeeds list(?r)],
+ [step([],
+   [],
+   succeeds list([]),
+   succeeds list([]) & succeeds list([])),
+  step([x,xs,ys],
+   [succeeds list(?xs) & succeeds list(?ys),
+    succeeds dupli(?xs,?ys)],
+   [succeeds list([?x|?ys])],
+   succeeds list([?x|?xs]) & succeeds list([?x,?x|?ys]))])
+).
+
+:- lemma(dupli:ground:1,
+all [l,r]: succeeds dupli(?l,?r) & gr(?l) => gr(?r),
+[induction(
+  [all [l,r]: succeeds dupli(?l,?r) => gr(?l) => gr(?r)],
+  [step([],
+    [],
+    assume(gr([]), [], gr([])),
+    gr([]) => gr([])),
+   step([x,xs,ys],
+    [gr(?xs) => gr(?ys),
+     succeeds dupli(?xs,?ys)],
+    assume(gr([?x|?xs]), [gr(?x), gr(?xs), gr(?ys)], gr([?x,?x|?ys])),
+    gr([?x|?xs]) => gr([?x,?x|?ys]))]),
+ assume(succeeds dupli(?l,?r) & gr(?l),
+  [gr(?l) => gr(?r), gr(?r)],
+  gr(?r))]
+).
+
+:- lemma(dupli:ground:2,
+all [l,r]: succeeds dupli(?l,?r) & gr(?r) => gr(?l),
+[induction(
+  [all [l,r]: succeeds dupli(?l,?r) => gr(?r) => gr(?l)],
+  [step([],
+    [],
+    assume(gr([]), [], gr([])),
+    gr([]) => gr([])),
+   step([x,xs,ys],
+    [gr(?ys) => gr(?xs),
+     succeeds dupli(?xs,?ys)],
+    assume(gr([?x,?x|?ys]), [gr(?x), gr(?ys), gr(?xs)], gr([?x|?xs])),
+    gr([?x,?x|?ys]) => gr([?x|?xs]))]),
+ assume(succeeds dupli(?l,?r) & gr(?r),
+  [gr(?r) => gr(?l), gr(?l)],
+  gr(?l))]
+).
+
+% ============================================================
+% Termination in both modes
+% ============================================================
+
+:- lemma(dupli:termination:1,
+all [l,r]: succeeds list(?l) => terminates dupli(?l,?r),
+[induction(
+  [all l: succeeds list(?l) => (all r: terminates dupli(?l,?r))],
+  [step([],
+    [],
+    terminates dupli([],?r) by completion,
+    all r: terminates dupli([],?r)),
+   step([x,l],
+    [all r: terminates dupli(?l,?r),
+     succeeds list(?l)],
+    [all ys: terminates dupli(?l,?ys),
+     terminates dupli([?x|?l],?r) by completion],
+    all r: terminates dupli([?x|?l],?r))]),
+ assume(succeeds list(?l),
+  [all r: terminates dupli(?l,?r), terminates dupli(?l,?r)],
+  terminates dupli(?l,?r))]
+).
+
+% The output list shrinks by two per call: the induction proves the
+% property for r and for every [y|r] at the same time.
+:- lemma(dupli:termination:2,
+all [l,r]: succeeds list(?r) => terminates dupli(?l,?r),
+[induction(
+  [all r: succeeds list(?r) =>
+    (all l: terminates dupli(?l,?r)) &
+    (all [y,l]: terminates dupli(?l,[?y|?r]))],
+  [step([],
+    [],
+    [terminates dupli(?l,[]) by completion,
+     all l: terminates dupli(?l,[]),
+     terminates dupli(?l,[?y]) by completion,
+     all [y,l]: terminates dupli(?l,[?y])],
+    (all l: terminates dupli(?l,[])) &
+    (all [y,l]: terminates dupli(?l,[?y]))),
+   step([z,r],
+    [(all l: terminates dupli(?l,?r)) &
+     (all [y,l]: terminates dupli(?l,[?y|?r])),
+     succeeds list(?r)],
+    [all l: terminates dupli(?l,[?z|?r]),
+     all xs: terminates dupli(?xs,?r),
+     terminates dupli(?l,[?y,?z|?r]) by completion,
+     all [y,l]: terminates dupli(?l,[?y,?z|?r])],
+    (all l: terminates dupli(?l,[?z|?r])) &
+    (all [y,l]: terminates dupli(?l,[?y,?z|?r])))]),
+ assume(succeeds list(?r),
+  [(all l: terminates dupli(?l,?r)) &
+   (all [y,l]: terminates dupli(?l,[?y|?r])),
+   all l: terminates dupli(?l,?r),
+   terminates dupli(?l,?r)],
+  terminates dupli(?l,?r))]
+).
+
+% ============================================================
+% Uniqueness in both directions, existence
+% ============================================================
+
+:- lemma(dupli:uniqueness:1,
+all [l,r,w]: succeeds dupli(?l,?r) & succeeds dupli(?l,?w) => ?r = ?w,
+[induction(
+  [all [l,r]: succeeds dupli(?l,?r) =>
+    (all w: succeeds dupli(?l,?w) => ?r = ?w)],
+  [step([],
+    [],
+    assume(succeeds dupli([],?w),
+     [def succeeds dupli([],?w) by completion, [] = ?w],
+     [] = ?w),
+    all w: succeeds dupli([],?w) => [] = ?w),
+   step([x,xs,ys],
+    [all w: succeeds dupli(?xs,?w) => ?ys = ?w,
+     succeeds dupli(?xs,?ys)],
+    assume(succeeds dupli([?x|?xs],?w),
+     [def succeeds dupli([?x|?xs],?w) by completion,
+      ex ys0: ?w = [?x,?x|?ys0] & succeeds dupli(?xs,?ys0),
+      exist(ys0,
+       ?w = [?x,?x|?ys0] & succeeds dupli(?xs,?ys0),
+       [?ys = ?ys0, [?x,?x|?ys] = ?w],
+       [?x,?x|?ys] = ?w)],
+     [?x,?x|?ys] = ?w),
+    all w: succeeds dupli([?x|?xs],?w) => [?x,?x|?ys] = ?w)]),
+ assume(succeeds dupli(?l,?r) & succeeds dupli(?l,?w),
+  [all w: succeeds dupli(?l,?w) => ?r = ?w, ?r = ?w],
+  ?r = ?w)]
+).
+
+:- lemma(dupli:uniqueness:2,
+all [l,k,r]: succeeds dupli(?l,?r) & succeeds dupli(?k,?r) => ?l = ?k,
+[induction(
+  [all [l,r]: succeeds dupli(?l,?r) =>
+    (all k: succeeds dupli(?k,?r) => ?l = ?k)],
+  [step([],
+    [],
+    assume(succeeds dupli(?k,[]),
+     [def succeeds dupli(?k,[]) by completion, ?k = [], [] = ?k],
+     [] = ?k),
+    all k: succeeds dupli(?k,[]) => [] = ?k),
+   step([x,xs,ys],
+    [all k: succeeds dupli(?k,?ys) => ?xs = ?k,
+     succeeds dupli(?xs,?ys)],
+    assume(succeeds dupli(?k,[?x,?x|?ys]),
+     [def succeeds dupli(?k,[?x,?x|?ys]) by completion,
+      ex xs0: ?k = [?x|?xs0] & succeeds dupli(?xs0,?ys),
+      exist(xs0,
+       ?k = [?x|?xs0] & succeeds dupli(?xs0,?ys),
+       [?xs = ?xs0, [?x|?xs] = ?k],
+       [?x|?xs] = ?k)],
+     [?x|?xs] = ?k),
+    all k: succeeds dupli(?k,[?x,?x|?ys]) => [?x|?xs] = ?k)]),
+ assume(succeeds dupli(?l,?r) & succeeds dupli(?k,?r),
+  [all k: succeeds dupli(?k,?r) => ?l = ?k, ?l = ?k],
+  ?l = ?k)]
+).
+
+:- lemma(dupli:existence,
+all l: succeeds list(?l) => (ex r: succeeds dupli(?l,?r)),
+induction(
+ [all l: succeeds list(?l) => (ex r: succeeds dupli(?l,?r))],
+ [step([],
+   [],
+   [succeeds dupli([],[]), ex r: succeeds dupli([],?r)],
+   ex r: succeeds dupli([],?r)),
+  step([x,l],
+   [ex r: succeeds dupli(?l,?r), succeeds list(?l)],
+   exist(r,
+    succeeds dupli(?l,?r),
+    [succeeds dupli([?x|?l],[?x,?x|?r]),
+     ex r: succeeds dupli([?x|?l],?r)],
+    ex r: succeeds dupli([?x|?l],?r)),
+   ex r: succeeds dupli([?x|?l],?r))])
+).
+
+% ============================================================
+% Correctness: length doubles, same members
+% ============================================================
+
+:- theorem(dupli:lh,
+all [l,r]: succeeds dupli(?l,?r) => lh(?r) = lh(?l) @+ lh(?l),
+induction(
+ [all [l,r]: succeeds dupli(?l,?r) => lh(?r) = lh(?l) @+ lh(?l)],
+ [step([],
+   [],
+   [lh([]) = 0 by corollary(lh:nil),
+    0 @+ 0 = 0 by corollary(plus:zero),
+    lh([]) = 0 = 0 @+ 0 = lh([]) @+ lh([])],
+   lh([]) = lh([]) @+ lh([])),
+  step([x,xs,ys],
+   [lh(?ys) = lh(?xs) @+ lh(?xs),
+    succeeds dupli(?xs,?ys)],
+   [succeeds list(?xs) & succeeds list(?ys) by lemma(dupli:types),
+    succeeds list([?x|?ys]),
+    succeeds nat(lh(?xs)) by corollary(lh:types),
+    lh([?x,?x|?ys]) = s(lh([?x|?ys])) by corollary(lh:cons),
+    lh([?x|?ys]) = s(lh(?ys)) by corollary(lh:cons),
+    lh([?x|?xs]) = s(lh(?xs)) by corollary(lh:cons),
+    s(lh(?xs)) @+ s(lh(?xs)) = s(lh(?xs) @+ s(lh(?xs)))
+      by corollary(plus:successor),
+    lh(?xs) @+ s(lh(?xs)) = s(lh(?xs)) @+ lh(?xs) by lemma(plus:successor),
+    s(lh(?xs)) @+ lh(?xs) = s(lh(?xs) @+ lh(?xs))
+      by corollary(plus:successor),
+    lh([?x,?x|?ys]) = s(lh([?x|?ys])) = s(s(lh(?ys))) =
+      s(s(lh(?xs) @+ lh(?xs))) = s(s(lh(?xs)) @+ lh(?xs)) =
+      s(lh(?xs) @+ s(lh(?xs))) = s(lh(?xs)) @+ s(lh(?xs)) =
+      lh([?x|?xs]) @+ lh([?x|?xs])],
+   lh([?x,?x|?ys]) = lh([?x|?xs]) @+ lh([?x|?xs]))])
+).
+
+:- lemma(dupli:member:1,
+all [l,r,e]: succeeds dupli(?l,?r) & succeeds member(?e,?l) =>
+  succeeds member(?e,?r),
+[induction(
+  [all [l,r]: succeeds dupli(?l,?r) =>
+    (all e: succeeds member(?e,?l) => succeeds member(?e,?r))],
+  [step([],
+    [],
+    assume(succeeds member(?e,[]),
+     [def succeeds member(?e,[]) by completion, ff],
+     succeeds member(?e,[])),
+    all e: succeeds member(?e,[]) => succeeds member(?e,[])),
+   step([x,xs,ys],
+    [all e: succeeds member(?e,?xs) => succeeds member(?e,?ys),
+     succeeds dupli(?xs,?ys)],
+    assume(succeeds member(?e,[?x|?xs]),
+     [def succeeds member(?e,[?x|?xs]) by completion,
+      cases(
+       ?e = ?x,
+       [succeeds member(?x,[?x,?x|?ys]), succeeds member(?e,[?x,?x|?ys])],
+       succeeds member(?e,?xs),
+       [succeeds member(?e,?ys),
+        succeeds member(?e,[?x|?ys]),
+        succeeds member(?e,[?x,?x|?ys])],
+       succeeds member(?e,[?x,?x|?ys]))],
+     succeeds member(?e,[?x,?x|?ys])),
+    all e: succeeds member(?e,[?x|?xs]) => succeeds member(?e,[?x,?x|?ys]))]),
+ assume(succeeds dupli(?l,?r) & succeeds member(?e,?l),
+  [all e: succeeds member(?e,?l) => succeeds member(?e,?r),
+   succeeds member(?e,?r)],
+  succeeds member(?e,?r))]
+).
+
+:- lemma(dupli:member:2,
+all [l,r,e]: succeeds dupli(?l,?r) & succeeds member(?e,?r) =>
+  succeeds member(?e,?l),
+[induction(
+  [all [l,r]: succeeds dupli(?l,?r) =>
+    (all e: succeeds member(?e,?r) => succeeds member(?e,?l))],
+  [step([],
+    [],
+    assume(succeeds member(?e,[]),
+     [def succeeds member(?e,[]) by completion, ff],
+     succeeds member(?e,[])),
+    all e: succeeds member(?e,[]) => succeeds member(?e,[])),
+   step([x,xs,ys],
+    [all e: succeeds member(?e,?ys) => succeeds member(?e,?xs),
+     succeeds dupli(?xs,?ys)],
+    assume(succeeds member(?e,[?x,?x|?ys]),
+     [succeeds member(?x,[?x|?xs]),
+      def succeeds member(?e,[?x,?x|?ys]) by completion,
+      cases(
+       ?e = ?x,
+       [succeeds member(?e,[?x|?xs])],
+       succeeds member(?e,[?x|?ys]),
+       [def succeeds member(?e,[?x|?ys]) by completion,
+        cases(
+         ?e = ?x,
+         [succeeds member(?e,[?x|?xs])],
+         succeeds member(?e,?ys),
+         [succeeds member(?e,?xs), succeeds member(?e,[?x|?xs])],
+         succeeds member(?e,[?x|?xs]))],
+       succeeds member(?e,[?x|?xs]))],
+     succeeds member(?e,[?x|?xs])),
+    all e: succeeds member(?e,[?x,?x|?ys]) => succeeds member(?e,[?x|?xs]))]),
+ assume(succeeds dupli(?l,?r) & succeeds member(?e,?r),
+  [all e: succeeds member(?e,?r) => succeeds member(?e,?l),
+   succeeds member(?e,?l)],
+  succeeds member(?e,?l))]
+).
+
+:- bye(p14).
