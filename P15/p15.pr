@@ -1,0 +1,533 @@
+/* p15.pr — Formal proofs for P15: Duplicate the elements N times */
+
+:- initialize.
+
+:- tex_file($(tmp)/p15).
+:- thm_file($(tmp)/p15).
+
+:- needs_gr($(tmp)/p15).
+:- needs_gr($(tmp)/p14).           % dupli/2
+:- needs_thm($(tmp)/p14).
+:- needs_gr($(lib)/nat/nat).
+:- needs_thm($(lib)/nat/nat).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/list/list).
+
+% ============================================================
+% Part A. copies/4
+% ============================================================
+
+:- lemma(copies:nat,
+all [n,x,zs,ys]: succeeds copies(?n,?x,?zs,?ys) => succeeds nat(?n),
+induction(
+ [all [n,x,zs,ys]: succeeds copies(?n,?x,?zs,?ys) => succeeds nat(?n)],
+ [step([x,zs], [], succeeds nat(0), succeeds nat(0)),
+  step([n,x,zs,ys], [succeeds nat(?n), succeeds copies(?n,?x,?zs,?ys)],
+   succeeds nat(s(?n)), succeeds nat(s(?n)))])
+).
+
+:- lemma(copies:list,
+all [n,x,zs,ys]: succeeds copies(?n,?x,?zs,?ys) & succeeds list(?zs) =>
+  succeeds list(?ys),
+[induction(
+  [all [n,x,zs,ys]: succeeds copies(?n,?x,?zs,?ys) =>
+    succeeds list(?zs) => succeeds list(?ys)],
+  [step([x,zs], [],
+    assume(succeeds list(?zs), [], succeeds list(?zs)),
+    succeeds list(?zs) => succeeds list(?zs)),
+   step([n,x,zs,ys],
+    [succeeds list(?zs) => succeeds list(?ys), succeeds copies(?n,?x,?zs,?ys)],
+    assume(succeeds list(?zs), [succeeds list(?ys)], succeeds list([?x|?ys])),
+    succeeds list(?zs) => succeeds list([?x|?ys]))]),
+ assume(succeeds copies(?n,?x,?zs,?ys) & succeeds list(?zs),
+  [succeeds list(?zs) => succeeds list(?ys), succeeds list(?ys)],
+  succeeds list(?ys))]
+).
+
+:- lemma(copies:suffix,
+all [n,x,zs,ys]: succeeds copies(?n,?x,?zs,?ys) =>
+  (ex w: succeeds append(?w,?zs,?ys)),
+induction(
+ [all [n,x,zs,ys]: succeeds copies(?n,?x,?zs,?ys) =>
+   (ex w: succeeds append(?w,?zs,?ys))],
+ [step([x,zs], [],
+   [succeeds append([],?zs,?zs), ex w: succeeds append(?w,?zs,?zs)],
+   ex w: succeeds append(?w,?zs,?zs)),
+  step([n,x,zs,ys],
+   [ex w: succeeds append(?w,?zs,?ys), succeeds copies(?n,?x,?zs,?ys)],
+   exist(w, succeeds append(?w,?zs,?ys),
+    [succeeds append([?x|?w],?zs,[?x|?ys]),
+     ex w: succeeds append(?w,?zs,[?x|?ys])],
+    ex w: succeeds append(?w,?zs,[?x|?ys])),
+   ex w: succeeds append(?w,?zs,[?x|?ys]))])
+).
+
+:- lemma(copies:termination:1,
+all [n,x,zs,ys]: succeeds nat(?n) => terminates copies(?n,?x,?zs,?ys),
+[induction(
+  [all n: succeeds nat(?n) => (all [x,zs,ys]: terminates copies(?n,?x,?zs,?ys))],
+  [step([], [],
+    terminates copies(0,?x,?zs,?ys) by completion,
+    all [x,zs,ys]: terminates copies(0,?x,?zs,?ys)),
+   step([n],
+    [all [x,zs,ys]: terminates copies(?n,?x,?zs,?ys), succeeds nat(?n)],
+    terminates copies(s(?n),?x,?zs,?ys) by completion,
+    all [x,zs,ys]: terminates copies(s(?n),?x,?zs,?ys))]),
+ assume(succeeds nat(?n),
+  [all [x,zs,ys]: terminates copies(?n,?x,?zs,?ys),
+   terminates copies(?n,?x,?zs,?ys)],
+  terminates copies(?n,?x,?zs,?ys))]
+).
+
+:- lemma(copies:termination:2,
+all [n,x,zs,ys]: succeeds list(?ys) => terminates copies(?n,?x,?zs,?ys),
+[induction(
+  [all ys: succeeds list(?ys) => (all [n,x,zs]: terminates copies(?n,?x,?zs,?ys))],
+  [step([], [],
+    terminates copies(?n,?x,?zs,[]) by completion,
+    all [n,x,zs]: terminates copies(?n,?x,?zs,[])),
+   step([y,l],
+    [all [n,x,zs]: terminates copies(?n,?x,?zs,?l), succeeds list(?l)],
+    terminates copies(?n,?x,?zs,[?y|?l]) by completion,
+    all [n,x,zs]: terminates copies(?n,?x,?zs,[?y|?l]))]),
+ assume(succeeds list(?ys),
+  [all [n,x,zs]: terminates copies(?n,?x,?zs,?ys),
+   terminates copies(?n,?x,?zs,?ys)],
+  terminates copies(?n,?x,?zs,?ys))]
+).
+
+:- lemma(copies:ground,
+all [n,x,zs,ys]: succeeds copies(?n,?x,?zs,?ys) & gr(?x) & gr(?zs) => gr(?ys),
+[induction(
+  [all [n,x,zs,ys]: succeeds copies(?n,?x,?zs,?ys) =>
+    gr(?x) & gr(?zs) => gr(?ys)],
+  [step([x,zs], [],
+    assume(gr(?x) & gr(?zs), [], gr(?zs)),
+    gr(?x) & gr(?zs) => gr(?zs)),
+   step([n,x,zs,ys],
+    [gr(?x) & gr(?zs) => gr(?ys), succeeds copies(?n,?x,?zs,?ys)],
+    assume(gr(?x) & gr(?zs), [gr(?ys)], gr([?x|?ys])),
+    gr(?x) & gr(?zs) => gr([?x|?ys]))]),
+ assume(succeeds copies(?n,?x,?zs,?ys) & gr(?x) & gr(?zs),
+  [gr(?x) & gr(?zs) => gr(?ys), gr(?ys)],
+  gr(?ys))]
+).
+
+:- lemma(copies:uniqueness,
+all [n,x,zs,ys,w]: succeeds copies(?n,?x,?zs,?ys) &
+  succeeds copies(?n,?x,?zs,?w) => ?ys = ?w,
+[induction(
+  [all [n,x,zs,ys]: succeeds copies(?n,?x,?zs,?ys) =>
+    (all w: succeeds copies(?n,?x,?zs,?w) => ?ys = ?w)],
+  [step([x,zs], [],
+    assume(succeeds copies(0,?x,?zs,?w),
+     [def succeeds copies(0,?x,?zs,?w) by completion, ?zs = ?w],
+     ?zs = ?w),
+    all w: succeeds copies(0,?x,?zs,?w) => ?zs = ?w),
+   step([n,x,zs,ys],
+    [all w: succeeds copies(?n,?x,?zs,?w) => ?ys = ?w,
+     succeeds copies(?n,?x,?zs,?ys)],
+    assume(succeeds copies(s(?n),?x,?zs,?w),
+     [def succeeds copies(s(?n),?x,?zs,?w) by completion,
+      ex ys0: ?w = [?x|?ys0] & succeeds copies(?n,?x,?zs,?ys0),
+      exist(ys0,
+       ?w = [?x|?ys0] & succeeds copies(?n,?x,?zs,?ys0),
+       [?ys = ?ys0, [?x|?ys] = ?w],
+       [?x|?ys] = ?w)],
+     [?x|?ys] = ?w),
+    all w: succeeds copies(s(?n),?x,?zs,?w) => [?x|?ys] = ?w)]),
+ assume(succeeds copies(?n,?x,?zs,?ys) & succeeds copies(?n,?x,?zs,?w),
+  [all w: succeeds copies(?n,?x,?zs,?w) => ?ys = ?w, ?ys = ?w],
+  ?ys = ?w)]
+).
+
+:- lemma(copies:existence,
+all [n,x,zs]: succeeds nat(?n) => (ex ys: succeeds copies(?n,?x,?zs,?ys)),
+[induction(
+  [all n: succeeds nat(?n) =>
+    (all [x,zs]: ex ys: succeeds copies(?n,?x,?zs,?ys))],
+  [step([], [],
+    [succeeds copies(0,?x,?zs,?zs), ex ys: succeeds copies(0,?x,?zs,?ys)],
+    all [x,zs]: ex ys: succeeds copies(0,?x,?zs,?ys)),
+   step([n],
+    [all [x,zs]: ex ys: succeeds copies(?n,?x,?zs,?ys), succeeds nat(?n)],
+    [ex ys: succeeds copies(?n,?x,?zs,?ys),
+     exist(ys, succeeds copies(?n,?x,?zs,?ys),
+      [succeeds copies(s(?n),?x,?zs,[?x|?ys]),
+       ex ys: succeeds copies(s(?n),?x,?zs,?ys)],
+      ex ys: succeeds copies(s(?n),?x,?zs,?ys))],
+    all [x,zs]: ex ys: succeeds copies(s(?n),?x,?zs,?ys))]),
+ assume(succeeds nat(?n),
+  [all [x,zs]: ex ys: succeeds copies(?n,?x,?zs,?ys),
+   ex ys: succeeds copies(?n,?x,?zs,?ys)],
+  ex ys: succeeds copies(?n,?x,?zs,?ys))]
+).
+
+:- lemma(copies:lh,
+all [n,x,zs,ys]: succeeds copies(?n,?x,?zs,?ys) & succeeds list(?zs) =>
+  lh(?ys) = ?n @+ lh(?zs),
+[induction(
+  [all [n,x,zs,ys]: succeeds copies(?n,?x,?zs,?ys) =>
+    succeeds list(?zs) => lh(?ys) = ?n @+ lh(?zs)],
+  [step([x,zs], [],
+    assume(succeeds list(?zs),
+     [0 @+ lh(?zs) = lh(?zs) by corollary(plus:zero)],
+     lh(?zs) = 0 @+ lh(?zs)),
+    succeeds list(?zs) => lh(?zs) = 0 @+ lh(?zs)),
+   step([n,x,zs,ys],
+    [succeeds list(?zs) => lh(?ys) = ?n @+ lh(?zs),
+     succeeds copies(?n,?x,?zs,?ys)],
+    assume(succeeds list(?zs),
+     [lh(?ys) = ?n @+ lh(?zs),
+      succeeds nat(?n) by lemma(copies:nat),
+      succeeds list(?ys) by lemma(copies:list),
+      lh([?x|?ys]) = s(lh(?ys)) by corollary(lh:cons),
+      s(?n) @+ lh(?zs) = s(?n @+ lh(?zs)) by corollary(plus:successor),
+      lh([?x|?ys]) = s(lh(?ys)) = s(?n @+ lh(?zs)) = s(?n) @+ lh(?zs)],
+     lh([?x|?ys]) = s(?n) @+ lh(?zs)),
+    succeeds list(?zs) => lh([?x|?ys]) = s(?n) @+ lh(?zs))]),
+ assume(succeeds copies(?n,?x,?zs,?ys) & succeeds list(?zs),
+  [succeeds list(?zs) => lh(?ys) = ?n @+ lh(?zs), lh(?ys) = ?n @+ lh(?zs)],
+  lh(?ys) = ?n @+ lh(?zs))]
+).
+
+:- lemma(copies:member,
+all [n,x,zs,ys,e]: succeeds copies(?n,?x,?zs,?ys) & succeeds member(?e,?ys) =>
+  ?e = ?x \/ succeeds member(?e,?zs),
+[induction(
+  [all [n,x,zs,ys]: succeeds copies(?n,?x,?zs,?ys) =>
+    (all e: succeeds member(?e,?ys) => ?e = ?x \/ succeeds member(?e,?zs))],
+  [step([x,zs], [],
+    assume(succeeds member(?e,?zs), [], ?e = ?x \/ succeeds member(?e,?zs)),
+    all e: succeeds member(?e,?zs) => ?e = ?x \/ succeeds member(?e,?zs)),
+   step([n,x,zs,ys],
+    [all e: succeeds member(?e,?ys) => ?e = ?x \/ succeeds member(?e,?zs),
+     succeeds copies(?n,?x,?zs,?ys)],
+    assume(succeeds member(?e,[?x|?ys]),
+     [def succeeds member(?e,[?x|?ys]) by completion,
+      cases(?e = ?x, [],
+            succeeds member(?e,?ys), [],
+            ?e = ?x \/ succeeds member(?e,?zs))],
+     ?e = ?x \/ succeeds member(?e,?zs)),
+    all e: succeeds member(?e,[?x|?ys]) => ?e = ?x \/ succeeds member(?e,?zs))]),
+ assume(succeeds copies(?n,?x,?zs,?ys) & succeeds member(?e,?ys),
+  [all e: succeeds member(?e,?ys) => ?e = ?x \/ succeeds member(?e,?zs),
+   ?e = ?x \/ succeeds member(?e,?zs)],
+  ?e = ?x \/ succeeds member(?e,?zs))]
+).
+
+% ============================================================
+% Part B. dupli/3
+% ============================================================
+
+:- lemma(dupli3:types,
+all [l,n,r]: succeeds dupli(?l,?n,?r) => succeeds list(?l) & succeeds list(?r),
+induction(
+ [all [l,n,r]: succeeds dupli(?l,?n,?r) => succeeds list(?l) & succeeds list(?r)],
+ [step([n], [], succeeds list([]), succeeds list([]) & succeeds list([])),
+  step([x,xs,n,ys,zs],
+   [succeeds list(?xs) & succeeds list(?zs),
+    succeeds copies(?n,?x,?zs,?ys),
+    succeeds dupli(?xs,?n,?zs)],
+   [succeeds list(?ys) by lemma(copies:list)],
+   succeeds list([?x|?xs]) & succeeds list(?ys))])
+).
+
+:- lemma(dupli3:ground,
+all [l,n,r]: succeeds dupli(?l,?n,?r) & gr(?l) => gr(?r),
+[induction(
+  [all [l,n,r]: succeeds dupli(?l,?n,?r) => gr(?l) => gr(?r)],
+  [step([n], [], assume(gr([]), [], gr([])), gr([]) => gr([])),
+   step([x,xs,n,ys,zs],
+    [gr(?xs) => gr(?zs),
+     succeeds copies(?n,?x,?zs,?ys),
+     succeeds dupli(?xs,?n,?zs)],
+    assume(gr([?x|?xs]),
+     [gr(?x), gr(?xs), gr(?zs), gr(?ys) by lemma(copies:ground)],
+     gr(?ys)),
+    gr([?x|?xs]) => gr(?ys))]),
+ assume(succeeds dupli(?l,?n,?r) & gr(?l),
+  [gr(?l) => gr(?r), gr(?r)],
+  gr(?r))]
+).
+
+:- lemma(dupli3:termination:1,
+all [l,n,r]: succeeds list(?l) & succeeds nat(?n) => terminates dupli(?l,?n,?r),
+[induction(
+  [all l: succeeds list(?l) =>
+    (all [n,r]: succeeds nat(?n) => terminates dupli(?l,?n,?r))],
+  [step([], [],
+    assume(succeeds nat(?n),
+     terminates dupli([],?n,?r) by completion,
+     terminates dupli([],?n,?r)),
+    all [n,r]: succeeds nat(?n) => terminates dupli([],?n,?r)),
+   step([x,l],
+    [all [n,r]: succeeds nat(?n) => terminates dupli(?l,?n,?r),
+     succeeds list(?l)],
+    assume(succeeds nat(?n),
+     [terminates copies(?n,?x,?zs,?r) by lemma(copies:termination:1),
+      terminates dupli(?l,?n,?zs),
+      terminates (copies(?n,?x,?zs,?r) & dupli(?l,?n,?zs)),
+      all zs: terminates (copies(?n,?x,?zs,?r) & dupli(?l,?n,?zs)),
+      terminates dupli([?x|?l],?n,?r) by completion],
+     terminates dupli([?x|?l],?n,?r)),
+    all [n,r]: succeeds nat(?n) => terminates dupli([?x|?l],?n,?r))]),
+ assume(succeeds list(?l) & succeeds nat(?n),
+  [all [n,r]: succeeds nat(?n) => terminates dupli(?l,?n,?r),
+   terminates dupli(?l,?n,?r)],
+  terminates dupli(?l,?n,?r))]
+).
+
+% Mode dupli(-,+,+) with N >= 1: each call removes N >= 1 elements of R.
+:- lemma(dupli3:termination:2:bound,
+all k: succeeds nat(?k) =>
+  (all [l,n,r]: succeeds list(?r) & succeeds lh(?r) @=< ?k =>
+     terminates dupli(?l,s(?n),?r)),
+induction(
+ [all k: succeeds nat(?k) =>
+   (all [l,n,r]: succeeds list(?r) & succeeds lh(?r) @=< ?k =>
+      terminates dupli(?l,s(?n),?r))],
+ [step([], [],
+   assume(succeeds list(?r) & succeeds lh(?r) @=< 0,
+    [def succeeds lh(?r) @=< 0 by completion,
+     lh(?r) = 0,
+     ?r = [] by corollary(lh:zero),
+     terminates copies(s(?n),?x,?zs,[]) by completion,
+     assume(succeeds copies(s(?n),?x,?zs,[]),
+      [def succeeds copies(s(?n),?x,?zs,[]) by completion, ff],
+      terminates dupli(?xs,s(?n),?zs)),
+     terminates (copies(s(?n),?x,?zs,[]) & dupli(?xs,s(?n),?zs)),
+     all [x,xs,zs]: terminates (copies(s(?n),?x,?zs,[]) & dupli(?xs,s(?n),?zs)),
+     terminates dupli(?l,s(?n),[]) by completion,
+     terminates dupli(?l,s(?n),?r)],
+    terminates dupli(?l,s(?n),?r)),
+   all [l,n,r]: succeeds list(?r) & succeeds lh(?r) @=< 0 =>
+     terminates dupli(?l,s(?n),?r)),
+  step([k],
+   [all [l,n,r]: succeeds list(?r) & succeeds lh(?r) @=< ?k =>
+      terminates dupli(?l,s(?n),?r),
+    succeeds nat(?k)],
+   assume(succeeds list(?r) & succeeds lh(?r) @=< s(?k),
+    [terminates copies(s(?n),?x,?zs,?r) by lemma(copies:termination:2),
+     assume(succeeds copies(s(?n),?x,?zs,?r),
+      [def succeeds copies(s(?n),?x,?zs,?r) by completion,
+       ex ys: ?r = [?x|?ys] & succeeds copies(?n,?x,?zs,?ys),
+       exist(ys,
+        ?r = [?x|?ys] & succeeds copies(?n,?x,?zs,?ys),
+        [succeeds list([?x|?ys]),
+         def succeeds list([?x|?ys]) by completion,
+         succeeds list(?ys),
+         lh([?x|?ys]) = s(lh(?ys)) by corollary(lh:cons),
+         succeeds lh([?x|?ys]) @=< s(?k),
+         succeeds s(lh(?ys)) @=< s(?k),
+         def succeeds s(lh(?ys)) @=< s(?k) by completion,
+         succeeds lh(?ys) @=< ?k,
+         ex w: succeeds append(?w,?zs,?ys) by lemma(copies:suffix),
+         exist(w,
+          succeeds append(?w,?zs,?ys),
+          [succeeds list(?zs) by lemma(append:types:3),
+           succeeds lh(?zs) @=< lh(?ys) by corollary(append:lh:leq:second),
+           succeeds lh(?zs) @=< ?k by theorem(leq:transitive),
+           terminates dupli(?xs,s(?n),?zs)],
+          terminates dupli(?xs,s(?n),?zs))],
+        terminates dupli(?xs,s(?n),?zs))],
+      terminates dupli(?xs,s(?n),?zs)),
+     terminates (copies(s(?n),?x,?zs,?r) & dupli(?xs,s(?n),?zs)),
+     all [x,xs,zs]: terminates (copies(s(?n),?x,?zs,?r) & dupli(?xs,s(?n),?zs)),
+     terminates dupli(?l,s(?n),?r) by completion],
+    terminates dupli(?l,s(?n),?r)),
+   all [l,n,r]: succeeds list(?r) & succeeds lh(?r) @=< s(?k) =>
+     terminates dupli(?l,s(?n),?r))])
+).
+
+:- theorem(dupli3:termination:2,
+all [l,n,r]: succeeds list(?r) => terminates dupli(?l,s(?n),?r),
+assume(succeeds list(?r),
+ [succeeds nat(lh(?r)) by corollary(lh:types),
+  succeeds lh(?r) @=< lh(?r) by theorem(leq:reflexive),
+  all [l,n,r1]: succeeds list(?r1) & succeeds lh(?r1) @=< lh(?r) =>
+    terminates dupli(?l,s(?n),?r1) by lemma(dupli3:termination:2:bound),
+  terminates dupli(?l,s(?n),?r)],
+ terminates dupli(?l,s(?n),?r))
+).
+
+:- lemma(dupli3:uniqueness,
+all [l,n,r,w]: succeeds dupli(?l,?n,?r) & succeeds dupli(?l,?n,?w) => ?r = ?w,
+[induction(
+  [all [l,n,r]: succeeds dupli(?l,?n,?r) =>
+    (all w: succeeds dupli(?l,?n,?w) => ?r = ?w)],
+  [step([n], [],
+    assume(succeeds dupli([],?n,?w),
+     [def succeeds dupli([],?n,?w) by completion, [] = ?w],
+     [] = ?w),
+    all w: succeeds dupli([],?n,?w) => [] = ?w),
+   step([x,xs,n,ys,zs],
+    [all w: succeeds dupli(?xs,?n,?w) => ?zs = ?w,
+     succeeds copies(?n,?x,?zs,?ys),
+     succeeds dupli(?xs,?n,?zs)],
+    assume(succeeds dupli([?x|?xs],?n,?w),
+     [def succeeds dupli([?x|?xs],?n,?w) by completion,
+      ex zs0: succeeds copies(?n,?x,?zs0,?w) & succeeds dupli(?xs,?n,?zs0),
+      exist(zs0,
+       succeeds copies(?n,?x,?zs0,?w) & succeeds dupli(?xs,?n,?zs0),
+       [?zs = ?zs0,
+        succeeds copies(?n,?x,?zs,?w),
+        ?ys = ?w by lemma(copies:uniqueness)],
+       ?ys = ?w)],
+     ?ys = ?w),
+    all w: succeeds dupli([?x|?xs],?n,?w) => ?ys = ?w)]),
+ assume(succeeds dupli(?l,?n,?r) & succeeds dupli(?l,?n,?w),
+  [all w: succeeds dupli(?l,?n,?w) => ?r = ?w, ?r = ?w],
+  ?r = ?w)]
+).
+
+:- lemma(dupli3:existence,
+all [l,n]: succeeds list(?l) & succeeds nat(?n) => (ex r: succeeds dupli(?l,?n,?r)),
+[induction(
+  [all l: succeeds list(?l) =>
+    (all n: succeeds nat(?n) => (ex r: succeeds dupli(?l,?n,?r)))],
+  [step([], [],
+    assume(succeeds nat(?n),
+     [succeeds dupli([],?n,[]), ex r: succeeds dupli([],?n,?r)],
+     ex r: succeeds dupli([],?n,?r)),
+    all n: succeeds nat(?n) => (ex r: succeeds dupli([],?n,?r))),
+   step([x,l],
+    [all n: succeeds nat(?n) => (ex r: succeeds dupli(?l,?n,?r)),
+     succeeds list(?l)],
+    assume(succeeds nat(?n),
+     [ex r: succeeds dupli(?l,?n,?r),
+      exist(zs, succeeds dupli(?l,?n,?zs),
+       [ex ys: succeeds copies(?n,?x,?zs,?ys) by lemma(copies:existence),
+        exist(ys, succeeds copies(?n,?x,?zs,?ys),
+         [succeeds dupli([?x|?l],?n,?ys),
+          ex r: succeeds dupli([?x|?l],?n,?r)],
+         ex r: succeeds dupli([?x|?l],?n,?r))],
+       ex r: succeeds dupli([?x|?l],?n,?r))],
+     ex r: succeeds dupli([?x|?l],?n,?r)),
+    all n: succeeds nat(?n) => (ex r: succeeds dupli([?x|?l],?n,?r)))]),
+ assume(succeeds list(?l) & succeeds nat(?n),
+  [all n: succeeds nat(?n) => (ex r: succeeds dupli(?l,?n,?r)),
+   ex r: succeeds dupli(?l,?n,?r)],
+  ex r: succeeds dupli(?l,?n,?r))]
+).
+
+% ============================================================
+% Part C. Correctness
+% ============================================================
+
+:- theorem(dupli3:lh,
+all [l,n,r]: succeeds dupli(?l,?n,?r) & succeeds nat(?n) =>
+  lh(?r) = lh(?l) @* ?n,
+[induction(
+  [all [l,n,r]: succeeds dupli(?l,?n,?r) =>
+    succeeds nat(?n) => lh(?r) = lh(?l) @* ?n],
+  [step([n], [],
+    assume(succeeds nat(?n),
+     [lh([]) = 0 by corollary(lh:nil),
+      0 @* ?n = 0 by corollary(times:zero),
+      lh([]) = 0 = 0 @* ?n = lh([]) @* ?n],
+     lh([]) = lh([]) @* ?n),
+    succeeds nat(?n) => lh([]) = lh([]) @* ?n),
+   step([x,xs,n,ys,zs],
+    [succeeds nat(?n) => lh(?zs) = lh(?xs) @* ?n,
+     succeeds copies(?n,?x,?zs,?ys),
+     succeeds dupli(?xs,?n,?zs)],
+    assume(succeeds nat(?n),
+     [lh(?zs) = lh(?xs) @* ?n,
+      succeeds list(?xs) & succeeds list(?zs) by lemma(dupli3:types),
+      lh(?ys) = ?n @+ lh(?zs) by lemma(copies:lh),
+      succeeds nat(lh(?xs)) by corollary(lh:types),
+      s(lh(?xs)) @* ?n = ?n @+ lh(?xs) @* ?n by corollary(times:successor),
+      lh([?x|?xs]) = s(lh(?xs)) by corollary(lh:cons),
+      lh(?ys) = ?n @+ lh(?zs) = ?n @+ lh(?xs) @* ?n = s(lh(?xs)) @* ?n =
+        lh([?x|?xs]) @* ?n],
+     lh(?ys) = lh([?x|?xs]) @* ?n),
+    succeeds nat(?n) => lh(?ys) = lh([?x|?xs]) @* ?n)]),
+ assume(succeeds dupli(?l,?n,?r) & succeeds nat(?n),
+  [succeeds nat(?n) => lh(?r) = lh(?l) @* ?n, lh(?r) = lh(?l) @* ?n],
+  lh(?r) = lh(?l) @* ?n)]
+).
+
+:- lemma(dupli3:member,
+all [l,n,r,e]: succeeds dupli(?l,?n,?r) & succeeds member(?e,?r) =>
+  succeeds member(?e,?l),
+[induction(
+  [all [l,n,r]: succeeds dupli(?l,?n,?r) =>
+    (all e: succeeds member(?e,?r) => succeeds member(?e,?l))],
+  [step([n], [],
+    assume(succeeds member(?e,[]),
+     [def succeeds member(?e,[]) by completion, ff],
+     succeeds member(?e,[])),
+    all e: succeeds member(?e,[]) => succeeds member(?e,[])),
+   step([x,xs,n,ys,zs],
+    [all e: succeeds member(?e,?zs) => succeeds member(?e,?xs),
+     succeeds copies(?n,?x,?zs,?ys),
+     succeeds dupli(?xs,?n,?zs)],
+    assume(succeeds member(?e,?ys),
+     [?e = ?x \/ succeeds member(?e,?zs) by lemma(copies:member),
+      cases(?e = ?x,
+            [succeeds member(?x,[?x|?xs]), succeeds member(?e,[?x|?xs])],
+            succeeds member(?e,?zs),
+            [succeeds member(?e,?xs), succeeds member(?e,[?x|?xs])],
+            succeeds member(?e,[?x|?xs]))],
+     succeeds member(?e,[?x|?xs])),
+    all e: succeeds member(?e,?ys) => succeeds member(?e,[?x|?xs]))]),
+ assume(succeeds dupli(?l,?n,?r) & succeeds member(?e,?r),
+  [all e: succeeds member(?e,?r) => succeeds member(?e,?l),
+   succeeds member(?e,?l)],
+  succeeds member(?e,?l))]
+).
+
+% Link with P14: N = 2 gives dupli/2.
+:- lemma(dupli3:dupli2:1,
+all [l,r]: succeeds dupli(?l,?r) => succeeds dupli(?l,s(s(0)),?r),
+induction(
+ [all [l,r]: succeeds dupli(?l,?r) => succeeds dupli(?l,s(s(0)),?r)],
+ [step([], [], succeeds dupli([],s(s(0)),[]), succeeds dupli([],s(s(0)),[])),
+  step([x,xs,ys],
+   [succeeds dupli(?xs,s(s(0)),?ys), succeeds dupli(?xs,?ys)],
+   [succeeds copies(0,?x,?ys,?ys),
+    succeeds copies(s(0),?x,?ys,[?x|?ys]),
+    succeeds copies(s(s(0)),?x,?ys,[?x,?x|?ys])],
+   succeeds dupli([?x|?xs],s(s(0)),[?x,?x|?ys]))])
+).
+
+:- lemma(dupli3:dupli2:2,
+all [l,n,r]: succeeds dupli(?l,?n,?r) & ?n = s(s(0)) => succeeds dupli(?l,?r),
+[induction(
+  [all [l,n,r]: succeeds dupli(?l,?n,?r) => ?n = s(s(0)) => succeeds dupli(?l,?r)],
+  [step([n], [],
+    assume(?n = s(s(0)), succeeds dupli([],[]), succeeds dupli([],[])),
+    ?n = s(s(0)) => succeeds dupli([],[])),
+   step([x,xs,n,ys,zs],
+    [?n = s(s(0)) => succeeds dupli(?xs,?zs),
+     succeeds copies(?n,?x,?zs,?ys),
+     succeeds dupli(?xs,?n,?zs)],
+    assume(?n = s(s(0)),
+     [succeeds dupli(?xs,?zs),
+      succeeds copies(s(s(0)),?x,?zs,?ys),
+      succeeds copies(0,?x,?zs,?zs),
+      succeeds copies(s(0),?x,?zs,[?x|?zs]),
+      succeeds copies(s(s(0)),?x,?zs,[?x,?x|?zs]),
+      ?ys = [?x,?x|?zs] by lemma(copies:uniqueness),
+      succeeds dupli([?x|?xs],[?x,?x|?zs]),
+      succeeds dupli([?x|?xs],?ys)],
+     succeeds dupli([?x|?xs],?ys)),
+    ?n = s(s(0)) => succeeds dupli([?x|?xs],?ys))]),
+ assume(succeeds dupli(?l,?n,?r) & ?n = s(s(0)),
+  [?n = s(s(0)) => succeeds dupli(?l,?r), succeeds dupli(?l,?r)],
+  succeeds dupli(?l,?r))]
+).
+
+:- theorem(dupli3:dupli2,
+all [l,r]: succeeds dupli(?l,s(s(0)),?r) <=> succeeds dupli(?l,?r),
+[assume(succeeds dupli(?l,s(s(0)),?r),
+  [s(s(0)) = s(s(0)),
+   succeeds dupli(?l,?r) by lemma(dupli3:dupli2:2)],
+  succeeds dupli(?l,?r)),
+ assume(succeeds dupli(?l,?r),
+  succeeds dupli(?l,s(s(0)),?r) by lemma(dupli3:dupli2:1),
+  succeeds dupli(?l,s(s(0)),?r))]
+).
+
+:- bye(p15).

@@ -1,0 +1,17 @@
+:- assert_clauses(n(copies,4),[
+ clause([n(copies,4),[n(0,0)],$(x),$(zs),$(zs)],
+  [&],
+  [x,zs]/0),
+ clause([n(copies,4),[n(s,1),$(n)],$(x),$(zs),[n('.',2),$(x),$(ys)]],
+  [n(copies,4),$(n),$(x),$(zs),$(ys)],
+  [n,x,zs,ys]/0)
+]).
+
+:- assert_clauses(n(dupli,3),[
+ clause([n(dupli,3),[n([],0)],$(n),[n([],0)]],
+  [&],
+  [n]/0),
+ clause([n(dupli,3),[n('.',2),$(x),$(xs)],$(n),$(ys)],
+  [&,[n(copies,4),$(n),$(x),$(zs),$(ys)],[n(dupli,3),$(xs),$(n),$(zs)]],
+  [x,xs,n,ys,zs]/0)
+]).

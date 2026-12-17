@@ -1159,6 +1159,14 @@ second half follows `by completion` from the IH's first half (P14).
 
 Like `lh:cons`, the base equation of `lh` is not automatic.
 
+### Order of hypotheses in an induction step
+
+For a clause `H :- B1, ..., Bk`, the step hypothesis list is
+**[IH of every recursive call, then B1, ..., Bk]**. For example,
+`dupli([X|Xs],N,Ys) :- copies(N,X,Zs,Ys), dupli(Xs,N,Zs)` needs
+`[IH(dupli(xs,n,zs)), succeeds copies(...), succeeds dupli(...)]`.
+Another order gives "mismatch in induction step" (P15).
+
 ### Proof file must end with `:- bye(modulename).`
 
 Omitting this causes LPTP to not finalize the module, and the `.thm` file may not be generated.
