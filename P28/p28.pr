@@ -1,0 +1,1204 @@
+/* p28.pr — Formal proofs for P28: Sorting a list of lists by length / length frequency */
+
+:- initialize.
+
+:- tex_file($(tmp)/p28).
+:- thm_file($(tmp)/p28).
+
+:- needs_gr($(tmp)/p28).
+:- needs_gr($(tmp)/p04).           % my_length/2
+:- needs_thm($(tmp)/p04).
+:- needs_gr($(lib)/nat/nat).
+:- needs_thm($(lib)/nat/nat).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/list/list).
+:- needs_gr($(lib)/list/permutation).
+:- needs_thm($(lib)/list/permutation).
+
+% ============================================================
+% Part A. lsort/2: insertion sort keyed by my_length/2
+% ============================================================
+% ------------------------------------------------------------
+% linsert/4-style insertion and lsort: generic keyed insertion sort
+% ------------------------------------------------------------
+
+:- lemma(linsert:delete,
+all [x,l,s]: succeeds linsert(?x,?l,?s) => succeeds delete(?x,?s,?l),
+induction(
+ [all [x,l,s]: succeeds linsert(?x,?l,?s) => succeeds delete(?x,?s,?l)],
+ [step([x], [], succeeds delete(?x,[?x],[]), succeeds delete(?x,[?x],[])),
+  step([x,y,ys,n,m],
+   [succeeds my_length(?x,?n), succeeds my_length(?y,?m), succeeds ?n @=< ?m],
+   succeeds delete(?x,[?x,?y|?ys],[?y|?ys]),
+   succeeds delete(?x,[?x,?y|?ys],[?y|?ys])),
+  step([x,y,ys,zs,n,m],
+   [succeeds delete(?x,?zs,?ys),
+    succeeds my_length(?x,?n), succeeds my_length(?y,?m), succeeds ?m @< ?n,
+    succeeds linsert(?x,?ys,?zs)],
+   succeeds delete(?x,[?y|?zs],[?y|?ys]),
+   succeeds delete(?x,[?y|?zs],[?y|?ys]))])
+).
+
+:- lemma(linsert:lists,
+all [x,l,s]: succeeds linsert(?x,?l,?s) & succeeds list(?x) & succeeds lists(?l) =>
+  succeeds lists(?s),
+[induction(
+  [all [x,l,s]: succeeds linsert(?x,?l,?s) =>
+    succeeds list(?x) & succeeds lists(?l) => succeeds lists(?s)],
+  [step([x], [],
+    assume(succeeds list(?x) & succeeds lists([]), succeeds lists([?x]), succeeds lists([?x])),
+    succeeds list(?x) & succeeds lists([]) => succeeds lists([?x])),
+   step([x,y,ys,n,m],
+    [succeeds my_length(?x,?n), succeeds my_length(?y,?m), succeeds ?n @=< ?m],
+    assume(succeeds list(?x) & succeeds lists([?y|?ys]), succeeds lists([?x,?y|?ys]),
+     succeeds lists([?x,?y|?ys])),
+    succeeds list(?x) & succeeds lists([?y|?ys]) => succeeds lists([?x,?y|?ys])),
+   step([x,y,ys,zs,n,m],
+    [succeeds list(?x) & succeeds lists(?ys) => succeeds lists(?zs),
+     succeeds my_length(?x,?n), succeeds my_length(?y,?m), succeeds ?m @< ?n,
+     succeeds linsert(?x,?ys,?zs)],
+    assume(succeeds list(?x) & succeeds lists([?y|?ys]),
+     [def succeeds lists([?y|?ys]) by completion,
+      succeeds lists(?zs), succeeds lists([?y|?zs])],
+     succeeds lists([?y|?zs])),
+    succeeds list(?x) & succeeds lists([?y|?ys]) => succeeds lists([?y|?zs]))]),
+ assume(succeeds linsert(?x,?l,?s) & succeeds list(?x) & succeeds lists(?l),
+  [succeeds list(?x) & succeeds lists(?l) => succeeds lists(?s), succeeds lists(?s)],
+  succeeds lists(?s))]
+).
+
+:- lemma(linsert:head,
+all [x,l,s]: succeeds linsert(?x,?l,?s) =>
+  ?s = [?x|?l] \/ (ex [y,ys,zs]: ?l = [?y|?ys] & ?s = [?y|?zs]),
+induction(
+ [all [x,l,s]: succeeds linsert(?x,?l,?s) =>
+   ?s = [?x|?l] \/ (ex [y,ys,zs]: ?l = [?y|?ys] & ?s = [?y|?zs])],
+ [step([x], [], [], [?x] = [?x|[]] \/ (ex [y,ys,zs]: [] = [?y|?ys] & [?x] = [?y|?zs])),
+  step([x,y,ys,n,m],
+   [succeeds my_length(?x,?n), succeeds my_length(?y,?m), succeeds ?n @=< ?m],
+   [],
+   [?x,?y|?ys] = [?x,?y|?ys] \/
+   (ex [y1,ys1,zs]: [?y|?ys] = [?y1|?ys1] & [?x,?y|?ys] = [?y1|?zs])),
+  step([x,y,ys,zs,n,m],
+   [?zs = [?x|?ys] \/ (ex [y1,ys1,zs1]: ?ys = [?y1|?ys1] & ?zs = [?y1|?zs1]),
+    succeeds my_length(?x,?n), succeeds my_length(?y,?m), succeeds ?m @< ?n,
+    succeeds linsert(?x,?ys,?zs)],
+   [[?y|?ys] = [?y|?ys] & [?y|?zs] = [?y|?zs],
+    ex [y1,ys1,zs1]: [?y|?ys] = [?y1|?ys1] & [?y|?zs] = [?y1|?zs1]],
+   [?y|?zs] = [?x,?y|?ys] \/
+   (ex [y1,ys1,zs1]: [?y|?ys] = [?y1|?ys1] & [?y|?zs] = [?y1|?zs1]))])
+).
+
+:- lemma(lsorted:tail,
+all [y,ys]: succeeds lsorted([?y|?ys]) => succeeds lsorted(?ys),
+[induction(
+  [all [l]: succeeds lsorted(?l) =>
+    (all [y,ys]: ?l = [?y|?ys] => succeeds lsorted(?ys))],
+  [step([], [],
+    assume([] = [?y|?ys], ff, succeeds lsorted(?ys)),
+    all [y,ys]: [] = [?y|?ys] => succeeds lsorted(?ys)),
+   step([x], [],
+    assume([?x] = [?y|?ys], [?ys = [], succeeds lsorted([]), succeeds lsorted(?ys)],
+     succeeds lsorted(?ys)),
+    all [y,ys]: [?x] = [?y|?ys] => succeeds lsorted(?ys)),
+   step([x,y,l,n,m],
+    [all [y1,ys]: [?y|?l] = [?y1|?ys] => succeeds lsorted(?ys),
+     succeeds my_length(?x,?n), succeeds my_length(?y,?m), succeeds ?n @=< ?m,
+     succeeds lsorted([?y|?l])],
+    assume([?x,?y|?l] = [?y1|?ys], [?ys = [?y|?l], succeeds lsorted(?ys)],
+     succeeds lsorted(?ys)),
+    all [y1,ys]: [?x,?y|?l] = [?y1|?ys] => succeeds lsorted(?ys))]),
+ assume(succeeds lsorted([?y|?ys]),
+  [all [y1,ys1]: [?y|?ys] = [?y1|?ys1] => succeeds lsorted(?ys1),
+   [?y|?ys] = [?y|?ys] => succeeds lsorted(?ys),
+   [?y|?ys] = [?y|?ys],
+   succeeds lsorted(?ys)],
+  succeeds lsorted(?ys))]
+).
+
+% Insertion keeps a list sorted.
+:- lemma(linsert:sorted,
+all [x,l,s]: succeeds linsert(?x,?l,?s) & succeeds lsorted(?l) => succeeds lsorted(?s),
+[induction(
+  [all [x,l,s]: succeeds linsert(?x,?l,?s) => succeeds lsorted(?l) => succeeds lsorted(?s)],
+  [step([x], [],
+    assume(succeeds lsorted([]), succeeds lsorted([?x]), succeeds lsorted([?x])),
+    succeeds lsorted([]) => succeeds lsorted([?x])),
+   step([x,y,ys,n,m],
+    [succeeds my_length(?x,?n), succeeds my_length(?y,?m), succeeds ?n @=< ?m],
+    assume(succeeds lsorted([?y|?ys]), succeeds lsorted([?x,?y|?ys]),
+     succeeds lsorted([?x,?y|?ys])),
+    succeeds lsorted([?y|?ys]) => succeeds lsorted([?x,?y|?ys])),
+   step([x,y,ys,zs,n,m],
+    [succeeds lsorted(?ys) => succeeds lsorted(?zs),
+     succeeds my_length(?x,?n), succeeds my_length(?y,?m), succeeds ?m @< ?n,
+     succeeds linsert(?x,?ys,?zs)],
+    assume(succeeds lsorted([?y|?ys]),
+     [succeeds lsorted(?ys) by lemma(lsorted:tail),
+      succeeds lsorted(?zs),
+      succeeds ?m @=< ?n by lemma(less:leq),
+      ?zs = [?x|?ys] \/ (ex [y1,ys1,zs1]: ?ys = [?y1|?ys1] & ?zs = [?y1|?zs1])
+        by lemma(linsert:head),
+      cases(
+       ?zs = [?x|?ys],
+       [succeeds lsorted([?x|?ys]),
+        succeeds lsorted([?y,?x|?ys]),
+        succeeds lsorted([?y|?zs])],
+       ex [y1,ys1,zs1]: ?ys = [?y1|?ys1] & ?zs = [?y1|?zs1],
+       exist([y1,ys1,zs1], ?ys = [?y1|?ys1] & ?zs = [?y1|?zs1],
+        [succeeds lsorted([?y,?y1|?ys1]),
+         def succeeds lsorted([?y,?y1|?ys1]) by completion,
+         ex [n1,m1]: succeeds my_length(?y,?n1) & succeeds my_length(?y1,?m1) &
+           succeeds ?n1 @=< ?m1 & succeeds lsorted([?y1|?ys1]),
+         exist([n1,m1], succeeds my_length(?y,?n1) & succeeds my_length(?y1,?m1) &
+           succeeds ?n1 @=< ?m1 & succeeds lsorted([?y1|?ys1]),
+          [?m = ?n1 by lemma(my_length:uniqueness),
+           succeeds ?m @=< ?m1,
+           succeeds lsorted([?y1|?zs1]),
+           succeeds lsorted([?y,?y1|?zs1]),
+           succeeds lsorted([?y|?zs])],
+          succeeds lsorted([?y|?zs]))],
+        succeeds lsorted([?y|?zs])),
+       succeeds lsorted([?y|?zs]))],
+     succeeds lsorted([?y|?zs])),
+    succeeds lsorted([?y|?ys]) => succeeds lsorted([?y|?zs]))]),
+ assume(succeeds linsert(?x,?l,?s) & succeeds lsorted(?l),
+  [succeeds lsorted(?l) => succeeds lsorted(?s), succeeds lsorted(?s)],
+  succeeds lsorted(?s))]
+).
+
+:- theorem(lsort:permutation,
+all [l,s]: succeeds lsort(?l,?s) => succeeds permutation(?l,?s),
+induction(
+ [all [l,s]: succeeds lsort(?l,?s) => succeeds permutation(?l,?s)],
+ [step([], [], [], succeeds permutation([],[])),
+  step([x,xs,s,s0],
+   [succeeds permutation(?xs,?s0), succeeds lsort(?xs,?s0), succeeds linsert(?x,?s0,?s)],
+   [succeeds delete(?x,?s,?s0) by lemma(linsert:delete),
+    succeeds permutation(?s0,?xs) by theorem(permutation:symmetric),
+    succeeds permutation(?s,[?x|?xs]),
+    succeeds permutation([?x|?xs],?s) by theorem(permutation:symmetric)],
+   succeeds permutation([?x|?xs],?s))])
+).
+
+:- theorem(lsort:sorted,
+all [l,s]: succeeds lsort(?l,?s) => succeeds lsorted(?s),
+induction(
+ [all [l,s]: succeeds lsort(?l,?s) => succeeds lsorted(?s)],
+ [step([], [], [], succeeds lsorted([])),
+  step([x,xs,s,s0],
+   [succeeds lsorted(?s0), succeeds lsort(?xs,?s0), succeeds linsert(?x,?s0,?s)],
+   succeeds lsorted(?s) by lemma(linsert:sorted),
+   succeeds lsorted(?s))])
+).
+
+:- lemma(lsort:lists,
+all [l,s]: succeeds lsort(?l,?s) & succeeds lists(?l) => succeeds lists(?s),
+[induction(
+  [all [l,s]: succeeds lsort(?l,?s) => succeeds lists(?l) => succeeds lists(?s)],
+  [step([], [], assume(succeeds lists([]), [], succeeds lists([])),
+    succeeds lists([]) => succeeds lists([])),
+   step([x,xs,s,s0],
+    [succeeds lists(?xs) => succeeds lists(?s0), succeeds lsort(?xs,?s0),
+     succeeds linsert(?x,?s0,?s)],
+    assume(succeeds lists([?x|?xs]),
+     [def succeeds lists([?x|?xs]) by completion,
+      succeeds lists(?s0),
+      succeeds lists(?s) by lemma(linsert:lists)],
+     succeeds lists(?s)),
+    succeeds lists([?x|?xs]) => succeeds lists(?s))]),
+ assume(succeeds lsort(?l,?s) & succeeds lists(?l),
+  [succeeds lists(?l) => succeeds lists(?s), succeeds lists(?s)],
+  succeeds lists(?s))]
+).
+
+:- lemma(linsert:termination,
+all [x,l,s]: succeeds list(?x) & succeeds lists(?l) => terminates linsert(?x,?l,?s),
+[induction(
+  [all l: succeeds lists(?l) =>
+    (all [x,s]: succeeds list(?x) => terminates linsert(?x,?l,?s))],
+  [step([], [],
+    assume(succeeds list(?x),
+     terminates linsert(?x,[],?s) by completion,
+     terminates linsert(?x,[],?s)),
+    all [x,s]: succeeds list(?x) => terminates linsert(?x,[],?s)),
+   step([y,ys],
+    [all [x,s]: succeeds list(?x) => terminates linsert(?x,?ys,?s),
+     succeeds list(?y),
+     succeeds lists(?ys)],
+    assume(succeeds list(?x),
+     [terminates my_length(?x,?n) by lemma(my_length:termination:1),
+      assume(succeeds my_length(?x,?n),
+       [succeeds list(?x) & succeeds nat(?n) by lemma(my_length:types),
+        terminates my_length(?y,?m) by lemma(my_length:termination:1),
+        assume(succeeds my_length(?y,?m),
+         [succeeds list(?y) & succeeds nat(?m) by lemma(my_length:types),
+          terminates ?n @=< ?m by lemma(leq:termination:1)],
+         terminates ?n @=< ?m),
+        terminates (my_length(?y,?m) & ?n @=< ?m)],
+       terminates (my_length(?y,?m) & ?n @=< ?m)),
+      terminates (my_length(?x,?n) & my_length(?y,?m) & ?n @=< ?m),
+      assume(succeeds my_length(?x,?n),
+       [succeeds list(?x) & succeeds nat(?n) by lemma(my_length:types),
+        terminates my_length(?y,?m) by lemma(my_length:termination:1),
+        assume(succeeds my_length(?y,?m),
+         [succeeds list(?y) & succeeds nat(?m) by lemma(my_length:types),
+          terminates ?m @< ?n by lemma(less:termination:1),
+          assume(succeeds ?m @< ?n,
+           terminates linsert(?x,?ys,?zs),
+           terminates linsert(?x,?ys,?zs)),
+          terminates (?m @< ?n & linsert(?x,?ys,?zs))],
+         terminates (?m @< ?n & linsert(?x,?ys,?zs))),
+        terminates (my_length(?y,?m) & ?m @< ?n & linsert(?x,?ys,?zs))],
+       terminates (my_length(?y,?m) & ?m @< ?n & linsert(?x,?ys,?zs))),
+      terminates (my_length(?x,?n) & my_length(?y,?m) & ?m @< ?n & linsert(?x,?ys,?zs)),
+      all [n,m]: terminates (my_length(?x,?n) & my_length(?y,?m) & ?n @=< ?m),
+      all [zs,n,m]: terminates (my_length(?x,?n) & my_length(?y,?m) & ?m @< ?n &
+        linsert(?x,?ys,?zs)),
+      terminates linsert(?x,[?y|?ys],?s) by completion],
+     terminates linsert(?x,[?y|?ys],?s)),
+    all [x,s]: succeeds list(?x) => terminates linsert(?x,[?y|?ys],?s))]),
+ assume(succeeds list(?x) & succeeds lists(?l),
+  [all [x,s]: succeeds list(?x) => terminates linsert(?x,?l,?s),
+   terminates linsert(?x,?l,?s)],
+  terminates linsert(?x,?l,?s))]
+).
+
+
+:- lemma(linsert:uniqueness,
+all [x,l,s1,s2]: succeeds linsert(?x,?l,?s1) & succeeds linsert(?x,?l,?s2) => ?s1 = ?s2,
+[induction(
+  [all [x,l,s1]: succeeds linsert(?x,?l,?s1) =>
+    (all s2: succeeds linsert(?x,?l,?s2) => ?s1 = ?s2)],
+  [step([x], [],
+    assume(succeeds linsert(?x,[],?s2),
+     [def succeeds linsert(?x,[],?s2) by completion, [?x] = ?s2],
+     [?x] = ?s2),
+    all s2: succeeds linsert(?x,[],?s2) => [?x] = ?s2),
+   step([x,y,ys,n,m],
+    [succeeds my_length(?x,?n), succeeds my_length(?y,?m), succeeds ?n @=< ?m],
+    assume(succeeds linsert(?x,[?y|?ys],?s2),
+     [def succeeds linsert(?x,[?y|?ys],?s2) by completion,
+      cases(
+       ex [n2,m2]: ?s2 = [?x,?y|?ys] & succeeds my_length(?x,?n2) & succeeds my_length(?y,?m2) &
+         succeeds ?n2 @=< ?m2,
+       exist([n2,m2], ?s2 = [?x,?y|?ys] & succeeds my_length(?x,?n2) &
+         succeeds my_length(?y,?m2) & succeeds ?n2 @=< ?m2,
+        [], [?x,?y|?ys] = ?s2),
+       ex [zs,n2,m2]: ?s2 = [?y|?zs] & succeeds my_length(?x,?n2) & succeeds my_length(?y,?m2) &
+         succeeds ?m2 @< ?n2 & succeeds linsert(?x,?ys,?zs),
+       exist([zs,n2,m2], ?s2 = [?y|?zs] & succeeds my_length(?x,?n2) &
+         succeeds my_length(?y,?m2) & succeeds ?m2 @< ?n2 & succeeds linsert(?x,?ys,?zs),
+        [?n = ?n2 by lemma(my_length:uniqueness),
+         ?m = ?m2 by lemma(my_length:uniqueness),
+         succeeds ?m @< ?n,
+         succeeds ?m @< ?m by theorem(less:leq:transitive),
+         succeeds list(?y) & succeeds nat(?m) by lemma(my_length:types),
+         fails ?m @< ?m by lemma(less:failure),
+         ff],
+        [?x,?y|?ys] = ?s2),
+       [?x,?y|?ys] = ?s2)],
+     [?x,?y|?ys] = ?s2),
+    all s2: succeeds linsert(?x,[?y|?ys],?s2) => [?x,?y|?ys] = ?s2),
+   step([x,y,ys,zs,n,m],
+    [all s2: succeeds linsert(?x,?ys,?s2) => ?zs = ?s2,
+     succeeds my_length(?x,?n), succeeds my_length(?y,?m), succeeds ?m @< ?n,
+     succeeds linsert(?x,?ys,?zs)],
+    assume(succeeds linsert(?x,[?y|?ys],?s2),
+     [def succeeds linsert(?x,[?y|?ys],?s2) by completion,
+      cases(
+       ex [n2,m2]: ?s2 = [?x,?y|?ys] & succeeds my_length(?x,?n2) & succeeds my_length(?y,?m2) &
+         succeeds ?n2 @=< ?m2,
+       exist([n2,m2], ?s2 = [?x,?y|?ys] & succeeds my_length(?x,?n2) &
+         succeeds my_length(?y,?m2) & succeeds ?n2 @=< ?m2,
+        [?n = ?n2 by lemma(my_length:uniqueness),
+         ?m = ?m2 by lemma(my_length:uniqueness),
+         succeeds ?n @=< ?m,
+         succeeds ?m @< ?m by theorem(less:leq:transitive),
+         succeeds list(?y) & succeeds nat(?m) by lemma(my_length:types),
+         fails ?m @< ?m by lemma(less:failure),
+         ff],
+        [?y|?zs] = ?s2),
+       ex [zs2,n2,m2]: ?s2 = [?y|?zs2] & succeeds my_length(?x,?n2) & succeeds my_length(?y,?m2) &
+         succeeds ?m2 @< ?n2 & succeeds linsert(?x,?ys,?zs2),
+       exist([zs2,n2,m2], ?s2 = [?y|?zs2] & succeeds my_length(?x,?n2) &
+         succeeds my_length(?y,?m2) & succeeds ?m2 @< ?n2 & succeeds linsert(?x,?ys,?zs2),
+        [?zs = ?zs2, [?y|?zs] = ?s2],
+        [?y|?zs] = ?s2),
+       [?y|?zs] = ?s2)],
+     [?y|?zs] = ?s2),
+    all s2: succeeds linsert(?x,[?y|?ys],?s2) => [?y|?zs] = ?s2)]),
+ assume(succeeds linsert(?x,?l,?s1) & succeeds linsert(?x,?l,?s2),
+  [all s2: succeeds linsert(?x,?l,?s2) => ?s1 = ?s2, ?s1 = ?s2],
+  ?s1 = ?s2)]
+).
+
+:- lemma(lsort:uniqueness,
+all [l,s1,s2]: succeeds lsort(?l,?s1) & succeeds lsort(?l,?s2) => ?s1 = ?s2,
+[induction(
+  [all [l,s1]: succeeds lsort(?l,?s1) => (all s2: succeeds lsort(?l,?s2) => ?s1 = ?s2)],
+  [step([], [],
+    assume(succeeds lsort([],?s2), [def succeeds lsort([],?s2) by completion, [] = ?s2],
+     [] = ?s2),
+    all s2: succeeds lsort([],?s2) => [] = ?s2),
+   step([x,xs,s,s0],
+    [all s2: succeeds lsort(?xs,?s2) => ?s0 = ?s2,
+     succeeds lsort(?xs,?s0), succeeds linsert(?x,?s0,?s)],
+    assume(succeeds lsort([?x|?xs],?s2),
+     [def succeeds lsort([?x|?xs],?s2) by completion,
+      ex s3: succeeds lsort(?xs,?s3) & succeeds linsert(?x,?s3,?s2),
+      exist(s3, succeeds lsort(?xs,?s3) & succeeds linsert(?x,?s3,?s2),
+       [?s0 = ?s3,
+        succeeds linsert(?x,?s0,?s2),
+        ?s = ?s2 by lemma(linsert:uniqueness)],
+       ?s = ?s2)],
+     ?s = ?s2),
+    all s2: succeeds lsort([?x|?xs],?s2) => ?s = ?s2)]),
+ assume(succeeds lsort(?l,?s1) & succeeds lsort(?l,?s2),
+  [all s2: succeeds lsort(?l,?s2) => ?s1 = ?s2, ?s1 = ?s2],
+  ?s1 = ?s2)]
+).
+
+:- lemma(linsert:existence,
+all [x,l]: succeeds list(?x) & succeeds lists(?l) => (ex s: succeeds linsert(?x,?l,?s)),
+[induction(
+  [all l: succeeds lists(?l) =>
+    (all [x]: succeeds list(?x) => (ex s: succeeds linsert(?x,?l,?s)))],
+  [step([], [],
+    assume(succeeds list(?x),
+     [succeeds linsert(?x,[],[?x]), ex s: succeeds linsert(?x,[],?s)],
+     ex s: succeeds linsert(?x,[],?s)),
+    all [x]: succeeds list(?x) => (ex s: succeeds linsert(?x,[],?s))),
+   step([y,ys],
+    [all [x]: succeeds list(?x) => (ex s: succeeds linsert(?x,?ys,?s)),
+     succeeds list(?y),
+     succeeds lists(?ys)],
+    assume(succeeds list(?x),
+     [ex n: succeeds my_length(?x,?n) by lemma(my_length:existence),
+      ex m: succeeds my_length(?y,?m) by lemma(my_length:existence),
+      exist(n, succeeds my_length(?x,?n),
+       exist(m, succeeds my_length(?y,?m),
+        [succeeds list(?x) & succeeds nat(?n) by lemma(my_length:types),
+         succeeds list(?y) & succeeds nat(?m) by lemma(my_length:types),
+         succeeds ?m @< ?n \/ succeeds ?n @=< ?m by corollary(less:leq:total),
+         cases(
+          succeeds ?n @=< ?m,
+          [succeeds linsert(?x,[?y|?ys],[?x,?y|?ys]),
+           ex s: succeeds linsert(?x,[?y|?ys],?s)],
+          succeeds ?m @< ?n,
+          [ex s: succeeds linsert(?x,?ys,?s),
+           exist(zs, succeeds linsert(?x,?ys,?zs),
+            [succeeds linsert(?x,[?y|?ys],[?y|?zs]),
+             ex s: succeeds linsert(?x,[?y|?ys],?s)],
+            ex s: succeeds linsert(?x,[?y|?ys],?s))],
+          ex s: succeeds linsert(?x,[?y|?ys],?s))],
+        ex s: succeeds linsert(?x,[?y|?ys],?s)),
+       ex s: succeeds linsert(?x,[?y|?ys],?s))],
+     ex s: succeeds linsert(?x,[?y|?ys],?s)),
+    all [x]: succeeds list(?x) => (ex s: succeeds linsert(?x,[?y|?ys],?s)))]),
+ assume(succeeds list(?x) & succeeds lists(?l),
+  [all [x]: succeeds list(?x) => (ex s: succeeds linsert(?x,?l,?s)),
+   ex s: succeeds linsert(?x,?l,?s)],
+  ex s: succeeds linsert(?x,?l,?s))]
+).
+
+
+:- lemma(lsort:termination,
+all [l,s]: succeeds lists(?l) => terminates lsort(?l,?s),
+[induction(
+  [all l: succeeds lists(?l) => (all s: terminates lsort(?l,?s))],
+  [step([], [],
+    terminates lsort([],?s) by completion,
+    all s: terminates lsort([],?s)),
+   step([x,xs],
+    [all s: terminates lsort(?xs,?s), succeeds list(?x), succeeds lists(?xs)],
+    [terminates lsort(?xs,?s0),
+     assume(succeeds lsort(?xs,?s0),
+      [succeeds lists(?s0) by lemma(lsort:lists),
+       terminates linsert(?x,?s0,?s) by lemma(linsert:termination)],
+      terminates linsert(?x,?s0,?s)),
+     terminates (lsort(?xs,?s0) & linsert(?x,?s0,?s)),
+     all s0: terminates (lsort(?xs,?s0) & linsert(?x,?s0,?s)),
+     terminates lsort([?x|?xs],?s) by completion],
+    all s: terminates lsort([?x|?xs],?s))]),
+ assume(succeeds lists(?l),
+  [all s: terminates lsort(?l,?s), terminates lsort(?l,?s)],
+  terminates lsort(?l,?s))]
+).
+
+:- theorem(lsort:existence,
+all l: succeeds lists(?l) => (ex s: succeeds lsort(?l,?s)),
+induction(
+ [all l: succeeds lists(?l) => (ex s: succeeds lsort(?l,?s))],
+ [step([], [], [succeeds lsort([],[]), ex s: succeeds lsort([],?s)],
+   ex s: succeeds lsort([],?s)),
+  step([x,xs],
+   [ex s: succeeds lsort(?xs,?s), succeeds list(?x), succeeds lists(?xs)],
+   exist(s0, succeeds lsort(?xs,?s0),
+    [succeeds lists(?s0) by lemma(lsort:lists),
+     ex s: succeeds linsert(?x,?s0,?s) by lemma(linsert:existence),
+     exist(s, succeeds linsert(?x,?s0,?s),
+      [succeeds lsort([?x|?xs],?s), ex s: succeeds lsort([?x|?xs],?s)],
+      ex s: succeeds lsort([?x|?xs],?s))],
+    ex s: succeeds lsort([?x|?xs],?s)),
+   ex s: succeeds lsort([?x|?xs],?s))])
+).
+
+:- lemma(lsort:types,
+all [l,s]: succeeds lsort(?l,?s) => succeeds list(?l) & succeeds list(?s),
+assume(succeeds lsort(?l,?s),
+ [succeeds permutation(?l,?s) by theorem(lsort:permutation),
+  succeeds list(?l) & succeeds list(?s) by lemma(permutation:types)],
+ succeeds list(?l) & succeeds list(?s))
+).
+
+:- lemma(lsort:ground,
+all [l,s]: succeeds lsort(?l,?s) & gr(?l) => gr(?s),
+assume(succeeds lsort(?l,?s) & gr(?l),
+ [succeeds permutation(?l,?s) by theorem(lsort:permutation),
+  gr(?s) by lemma(permutation:ground)],
+ gr(?s))
+).
+
+% ============================================================
+% Part B. lfreq/3 and bump/4
+% ============================================================
+
+:- lemma(bump:cases,
+all [n,m,f,g]: succeeds bump(?n,?m,?f,?g) =>
+  ?m = ?n & ?g = s(?f) \/ ?g = ?f & succeeds ?n @< ?m \/ ?g = ?f & succeeds ?m @< ?n,
+assume(succeeds bump(?n,?m,?f,?g),
+ def succeeds bump(?n,?m,?f,?g) by completion,
+ ?m = ?n & ?g = s(?f) \/ ?g = ?f & succeeds ?n @< ?m \/ ?g = ?f & succeeds ?m @< ?n)
+).
+
+:- lemma(bump:types,
+all [n,m,f,g]: succeeds bump(?n,?m,?f,?g) & succeeds nat(?f) => succeeds nat(?g),
+[induction(
+  [all [n,m,f,g]: succeeds bump(?n,?m,?f,?g) => succeeds nat(?f) => succeeds nat(?g)],
+  [step([n,f], [], assume(succeeds nat(?f), succeeds nat(s(?f)), succeeds nat(s(?f))),
+    succeeds nat(?f) => succeeds nat(s(?f))),
+   step([n,m,f], [succeeds ?n @< ?m], assume(succeeds nat(?f), [], succeeds nat(?f)),
+    succeeds nat(?f) => succeeds nat(?f)),
+   step([n,m,f], [succeeds ?m @< ?n], assume(succeeds nat(?f), [], succeeds nat(?f)),
+    succeeds nat(?f) => succeeds nat(?f))]),
+ assume(succeeds bump(?n,?m,?f,?g) & succeeds nat(?f),
+  [succeeds nat(?f) => succeeds nat(?g), succeeds nat(?g)],
+  succeeds nat(?g))]
+).
+
+:- lemma(bump:uniqueness,
+all [n,m,f,g1,g2]: succeeds bump(?n,?m,?f,?g1) & succeeds bump(?n,?m,?f,?g2) =>
+  ?g1 = ?g2,
+[induction(
+  [all [n,m,f,g1]: succeeds bump(?n,?m,?f,?g1) =>
+    (all g2: succeeds bump(?n,?m,?f,?g2) => ?g1 = ?g2)],
+  [step([n,f], [],
+    assume(succeeds bump(?n,?n,?f,?g2),
+     [?n = ?n & ?g2 = s(?f) \/ ?g2 = ?f & succeeds ?n @< ?n \/
+        ?g2 = ?f & succeeds ?n @< ?n by lemma(bump:cases),
+      cases([
+       case(?n = ?n & ?g2 = s(?f), []),
+       case(?g2 = ?f & succeeds ?n @< ?n,
+        [succeeds nat(?n) by lemma(less:types),
+         fails ?n @< ?n by lemma(less:failure), ff]),
+       case(?g2 = ?f & succeeds ?n @< ?n,
+        [succeeds nat(?n) by lemma(less:types),
+         fails ?n @< ?n by lemma(less:failure), ff])],
+       s(?f) = ?g2)],
+     s(?f) = ?g2),
+    all g2: succeeds bump(?n,?n,?f,?g2) => s(?f) = ?g2),
+   step([n,m,f], [succeeds ?n @< ?m],
+    assume(succeeds bump(?n,?m,?f,?g2),
+     [?m = ?n & ?g2 = s(?f) \/ ?g2 = ?f & succeeds ?n @< ?m \/
+        ?g2 = ?f & succeeds ?m @< ?n by lemma(bump:cases),
+      cases([
+       case(?m = ?n & ?g2 = s(?f),
+        [succeeds ?n @< ?n,
+         succeeds nat(?n) by lemma(less:types),
+         fails ?n @< ?n by lemma(less:failure), ff]),
+       case(?g2 = ?f & succeeds ?n @< ?m, []),
+       case(?g2 = ?f & succeeds ?m @< ?n, [])],
+       ?f = ?g2)],
+     ?f = ?g2),
+    all g2: succeeds bump(?n,?m,?f,?g2) => ?f = ?g2),
+   step([n,m,f], [succeeds ?m @< ?n],
+    assume(succeeds bump(?n,?m,?f,?g2),
+     [?m = ?n & ?g2 = s(?f) \/ ?g2 = ?f & succeeds ?n @< ?m \/
+        ?g2 = ?f & succeeds ?m @< ?n by lemma(bump:cases),
+      cases([
+       case(?m = ?n & ?g2 = s(?f),
+        [succeeds ?n @< ?n,
+         succeeds nat(?n) by lemma(less:types),
+         fails ?n @< ?n by lemma(less:failure), ff]),
+       case(?g2 = ?f & succeeds ?n @< ?m, []),
+       case(?g2 = ?f & succeeds ?m @< ?n, [])],
+       ?f = ?g2)],
+     ?f = ?g2),
+    all g2: succeeds bump(?n,?m,?f,?g2) => ?f = ?g2)]),
+ assume(succeeds bump(?n,?m,?f,?g1) & succeeds bump(?n,?m,?f,?g2),
+  [all g2: succeeds bump(?n,?m,?f,?g2) => ?g1 = ?g2, ?g1 = ?g2],
+  ?g1 = ?g2)]
+).
+
+:- lemma(bump:termination,
+all [n,m,f,g]: succeeds nat(?n) & succeeds nat(?m) => terminates bump(?n,?m,?f,?g),
+assume(succeeds nat(?n) & succeeds nat(?m),
+ [terminates ?n @< ?m by lemma(less:termination:1),
+  terminates ?m @< ?n by lemma(less:termination:1),
+  terminates bump(?n,?m,?f,?g) by completion],
+ terminates bump(?n,?m,?f,?g))
+).
+
+:- lemma(bump:existence,
+all [n,m,f]: succeeds nat(?n) & succeeds nat(?m) => (ex g: succeeds bump(?n,?m,?f,?g)),
+assume(succeeds nat(?n) & succeeds nat(?m),
+ [succeeds ?n @< ?m \/ ?n = ?m \/ succeeds ?m @< ?n by theorem(less:totality),
+  cases([
+   case(succeeds ?n @< ?m, [succeeds bump(?n,?m,?f,?f)]),
+   case(?n = ?m, [succeeds bump(?n,?n,?f,s(?f)), succeeds bump(?n,?m,?f,s(?f))]),
+   case(succeeds ?m @< ?n, [succeeds bump(?n,?m,?f,?f)])],
+   ex g: succeeds bump(?n,?m,?f,?g))],
+ ex g: succeeds bump(?n,?m,?f,?g))
+).
+
+:- lemma(lfreq:types,
+all [x,a,f]: succeeds lfreq(?x,?a,?f) => succeeds nat(?f),
+induction(
+ [all [x,a,f]: succeeds lfreq(?x,?a,?f) => succeeds nat(?f)],
+ [step([x], [], [], succeeds nat(0)),
+  step([x,y,ys,f,f0,n,m],
+   [succeeds nat(?f0), succeeds lfreq(?x,?ys,?f0), succeeds my_length(?x,?n),
+    succeeds my_length(?y,?m), succeeds bump(?n,?m,?f0,?f)],
+   succeeds nat(?f) by lemma(bump:types),
+   succeeds nat(?f))])
+).
+
+:- lemma(lfreq:uniqueness,
+all [x,a,f1,f2]: succeeds lfreq(?x,?a,?f1) & succeeds lfreq(?x,?a,?f2) => ?f1 = ?f2,
+[induction(
+  [all [x,a,f1]: succeeds lfreq(?x,?a,?f1) =>
+    (all f2: succeeds lfreq(?x,?a,?f2) => ?f1 = ?f2)],
+  [step([x], [],
+    assume(succeeds lfreq(?x,[],?f2),
+     [def succeeds lfreq(?x,[],?f2) by completion, 0 = ?f2],
+     0 = ?f2),
+    all f2: succeeds lfreq(?x,[],?f2) => 0 = ?f2),
+   step([x,y,ys,f,f0,n,m],
+    [all f2: succeeds lfreq(?x,?ys,?f2) => ?f0 = ?f2,
+     succeeds lfreq(?x,?ys,?f0), succeeds my_length(?x,?n),
+     succeeds my_length(?y,?m), succeeds bump(?n,?m,?f0,?f)],
+    assume(succeeds lfreq(?x,[?y|?ys],?f2),
+     [def succeeds lfreq(?x,[?y|?ys],?f2) by completion,
+      ex [f3,n2,m2]: succeeds lfreq(?x,?ys,?f3) & succeeds my_length(?x,?n2) &
+        succeeds my_length(?y,?m2) & succeeds bump(?n2,?m2,?f3,?f2),
+      exist([f3,n2,m2], succeeds lfreq(?x,?ys,?f3) & succeeds my_length(?x,?n2) &
+        succeeds my_length(?y,?m2) & succeeds bump(?n2,?m2,?f3,?f2),
+       [?f0 = ?f3,
+        ?n = ?n2 by lemma(my_length:uniqueness),
+        ?m = ?m2 by lemma(my_length:uniqueness),
+        succeeds bump(?n,?m,?f0,?f2),
+        ?f = ?f2 by lemma(bump:uniqueness)],
+       ?f = ?f2)],
+     ?f = ?f2),
+    all f2: succeeds lfreq(?x,[?y|?ys],?f2) => ?f = ?f2)]),
+ assume(succeeds lfreq(?x,?a,?f1) & succeeds lfreq(?x,?a,?f2),
+  [all f2: succeeds lfreq(?x,?a,?f2) => ?f1 = ?f2, ?f1 = ?f2],
+  ?f1 = ?f2)]
+).
+
+:- lemma(lfreq:termination,
+all [x,a,f]: succeeds list(?x) & succeeds lists(?a) => terminates lfreq(?x,?a,?f),
+[induction(
+  [all a: succeeds lists(?a) => (all [x,f]: succeeds list(?x) => terminates lfreq(?x,?a,?f))],
+  [step([], [],
+    assume(succeeds list(?x), terminates lfreq(?x,[],?f) by completion,
+     terminates lfreq(?x,[],?f)),
+    all [x,f]: succeeds list(?x) => terminates lfreq(?x,[],?f)),
+   step([y,ys],
+    [all [x,f]: succeeds list(?x) => terminates lfreq(?x,?ys,?f),
+     succeeds list(?y),
+     succeeds lists(?ys)],
+    assume(succeeds list(?x),
+     [terminates lfreq(?x,?ys,?f0),
+      assume(succeeds lfreq(?x,?ys,?f0),
+       [terminates my_length(?x,?n) by lemma(my_length:termination:1),
+        assume(succeeds my_length(?x,?n),
+         [succeeds list(?x) & succeeds nat(?n) by lemma(my_length:types),
+          terminates my_length(?y,?m) by lemma(my_length:termination:1),
+          assume(succeeds my_length(?y,?m),
+           [succeeds list(?y) & succeeds nat(?m) by lemma(my_length:types),
+            terminates bump(?n,?m,?f0,?f) by lemma(bump:termination)],
+           terminates bump(?n,?m,?f0,?f)),
+          terminates (my_length(?y,?m) & bump(?n,?m,?f0,?f))],
+         terminates (my_length(?y,?m) & bump(?n,?m,?f0,?f))),
+        terminates (my_length(?x,?n) & my_length(?y,?m) & bump(?n,?m,?f0,?f))],
+       terminates (my_length(?x,?n) & my_length(?y,?m) & bump(?n,?m,?f0,?f))),
+      terminates (lfreq(?x,?ys,?f0) & my_length(?x,?n) & my_length(?y,?m) &
+        bump(?n,?m,?f0,?f)),
+      all [f0,n,m]: terminates (lfreq(?x,?ys,?f0) & my_length(?x,?n) &
+        my_length(?y,?m) & bump(?n,?m,?f0,?f)),
+      terminates lfreq(?x,[?y|?ys],?f) by completion],
+     terminates lfreq(?x,[?y|?ys],?f)),
+    all [x,f]: succeeds list(?x) => terminates lfreq(?x,[?y|?ys],?f))]),
+ assume(succeeds list(?x) & succeeds lists(?a),
+  [all [x,f]: succeeds list(?x) => terminates lfreq(?x,?a,?f),
+   terminates lfreq(?x,?a,?f)],
+  terminates lfreq(?x,?a,?f))]
+).
+
+:- lemma(lfreq:existence,
+all [x,a]: succeeds list(?x) & succeeds lists(?a) => (ex f: succeeds lfreq(?x,?a,?f)),
+[induction(
+  [all a: succeeds lists(?a) => (all x: succeeds list(?x) => (ex f: succeeds lfreq(?x,?a,?f)))],
+  [step([], [],
+    assume(succeeds list(?x), [succeeds lfreq(?x,[],0), ex f: succeeds lfreq(?x,[],?f)],
+     ex f: succeeds lfreq(?x,[],?f)),
+    all x: succeeds list(?x) => (ex f: succeeds lfreq(?x,[],?f))),
+   step([y,ys],
+    [all x: succeeds list(?x) => (ex f: succeeds lfreq(?x,?ys,?f)),
+     succeeds list(?y),
+     succeeds lists(?ys)],
+    assume(succeeds list(?x),
+     [ex f: succeeds lfreq(?x,?ys,?f),
+      ex n: succeeds my_length(?x,?n) by lemma(my_length:existence),
+      ex m: succeeds my_length(?y,?m) by lemma(my_length:existence),
+      exist(f0, succeeds lfreq(?x,?ys,?f0),
+       exist(n, succeeds my_length(?x,?n),
+        exist(m, succeeds my_length(?y,?m),
+         [succeeds list(?x) & succeeds nat(?n) by lemma(my_length:types),
+          succeeds list(?y) & succeeds nat(?m) by lemma(my_length:types),
+          ex g: succeeds bump(?n,?m,?f0,?g) by lemma(bump:existence),
+          exist(g, succeeds bump(?n,?m,?f0,?g),
+           [succeeds lfreq(?x,[?y|?ys],?g), ex f: succeeds lfreq(?x,[?y|?ys],?f)],
+           ex f: succeeds lfreq(?x,[?y|?ys],?f))],
+         ex f: succeeds lfreq(?x,[?y|?ys],?f)),
+        ex f: succeeds lfreq(?x,[?y|?ys],?f)),
+       ex f: succeeds lfreq(?x,[?y|?ys],?f))],
+     ex f: succeeds lfreq(?x,[?y|?ys],?f)),
+    all x: succeeds list(?x) => (ex f: succeeds lfreq(?x,[?y|?ys],?f)))]),
+ assume(succeeds list(?x) & succeeds lists(?a),
+  [all x: succeeds list(?x) => (ex f: succeeds lfreq(?x,?a,?f)),
+   ex f: succeeds lfreq(?x,?a,?f)],
+  ex f: succeeds lfreq(?x,?a,?f))]
+).
+
+% ============================================================
+% Part C. fsort/3: insertion sort keyed by lfreq(_,A,_)
+% ============================================================
+% ------------------------------------------------------------
+% finsert/4-style insertion and fsort: generic keyed insertion sort
+% ------------------------------------------------------------
+
+:- lemma(finsert:delete,
+all [a,x,l,s]: succeeds finsert(?a,?x,?l,?s) => succeeds delete(?x,?s,?l),
+induction(
+ [all [a,x,l,s]: succeeds finsert(?a,?x,?l,?s) => succeeds delete(?x,?s,?l)],
+ [step([a,x], [], succeeds delete(?x,[?x],[]), succeeds delete(?x,[?x],[])),
+  step([a,x,y,ys,n,m],
+   [succeeds lfreq(?x,?a,?n), succeeds lfreq(?y,?a,?m), succeeds ?n @=< ?m],
+   succeeds delete(?x,[?x,?y|?ys],[?y|?ys]),
+   succeeds delete(?x,[?x,?y|?ys],[?y|?ys])),
+  step([a,x,y,ys,zs,n,m],
+   [succeeds delete(?x,?zs,?ys),
+    succeeds lfreq(?x,?a,?n), succeeds lfreq(?y,?a,?m), succeeds ?m @< ?n,
+    succeeds finsert(?a,?x,?ys,?zs)],
+   succeeds delete(?x,[?y|?zs],[?y|?ys]),
+   succeeds delete(?x,[?y|?zs],[?y|?ys]))])
+).
+
+:- lemma(finsert:lists,
+all [a,x,l,s]: succeeds finsert(?a,?x,?l,?s) & succeeds list(?x) & succeeds lists(?l) =>
+  succeeds lists(?s),
+[induction(
+  [all [a,x,l,s]: succeeds finsert(?a,?x,?l,?s) =>
+    succeeds list(?x) & succeeds lists(?l) => succeeds lists(?s)],
+  [step([a,x], [],
+    assume(succeeds list(?x) & succeeds lists([]), succeeds lists([?x]), succeeds lists([?x])),
+    succeeds list(?x) & succeeds lists([]) => succeeds lists([?x])),
+   step([a,x,y,ys,n,m],
+    [succeeds lfreq(?x,?a,?n), succeeds lfreq(?y,?a,?m), succeeds ?n @=< ?m],
+    assume(succeeds list(?x) & succeeds lists([?y|?ys]), succeeds lists([?x,?y|?ys]),
+     succeeds lists([?x,?y|?ys])),
+    succeeds list(?x) & succeeds lists([?y|?ys]) => succeeds lists([?x,?y|?ys])),
+   step([a,x,y,ys,zs,n,m],
+    [succeeds list(?x) & succeeds lists(?ys) => succeeds lists(?zs),
+     succeeds lfreq(?x,?a,?n), succeeds lfreq(?y,?a,?m), succeeds ?m @< ?n,
+     succeeds finsert(?a,?x,?ys,?zs)],
+    assume(succeeds list(?x) & succeeds lists([?y|?ys]),
+     [def succeeds lists([?y|?ys]) by completion,
+      succeeds lists(?zs), succeeds lists([?y|?zs])],
+     succeeds lists([?y|?zs])),
+    succeeds list(?x) & succeeds lists([?y|?ys]) => succeeds lists([?y|?zs]))]),
+ assume(succeeds finsert(?a,?x,?l,?s) & succeeds list(?x) & succeeds lists(?l),
+  [succeeds list(?x) & succeeds lists(?l) => succeeds lists(?s), succeeds lists(?s)],
+  succeeds lists(?s))]
+).
+
+:- lemma(finsert:head,
+all [a,x,l,s]: succeeds finsert(?a,?x,?l,?s) =>
+  ?s = [?x|?l] \/ (ex [y,ys,zs]: ?l = [?y|?ys] & ?s = [?y|?zs]),
+induction(
+ [all [a,x,l,s]: succeeds finsert(?a,?x,?l,?s) =>
+   ?s = [?x|?l] \/ (ex [y,ys,zs]: ?l = [?y|?ys] & ?s = [?y|?zs])],
+ [step([a,x], [], [], [?x] = [?x|[]] \/ (ex [y,ys,zs]: [] = [?y|?ys] & [?x] = [?y|?zs])),
+  step([a,x,y,ys,n,m],
+   [succeeds lfreq(?x,?a,?n), succeeds lfreq(?y,?a,?m), succeeds ?n @=< ?m],
+   [],
+   [?x,?y|?ys] = [?x,?y|?ys] \/
+   (ex [y1,ys1,zs]: [?y|?ys] = [?y1|?ys1] & [?x,?y|?ys] = [?y1|?zs])),
+  step([a,x,y,ys,zs,n,m],
+   [?zs = [?x|?ys] \/ (ex [y1,ys1,zs1]: ?ys = [?y1|?ys1] & ?zs = [?y1|?zs1]),
+    succeeds lfreq(?x,?a,?n), succeeds lfreq(?y,?a,?m), succeeds ?m @< ?n,
+    succeeds finsert(?a,?x,?ys,?zs)],
+   [[?y|?ys] = [?y|?ys] & [?y|?zs] = [?y|?zs],
+    ex [y1,ys1,zs1]: [?y|?ys] = [?y1|?ys1] & [?y|?zs] = [?y1|?zs1]],
+   [?y|?zs] = [?x,?y|?ys] \/
+   (ex [y1,ys1,zs1]: [?y|?ys] = [?y1|?ys1] & [?y|?zs] = [?y1|?zs1]))])
+).
+
+:- lemma(fsorted:tail,
+all [a,y,ys]: succeeds fsorted(?a,[?y|?ys]) => succeeds fsorted(?a,?ys),
+[induction(
+  [all [a,l]: succeeds fsorted(?a,?l) =>
+    (all [y,ys]: ?l = [?y|?ys] => succeeds fsorted(?a,?ys))],
+  [step([a], [],
+    assume([] = [?y|?ys], ff, succeeds fsorted(?a,?ys)),
+    all [y,ys]: [] = [?y|?ys] => succeeds fsorted(?a,?ys)),
+   step([a,x], [],
+    assume([?x] = [?y|?ys], [?ys = [], succeeds fsorted(?a,[]), succeeds fsorted(?a,?ys)],
+     succeeds fsorted(?a,?ys)),
+    all [y,ys]: [?x] = [?y|?ys] => succeeds fsorted(?a,?ys)),
+   step([a,x,y,l,n,m],
+    [all [y1,ys]: [?y|?l] = [?y1|?ys] => succeeds fsorted(?a,?ys),
+     succeeds lfreq(?x,?a,?n), succeeds lfreq(?y,?a,?m), succeeds ?n @=< ?m,
+     succeeds fsorted(?a,[?y|?l])],
+    assume([?x,?y|?l] = [?y1|?ys], [?ys = [?y|?l], succeeds fsorted(?a,?ys)],
+     succeeds fsorted(?a,?ys)),
+    all [y1,ys]: [?x,?y|?l] = [?y1|?ys] => succeeds fsorted(?a,?ys))]),
+ assume(succeeds fsorted(?a,[?y|?ys]),
+  [all [y1,ys1]: [?y|?ys] = [?y1|?ys1] => succeeds fsorted(?a,?ys1),
+   [?y|?ys] = [?y|?ys] => succeeds fsorted(?a,?ys),
+   [?y|?ys] = [?y|?ys],
+   succeeds fsorted(?a,?ys)],
+  succeeds fsorted(?a,?ys))]
+).
+
+% Insertion keeps a list sorted.
+:- lemma(finsert:sorted,
+all [a,x,l,s]: succeeds finsert(?a,?x,?l,?s) & succeeds fsorted(?a,?l) => succeeds fsorted(?a,?s),
+[induction(
+  [all [a,x,l,s]: succeeds finsert(?a,?x,?l,?s) => succeeds fsorted(?a,?l) => succeeds fsorted(?a,?s)],
+  [step([a,x], [],
+    assume(succeeds fsorted(?a,[]), succeeds fsorted(?a,[?x]), succeeds fsorted(?a,[?x])),
+    succeeds fsorted(?a,[]) => succeeds fsorted(?a,[?x])),
+   step([a,x,y,ys,n,m],
+    [succeeds lfreq(?x,?a,?n), succeeds lfreq(?y,?a,?m), succeeds ?n @=< ?m],
+    assume(succeeds fsorted(?a,[?y|?ys]), succeeds fsorted(?a,[?x,?y|?ys]),
+     succeeds fsorted(?a,[?x,?y|?ys])),
+    succeeds fsorted(?a,[?y|?ys]) => succeeds fsorted(?a,[?x,?y|?ys])),
+   step([a,x,y,ys,zs,n,m],
+    [succeeds fsorted(?a,?ys) => succeeds fsorted(?a,?zs),
+     succeeds lfreq(?x,?a,?n), succeeds lfreq(?y,?a,?m), succeeds ?m @< ?n,
+     succeeds finsert(?a,?x,?ys,?zs)],
+    assume(succeeds fsorted(?a,[?y|?ys]),
+     [succeeds fsorted(?a,?ys) by lemma(fsorted:tail),
+      succeeds fsorted(?a,?zs),
+      succeeds ?m @=< ?n by lemma(less:leq),
+      ?zs = [?x|?ys] \/ (ex [y1,ys1,zs1]: ?ys = [?y1|?ys1] & ?zs = [?y1|?zs1])
+        by lemma(finsert:head),
+      cases(
+       ?zs = [?x|?ys],
+       [succeeds fsorted(?a,[?x|?ys]),
+        succeeds fsorted(?a,[?y,?x|?ys]),
+        succeeds fsorted(?a,[?y|?zs])],
+       ex [y1,ys1,zs1]: ?ys = [?y1|?ys1] & ?zs = [?y1|?zs1],
+       exist([y1,ys1,zs1], ?ys = [?y1|?ys1] & ?zs = [?y1|?zs1],
+        [succeeds fsorted(?a,[?y,?y1|?ys1]),
+         def succeeds fsorted(?a,[?y,?y1|?ys1]) by completion,
+         ex [n1,m1]: succeeds lfreq(?y,?a,?n1) & succeeds lfreq(?y1,?a,?m1) &
+           succeeds ?n1 @=< ?m1 & succeeds fsorted(?a,[?y1|?ys1]),
+         exist([n1,m1], succeeds lfreq(?y,?a,?n1) & succeeds lfreq(?y1,?a,?m1) &
+           succeeds ?n1 @=< ?m1 & succeeds fsorted(?a,[?y1|?ys1]),
+          [?m = ?n1 by lemma(lfreq:uniqueness),
+           succeeds ?m @=< ?m1,
+           succeeds fsorted(?a,[?y1|?zs1]),
+           succeeds fsorted(?a,[?y,?y1|?zs1]),
+           succeeds fsorted(?a,[?y|?zs])],
+          succeeds fsorted(?a,[?y|?zs]))],
+        succeeds fsorted(?a,[?y|?zs])),
+       succeeds fsorted(?a,[?y|?zs]))],
+     succeeds fsorted(?a,[?y|?zs])),
+    succeeds fsorted(?a,[?y|?ys]) => succeeds fsorted(?a,[?y|?zs]))]),
+ assume(succeeds finsert(?a,?x,?l,?s) & succeeds fsorted(?a,?l),
+  [succeeds fsorted(?a,?l) => succeeds fsorted(?a,?s), succeeds fsorted(?a,?s)],
+  succeeds fsorted(?a,?s))]
+).
+
+:- theorem(fsort:permutation,
+all [a,l,s]: succeeds fsort(?a,?l,?s) => succeeds permutation(?l,?s),
+induction(
+ [all [a,l,s]: succeeds fsort(?a,?l,?s) => succeeds permutation(?l,?s)],
+ [step([a], [], [], succeeds permutation([],[])),
+  step([a,x,xs,s,s0],
+   [succeeds permutation(?xs,?s0), succeeds fsort(?a,?xs,?s0), succeeds finsert(?a,?x,?s0,?s)],
+   [succeeds delete(?x,?s,?s0) by lemma(finsert:delete),
+    succeeds permutation(?s0,?xs) by theorem(permutation:symmetric),
+    succeeds permutation(?s,[?x|?xs]),
+    succeeds permutation([?x|?xs],?s) by theorem(permutation:symmetric)],
+   succeeds permutation([?x|?xs],?s))])
+).
+
+:- theorem(fsort:sorted,
+all [a,l,s]: succeeds fsort(?a,?l,?s) => succeeds fsorted(?a,?s),
+induction(
+ [all [a,l,s]: succeeds fsort(?a,?l,?s) => succeeds fsorted(?a,?s)],
+ [step([a], [], [], succeeds fsorted(?a,[])),
+  step([a,x,xs,s,s0],
+   [succeeds fsorted(?a,?s0), succeeds fsort(?a,?xs,?s0), succeeds finsert(?a,?x,?s0,?s)],
+   succeeds fsorted(?a,?s) by lemma(finsert:sorted),
+   succeeds fsorted(?a,?s))])
+).
+
+:- lemma(fsort:lists,
+all [a,l,s]: succeeds fsort(?a,?l,?s) & succeeds lists(?l) => succeeds lists(?s),
+[induction(
+  [all [a,l,s]: succeeds fsort(?a,?l,?s) => succeeds lists(?l) => succeeds lists(?s)],
+  [step([a], [], assume(succeeds lists([]), [], succeeds lists([])),
+    succeeds lists([]) => succeeds lists([])),
+   step([a,x,xs,s,s0],
+    [succeeds lists(?xs) => succeeds lists(?s0), succeeds fsort(?a,?xs,?s0),
+     succeeds finsert(?a,?x,?s0,?s)],
+    assume(succeeds lists([?x|?xs]),
+     [def succeeds lists([?x|?xs]) by completion,
+      succeeds lists(?s0),
+      succeeds lists(?s) by lemma(finsert:lists)],
+     succeeds lists(?s)),
+    succeeds lists([?x|?xs]) => succeeds lists(?s))]),
+ assume(succeeds fsort(?a,?l,?s) & succeeds lists(?l),
+  [succeeds lists(?l) => succeeds lists(?s), succeeds lists(?s)],
+  succeeds lists(?s))]
+).
+
+:- lemma(finsert:termination,
+all [a,x,l,s]: succeeds lists(?a) & succeeds list(?x) & succeeds lists(?l) => terminates finsert(?a,?x,?l,?s),
+[induction(
+  [all l: succeeds lists(?l) =>
+    (all [a,x,s]: succeeds lists(?a) & succeeds list(?x) => terminates finsert(?a,?x,?l,?s))],
+  [step([], [],
+    assume(succeeds lists(?a) & succeeds list(?x),
+     terminates finsert(?a,?x,[],?s) by completion,
+     terminates finsert(?a,?x,[],?s)),
+    all [a,x,s]: succeeds lists(?a) & succeeds list(?x) => terminates finsert(?a,?x,[],?s)),
+   step([y,ys],
+    [all [a,x,s]: succeeds lists(?a) & succeeds list(?x) => terminates finsert(?a,?x,?ys,?s),
+     succeeds list(?y),
+     succeeds lists(?ys)],
+    assume(succeeds lists(?a) & succeeds list(?x),
+     [terminates lfreq(?x,?a,?n) by lemma(lfreq:termination),
+      assume(succeeds lfreq(?x,?a,?n),
+       [succeeds nat(?n) by lemma(lfreq:types),
+        terminates lfreq(?y,?a,?m) by lemma(lfreq:termination),
+        assume(succeeds lfreq(?y,?a,?m),
+         [succeeds nat(?m) by lemma(lfreq:types),
+          terminates ?n @=< ?m by lemma(leq:termination:1)],
+         terminates ?n @=< ?m),
+        terminates (lfreq(?y,?a,?m) & ?n @=< ?m)],
+       terminates (lfreq(?y,?a,?m) & ?n @=< ?m)),
+      terminates (lfreq(?x,?a,?n) & lfreq(?y,?a,?m) & ?n @=< ?m),
+      assume(succeeds lfreq(?x,?a,?n),
+       [succeeds nat(?n) by lemma(lfreq:types),
+        terminates lfreq(?y,?a,?m) by lemma(lfreq:termination),
+        assume(succeeds lfreq(?y,?a,?m),
+         [succeeds nat(?m) by lemma(lfreq:types),
+          terminates ?m @< ?n by lemma(less:termination:1),
+          assume(succeeds ?m @< ?n,
+           terminates finsert(?a,?x,?ys,?zs),
+           terminates finsert(?a,?x,?ys,?zs)),
+          terminates (?m @< ?n & finsert(?a,?x,?ys,?zs))],
+         terminates (?m @< ?n & finsert(?a,?x,?ys,?zs))),
+        terminates (lfreq(?y,?a,?m) & ?m @< ?n & finsert(?a,?x,?ys,?zs))],
+       terminates (lfreq(?y,?a,?m) & ?m @< ?n & finsert(?a,?x,?ys,?zs))),
+      terminates (lfreq(?x,?a,?n) & lfreq(?y,?a,?m) & ?m @< ?n & finsert(?a,?x,?ys,?zs)),
+      all [n,m]: terminates (lfreq(?x,?a,?n) & lfreq(?y,?a,?m) & ?n @=< ?m),
+      all [zs,n,m]: terminates (lfreq(?x,?a,?n) & lfreq(?y,?a,?m) & ?m @< ?n &
+        finsert(?a,?x,?ys,?zs)),
+      terminates finsert(?a,?x,[?y|?ys],?s) by completion],
+     terminates finsert(?a,?x,[?y|?ys],?s)),
+    all [a,x,s]: succeeds lists(?a) & succeeds list(?x) => terminates finsert(?a,?x,[?y|?ys],?s))]),
+ assume(succeeds lists(?a) & succeeds list(?x) & succeeds lists(?l),
+  [all [a,x,s]: succeeds lists(?a) & succeeds list(?x) => terminates finsert(?a,?x,?l,?s),
+   terminates finsert(?a,?x,?l,?s)],
+  terminates finsert(?a,?x,?l,?s))]
+).
+
+
+:- lemma(finsert:uniqueness,
+all [a,x,l,s1,s2]: succeeds finsert(?a,?x,?l,?s1) & succeeds finsert(?a,?x,?l,?s2) => ?s1 = ?s2,
+[induction(
+  [all [a,x,l,s1]: succeeds finsert(?a,?x,?l,?s1) =>
+    (all s2: succeeds finsert(?a,?x,?l,?s2) => ?s1 = ?s2)],
+  [step([a,x], [],
+    assume(succeeds finsert(?a,?x,[],?s2),
+     [def succeeds finsert(?a,?x,[],?s2) by completion, [?x] = ?s2],
+     [?x] = ?s2),
+    all s2: succeeds finsert(?a,?x,[],?s2) => [?x] = ?s2),
+   step([a,x,y,ys,n,m],
+    [succeeds lfreq(?x,?a,?n), succeeds lfreq(?y,?a,?m), succeeds ?n @=< ?m],
+    assume(succeeds finsert(?a,?x,[?y|?ys],?s2),
+     [def succeeds finsert(?a,?x,[?y|?ys],?s2) by completion,
+      cases(
+       ex [n2,m2]: ?s2 = [?x,?y|?ys] & succeeds lfreq(?x,?a,?n2) & succeeds lfreq(?y,?a,?m2) &
+         succeeds ?n2 @=< ?m2,
+       exist([n2,m2], ?s2 = [?x,?y|?ys] & succeeds lfreq(?x,?a,?n2) &
+         succeeds lfreq(?y,?a,?m2) & succeeds ?n2 @=< ?m2,
+        [], [?x,?y|?ys] = ?s2),
+       ex [zs,n2,m2]: ?s2 = [?y|?zs] & succeeds lfreq(?x,?a,?n2) & succeeds lfreq(?y,?a,?m2) &
+         succeeds ?m2 @< ?n2 & succeeds finsert(?a,?x,?ys,?zs),
+       exist([zs,n2,m2], ?s2 = [?y|?zs] & succeeds lfreq(?x,?a,?n2) &
+         succeeds lfreq(?y,?a,?m2) & succeeds ?m2 @< ?n2 & succeeds finsert(?a,?x,?ys,?zs),
+        [?n = ?n2 by lemma(lfreq:uniqueness),
+         ?m = ?m2 by lemma(lfreq:uniqueness),
+         succeeds ?m @< ?n,
+         succeeds ?m @< ?m by theorem(less:leq:transitive),
+         succeeds nat(?m) by lemma(lfreq:types),
+         fails ?m @< ?m by lemma(less:failure),
+         ff],
+        [?x,?y|?ys] = ?s2),
+       [?x,?y|?ys] = ?s2)],
+     [?x,?y|?ys] = ?s2),
+    all s2: succeeds finsert(?a,?x,[?y|?ys],?s2) => [?x,?y|?ys] = ?s2),
+   step([a,x,y,ys,zs,n,m],
+    [all s2: succeeds finsert(?a,?x,?ys,?s2) => ?zs = ?s2,
+     succeeds lfreq(?x,?a,?n), succeeds lfreq(?y,?a,?m), succeeds ?m @< ?n,
+     succeeds finsert(?a,?x,?ys,?zs)],
+    assume(succeeds finsert(?a,?x,[?y|?ys],?s2),
+     [def succeeds finsert(?a,?x,[?y|?ys],?s2) by completion,
+      cases(
+       ex [n2,m2]: ?s2 = [?x,?y|?ys] & succeeds lfreq(?x,?a,?n2) & succeeds lfreq(?y,?a,?m2) &
+         succeeds ?n2 @=< ?m2,
+       exist([n2,m2], ?s2 = [?x,?y|?ys] & succeeds lfreq(?x,?a,?n2) &
+         succeeds lfreq(?y,?a,?m2) & succeeds ?n2 @=< ?m2,
+        [?n = ?n2 by lemma(lfreq:uniqueness),
+         ?m = ?m2 by lemma(lfreq:uniqueness),
+         succeeds ?n @=< ?m,
+         succeeds ?m @< ?m by theorem(less:leq:transitive),
+         succeeds nat(?m) by lemma(lfreq:types),
+         fails ?m @< ?m by lemma(less:failure),
+         ff],
+        [?y|?zs] = ?s2),
+       ex [zs2,n2,m2]: ?s2 = [?y|?zs2] & succeeds lfreq(?x,?a,?n2) & succeeds lfreq(?y,?a,?m2) &
+         succeeds ?m2 @< ?n2 & succeeds finsert(?a,?x,?ys,?zs2),
+       exist([zs2,n2,m2], ?s2 = [?y|?zs2] & succeeds lfreq(?x,?a,?n2) &
+         succeeds lfreq(?y,?a,?m2) & succeeds ?m2 @< ?n2 & succeeds finsert(?a,?x,?ys,?zs2),
+        [?zs = ?zs2, [?y|?zs] = ?s2],
+        [?y|?zs] = ?s2),
+       [?y|?zs] = ?s2)],
+     [?y|?zs] = ?s2),
+    all s2: succeeds finsert(?a,?x,[?y|?ys],?s2) => [?y|?zs] = ?s2)]),
+ assume(succeeds finsert(?a,?x,?l,?s1) & succeeds finsert(?a,?x,?l,?s2),
+  [all s2: succeeds finsert(?a,?x,?l,?s2) => ?s1 = ?s2, ?s1 = ?s2],
+  ?s1 = ?s2)]
+).
+
+:- lemma(fsort:uniqueness,
+all [a,l,s1,s2]: succeeds fsort(?a,?l,?s1) & succeeds fsort(?a,?l,?s2) => ?s1 = ?s2,
+[induction(
+  [all [a,l,s1]: succeeds fsort(?a,?l,?s1) => (all s2: succeeds fsort(?a,?l,?s2) => ?s1 = ?s2)],
+  [step([a], [],
+    assume(succeeds fsort(?a,[],?s2), [def succeeds fsort(?a,[],?s2) by completion, [] = ?s2],
+     [] = ?s2),
+    all s2: succeeds fsort(?a,[],?s2) => [] = ?s2),
+   step([a,x,xs,s,s0],
+    [all s2: succeeds fsort(?a,?xs,?s2) => ?s0 = ?s2,
+     succeeds fsort(?a,?xs,?s0), succeeds finsert(?a,?x,?s0,?s)],
+    assume(succeeds fsort(?a,[?x|?xs],?s2),
+     [def succeeds fsort(?a,[?x|?xs],?s2) by completion,
+      ex s3: succeeds fsort(?a,?xs,?s3) & succeeds finsert(?a,?x,?s3,?s2),
+      exist(s3, succeeds fsort(?a,?xs,?s3) & succeeds finsert(?a,?x,?s3,?s2),
+       [?s0 = ?s3,
+        succeeds finsert(?a,?x,?s0,?s2),
+        ?s = ?s2 by lemma(finsert:uniqueness)],
+       ?s = ?s2)],
+     ?s = ?s2),
+    all s2: succeeds fsort(?a,[?x|?xs],?s2) => ?s = ?s2)]),
+ assume(succeeds fsort(?a,?l,?s1) & succeeds fsort(?a,?l,?s2),
+  [all s2: succeeds fsort(?a,?l,?s2) => ?s1 = ?s2, ?s1 = ?s2],
+  ?s1 = ?s2)]
+).
+
+:- lemma(finsert:existence,
+all [a,x,l]: succeeds lists(?a) & succeeds list(?x) & succeeds lists(?l) => (ex s: succeeds finsert(?a,?x,?l,?s)),
+[induction(
+  [all l: succeeds lists(?l) =>
+    (all [a,x]: succeeds lists(?a) & succeeds list(?x) => (ex s: succeeds finsert(?a,?x,?l,?s)))],
+  [step([], [],
+    assume(succeeds lists(?a) & succeeds list(?x),
+     [succeeds finsert(?a,?x,[],[?x]), ex s: succeeds finsert(?a,?x,[],?s)],
+     ex s: succeeds finsert(?a,?x,[],?s)),
+    all [a,x]: succeeds lists(?a) & succeeds list(?x) => (ex s: succeeds finsert(?a,?x,[],?s))),
+   step([y,ys],
+    [all [a,x]: succeeds lists(?a) & succeeds list(?x) => (ex s: succeeds finsert(?a,?x,?ys,?s)),
+     succeeds list(?y),
+     succeeds lists(?ys)],
+    assume(succeeds lists(?a) & succeeds list(?x),
+     [ex n: succeeds lfreq(?x,?a,?n) by lemma(lfreq:existence),
+      ex m: succeeds lfreq(?y,?a,?m) by lemma(lfreq:existence),
+      exist(n, succeeds lfreq(?x,?a,?n),
+       exist(m, succeeds lfreq(?y,?a,?m),
+        [succeeds nat(?n) by lemma(lfreq:types),
+         succeeds nat(?m) by lemma(lfreq:types),
+         succeeds ?m @< ?n \/ succeeds ?n @=< ?m by corollary(less:leq:total),
+         cases(
+          succeeds ?n @=< ?m,
+          [succeeds finsert(?a,?x,[?y|?ys],[?x,?y|?ys]),
+           ex s: succeeds finsert(?a,?x,[?y|?ys],?s)],
+          succeeds ?m @< ?n,
+          [ex s: succeeds finsert(?a,?x,?ys,?s),
+           exist(zs, succeeds finsert(?a,?x,?ys,?zs),
+            [succeeds finsert(?a,?x,[?y|?ys],[?y|?zs]),
+             ex s: succeeds finsert(?a,?x,[?y|?ys],?s)],
+            ex s: succeeds finsert(?a,?x,[?y|?ys],?s))],
+          ex s: succeeds finsert(?a,?x,[?y|?ys],?s))],
+        ex s: succeeds finsert(?a,?x,[?y|?ys],?s)),
+       ex s: succeeds finsert(?a,?x,[?y|?ys],?s))],
+     ex s: succeeds finsert(?a,?x,[?y|?ys],?s)),
+    all [a,x]: succeeds lists(?a) & succeeds list(?x) => (ex s: succeeds finsert(?a,?x,[?y|?ys],?s)))]),
+ assume(succeeds lists(?a) & succeeds list(?x) & succeeds lists(?l),
+  [all [a,x]: succeeds lists(?a) & succeeds list(?x) => (ex s: succeeds finsert(?a,?x,?l,?s)),
+   ex s: succeeds finsert(?a,?x,?l,?s)],
+  ex s: succeeds finsert(?a,?x,?l,?s))]
+).
+
+
+:- lemma(fsort:termination,
+all [a,l,s]: succeeds lists(?a) & succeeds lists(?l) => terminates fsort(?a,?l,?s),
+[induction(
+  [all l: succeeds lists(?l) =>
+    (all [a,s]: succeeds lists(?a) => terminates fsort(?a,?l,?s))],
+  [step([], [],
+    assume(succeeds lists(?a),
+     terminates fsort(?a,[],?s) by completion,
+     terminates fsort(?a,[],?s)),
+    all [a,s]: succeeds lists(?a) => terminates fsort(?a,[],?s)),
+   step([x,xs],
+    [all [a,s]: succeeds lists(?a) => terminates fsort(?a,?xs,?s),
+     succeeds list(?x), succeeds lists(?xs)],
+    assume(succeeds lists(?a),
+     [terminates fsort(?a,?xs,?s0),
+      assume(succeeds fsort(?a,?xs,?s0),
+       [succeeds lists(?s0) by lemma(fsort:lists),
+        terminates finsert(?a,?x,?s0,?s) by lemma(finsert:termination)],
+       terminates finsert(?a,?x,?s0,?s)),
+      terminates (fsort(?a,?xs,?s0) & finsert(?a,?x,?s0,?s)),
+      all s0: terminates (fsort(?a,?xs,?s0) & finsert(?a,?x,?s0,?s)),
+      terminates fsort(?a,[?x|?xs],?s) by completion],
+     terminates fsort(?a,[?x|?xs],?s)),
+    all [a,s]: succeeds lists(?a) => terminates fsort(?a,[?x|?xs],?s))]),
+ assume(succeeds lists(?a) & succeeds lists(?l),
+  [all [a,s]: succeeds lists(?a) => terminates fsort(?a,?l,?s),
+   terminates fsort(?a,?l,?s)],
+  terminates fsort(?a,?l,?s))]
+).
+
+:- theorem(fsort:existence,
+all [a,l]: succeeds lists(?a) & succeeds lists(?l) => (ex s: succeeds fsort(?a,?l,?s)),
+[induction(
+  [all l: succeeds lists(?l) =>
+    (all a: succeeds lists(?a) => (ex s: succeeds fsort(?a,?l,?s)))],
+  [step([], [],
+    assume(succeeds lists(?a),
+     [succeeds fsort(?a,[],[]), ex s: succeeds fsort(?a,[],?s)],
+     ex s: succeeds fsort(?a,[],?s)),
+    all a: succeeds lists(?a) => (ex s: succeeds fsort(?a,[],?s))),
+   step([x,xs],
+    [all a: succeeds lists(?a) => (ex s: succeeds fsort(?a,?xs,?s)),
+     succeeds list(?x), succeeds lists(?xs)],
+    assume(succeeds lists(?a),
+     [ex s: succeeds fsort(?a,?xs,?s),
+      exist(s0, succeeds fsort(?a,?xs,?s0),
+       [succeeds lists(?s0) by lemma(fsort:lists),
+        ex s: succeeds finsert(?a,?x,?s0,?s) by lemma(finsert:existence),
+        exist(s, succeeds finsert(?a,?x,?s0,?s),
+         [succeeds fsort(?a,[?x|?xs],?s), ex s: succeeds fsort(?a,[?x|?xs],?s)],
+         ex s: succeeds fsort(?a,[?x|?xs],?s))],
+       ex s: succeeds fsort(?a,[?x|?xs],?s))],
+     ex s: succeeds fsort(?a,[?x|?xs],?s)),
+    all a: succeeds lists(?a) => (ex s: succeeds fsort(?a,[?x|?xs],?s)))]),
+ assume(succeeds lists(?a) & succeeds lists(?l),
+  [all a: succeeds lists(?a) => (ex s: succeeds fsort(?a,?l,?s)),
+   ex s: succeeds fsort(?a,?l,?s)],
+  ex s: succeeds fsort(?a,?l,?s))]
+).
+
+% ============================================================
+% Part D. lfsort/2
+% ============================================================
+
+:- lemma(lfsort:cases,
+all [l,s]: succeeds lfsort(?l,?s) => succeeds fsort(?l,?l,?s),
+assume(succeeds lfsort(?l,?s), def succeeds lfsort(?l,?s) by completion,
+ succeeds fsort(?l,?l,?s))
+).
+
+:- theorem(lfsort:permutation,
+all [l,s]: succeeds lfsort(?l,?s) => succeeds permutation(?l,?s),
+assume(succeeds lfsort(?l,?s),
+ [succeeds fsort(?l,?l,?s) by lemma(lfsort:cases),
+  succeeds permutation(?l,?s) by theorem(fsort:permutation)],
+ succeeds permutation(?l,?s))
+).
+
+% Sorted by length frequency in the input list.
+:- theorem(lfsort:sorted,
+all [l,s]: succeeds lfsort(?l,?s) => succeeds fsorted(?l,?s),
+assume(succeeds lfsort(?l,?s),
+ [succeeds fsort(?l,?l,?s) by lemma(lfsort:cases),
+  succeeds fsorted(?l,?s) by theorem(fsort:sorted)],
+ succeeds fsorted(?l,?s))
+).
+
+:- lemma(lfsort:types,
+all [l,s]: succeeds lfsort(?l,?s) => succeeds list(?l) & succeeds list(?s),
+assume(succeeds lfsort(?l,?s),
+ [succeeds permutation(?l,?s) by theorem(lfsort:permutation),
+  succeeds list(?l) & succeeds list(?s) by lemma(permutation:types)],
+ succeeds list(?l) & succeeds list(?s))
+).
+
+:- lemma(lfsort:ground,
+all [l,s]: succeeds lfsort(?l,?s) & gr(?l) => gr(?s),
+assume(succeeds lfsort(?l,?s) & gr(?l),
+ [succeeds permutation(?l,?s) by theorem(lfsort:permutation),
+  gr(?s) by lemma(permutation:ground)],
+ gr(?s))
+).
+
+:- lemma(lfsort:uniqueness,
+all [l,s1,s2]: succeeds lfsort(?l,?s1) & succeeds lfsort(?l,?s2) => ?s1 = ?s2,
+assume(succeeds lfsort(?l,?s1) & succeeds lfsort(?l,?s2),
+ [succeeds fsort(?l,?l,?s1) by lemma(lfsort:cases),
+  succeeds fsort(?l,?l,?s2) by lemma(lfsort:cases),
+  ?s1 = ?s2 by lemma(fsort:uniqueness)],
+ ?s1 = ?s2)
+).
+
+:- lemma(lfsort:termination,
+all [l,s]: succeeds lists(?l) => terminates lfsort(?l,?s),
+assume(succeeds lists(?l),
+ [terminates fsort(?l,?l,?s) by lemma(fsort:termination),
+  terminates lfsort(?l,?s) by completion],
+ terminates lfsort(?l,?s))
+).
+
+:- theorem(lfsort:existence,
+all l: succeeds lists(?l) => (ex s: succeeds lfsort(?l,?s)),
+assume(succeeds lists(?l),
+ [ex s: succeeds fsort(?l,?l,?s) by theorem(fsort:existence),
+  exist(s, succeeds fsort(?l,?l,?s),
+   [succeeds lfsort(?l,?s), ex s: succeeds lfsort(?l,?s)],
+   ex s: succeeds lfsort(?l,?s))],
+ ex s: succeeds lfsort(?l,?s))
+).
+
+:- bye(p28).

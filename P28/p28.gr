@@ -1,0 +1,101 @@
+:- assert_clauses(n(lsort,2),[
+ clause([n(lsort,2),[n([],0)],[n([],0)]],
+  [&],
+  []/0),
+ clause([n(lsort,2),[n('.',2),$(x),$(xs)],$(s)],
+  [&,[n(lsort,2),$(xs),$(s0)],[n(linsert,3),$(x),$(s0),$(s)]],
+  [x,xs,s,s0]/0)
+]).
+
+:- assert_clauses(n(linsert,3),[
+ clause([n(linsert,3),$(x),[n([],0)],[n('.',2),$(x),[n([],0)]]],
+  [&],
+  [x]/0),
+ clause([n(linsert,3),$(x),[n('.',2),$(y),$(ys)],[n('.',2),$(x),[n('.',2),$(y),$(ys)]]],
+  [&,[n(my_length,2),$(x),$(n)],[n(my_length,2),$(y),$(m)],[n(@=<,2),$(n),$(m)]],
+  [x,y,ys,n,m]/0),
+ clause([n(linsert,3),$(x),[n('.',2),$(y),$(ys)],[n('.',2),$(y),$(zs)]],
+  [&,[n(my_length,2),$(x),$(n)],[n(my_length,2),$(y),$(m)],[n(@<,2),$(m),$(n)],[n(linsert,3),$(x),$(ys),$(zs)]],
+  [x,y,ys,zs,n,m]/0)
+]).
+
+:- assert_clauses(n(lfsort,2),[
+ clause([n(lfsort,2),$(l),$(s)],
+  [n(fsort,3),$(l),$(l),$(s)],
+  [l,s]/0)
+]).
+
+:- assert_clauses(n(fsort,3),[
+ clause([n(fsort,3),$(a),[n([],0)],[n([],0)]],
+  [&],
+  [a]/0),
+ clause([n(fsort,3),$(a),[n('.',2),$(x),$(xs)],$(s)],
+  [&,[n(fsort,3),$(a),$(xs),$(s0)],[n(finsert,4),$(a),$(x),$(s0),$(s)]],
+  [a,x,xs,s,s0]/0)
+]).
+
+:- assert_clauses(n(finsert,4),[
+ clause([n(finsert,4),$(a),$(x),[n([],0)],[n('.',2),$(x),[n([],0)]]],
+  [&],
+  [a,x]/0),
+ clause([n(finsert,4),$(a),$(x),[n('.',2),$(y),$(ys)],[n('.',2),$(x),[n('.',2),$(y),$(ys)]]],
+  [&,[n(lfreq,3),$(x),$(a),$(n)],[n(lfreq,3),$(y),$(a),$(m)],[n(@=<,2),$(n),$(m)]],
+  [a,x,y,ys,n,m]/0),
+ clause([n(finsert,4),$(a),$(x),[n('.',2),$(y),$(ys)],[n('.',2),$(y),$(zs)]],
+  [&,[n(lfreq,3),$(x),$(a),$(n)],[n(lfreq,3),$(y),$(a),$(m)],[n(@<,2),$(m),$(n)],[n(finsert,4),$(a),$(x),$(ys),$(zs)]],
+  [a,x,y,ys,zs,n,m]/0)
+]).
+
+:- assert_clauses(n(lfreq,3),[
+ clause([n(lfreq,3),$(x),[n([],0)],[n(0,0)]],
+  [&],
+  [x]/0),
+ clause([n(lfreq,3),$(x),[n('.',2),$(y),$(ys)],$(f)],
+  [&,[n(lfreq,3),$(x),$(ys),$(f0)],[n(my_length,2),$(x),$(n)],[n(my_length,2),$(y),$(m)],[n(bump,4),$(n),$(m),$(f0),$(f)]],
+  [x,y,ys,f,f0,n,m]/0)
+]).
+
+:- assert_clauses(n(bump,4),[
+ clause([n(bump,4),$(n),$(n),$(f),[n(s,1),$(f)]],
+  [&],
+  [n,f]/0),
+ clause([n(bump,4),$(n),$(m),$(f),$(f)],
+  [n(@<,2),$(n),$(m)],
+  [n,m,f]/0),
+ clause([n(bump,4),$(n),$(m),$(f),$(f)],
+  [n(@<,2),$(m),$(n)],
+  [n,m,f]/0)
+]).
+
+:- assert_clauses(n(lists,1),[
+ clause([n(lists,1),[n([],0)]],
+  [&],
+  []/0),
+ clause([n(lists,1),[n('.',2),$(x),$(xs)]],
+  [&,[n(list,1),$(x)],[n(lists,1),$(xs)]],
+  [x,xs]/0)
+]).
+
+:- assert_clauses(n(lsorted,1),[
+ clause([n(lsorted,1),[n([],0)]],
+  [&],
+  []/0),
+ clause([n(lsorted,1),[n('.',2),$(x),[n([],0)]]],
+  [&],
+  [x]/0),
+ clause([n(lsorted,1),[n('.',2),$(x),[n('.',2),$(y),$(l)]]],
+  [&,[n(my_length,2),$(x),$(n)],[n(my_length,2),$(y),$(m)],[n(@=<,2),$(n),$(m)],[n(lsorted,1),[n('.',2),$(y),$(l)]]],
+  [x,y,l,n,m]/0)
+]).
+
+:- assert_clauses(n(fsorted,2),[
+ clause([n(fsorted,2),$(a),[n([],0)]],
+  [&],
+  [a]/0),
+ clause([n(fsorted,2),$(a),[n('.',2),$(x),[n([],0)]]],
+  [&],
+  [a,x]/0),
+ clause([n(fsorted,2),$(a),[n('.',2),$(x),[n('.',2),$(y),$(l)]]],
+  [&,[n(lfreq,3),$(x),$(a),$(n)],[n(lfreq,3),$(y),$(a),$(m)],[n(@=<,2),$(n),$(m)],[n(fsorted,2),$(a),[n('.',2),$(y),$(l)]]],
+  [a,x,y,l,n,m]/0)
+]).
