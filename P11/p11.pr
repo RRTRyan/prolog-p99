@@ -1,0 +1,360 @@
+/* p11.pr — Formal proofs for P11: Modified run-length encoding */
+
+:- initialize.
+
+:- tex_file($(tmp)/p11).
+:- thm_file($(tmp)/p11).
+
+:- needs_gr($(tmp)/p11).
+:- needs_gr($(tmp)/p10).           % encode/2, transform/2
+:- needs_thm($(tmp)/p10).
+:- needs_gr($(tmp)/p09).           % pack/2 (used by encode)
+:- needs_thm($(tmp)/p09).
+:- needs_gr($(tmp)/p04).           % my_length/2
+:- needs_thm($(tmp)/p04).
+:- needs_gr($(lib)/nat/nat).
+:- needs_thm($(lib)/nat/nat).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/list/list).
+
+% ============================================================
+% 1. The output of encode (P10) is a code: counts are s(N), N nat
+% ============================================================
+
+:- lemma(transform:code,
+all [ps,r]: succeeds transform(?ps,?r) => succeeds code(?r),
+induction(
+ [all [ps,r]: succeeds transform(?ps,?r) => succeeds code(?r)],
+ [step([],
+   [],
+   succeeds code([]),
+   succeeds code([])),
+  step([x,xs,ys,n,zs],
+   [succeeds code(?zs),
+    succeeds my_length([?x|?xs],?n),
+    succeeds transform(?ys,?zs)],
+   [def succeeds my_length([?x|?xs],?n) by completion,
+    ex m: ?n = s(?m) & succeeds my_length(?xs,?m),
+    exist(m,
+     ?n = s(?m) & succeeds my_length(?xs,?m),
+     [succeeds list(?xs) & succeeds nat(?m) by lemma(my_length:types),
+      succeeds code([[s(?m),?x]|?zs]),
+      succeeds code([[?n,?x]|?zs])],
+     succeeds code([[?n,?x]|?zs]))],
+   succeeds code([[?n,?x]|?zs]))])
+).
+
+:- corollary(encode:code,
+all [l,r]: succeeds encode(?l,?r) => succeeds code(?r),
+assume(succeeds encode(?l,?r),
+ [def succeeds encode(?l,?r) by completion,
+  ex ps: succeeds pack(?l,?ps) & succeeds transform(?ps,?r),
+  exist(ps,
+   succeeds pack(?l,?ps) & succeeds transform(?ps,?r),
+   succeeds code(?r) by lemma(transform:code),
+   succeeds code(?r))],
+ succeeds code(?r))
+).
+
+% ============================================================
+% 2. modify/2
+% ============================================================
+
+:- lemma(modify:types,
+all [r,z]: succeeds modify(?r,?z) => succeeds list(?r) & succeeds list(?z),
+induction(
+ [all [r,z]: succeeds modify(?r,?z) => succeeds list(?r) & succeeds list(?z)],
+ [step([],
+   [],
+   succeeds list([]),
+   succeeds list([]) & succeeds list([])),
+  step([x,ys,zs],
+   [succeeds list(?ys) & succeeds list(?zs),
+    succeeds modify(?ys,?zs)],
+   [],
+   succeeds list([[s(0),?x]|?ys]) & succeeds list([?x|?zs])),
+  step([n,x,ys,zs],
+   [succeeds list(?ys) & succeeds list(?zs),
+    succeeds modify(?ys,?zs)],
+   [],
+   succeeds list([[s(s(?n)),?x]|?ys]) &
+   succeeds list([[s(s(?n)),?x]|?zs]))])
+).
+
+:- lemma(modify:termination,
+all [r,z]: succeeds list(?r) => terminates modify(?r,?z),
+[induction(
+  [all r: succeeds list(?r) => (all z: terminates modify(?r,?z))],
+  [step([],
+    [],
+    terminates modify([],?z) by completion,
+    all z: terminates modify([],?z)),
+   step([c,r],
+    [all z: terminates modify(?r,?z),
+     succeeds list(?r)],
+    [all zs: terminates modify(?r,?zs),
+     terminates modify([?c|?r],?z) by completion],
+    all z: terminates modify([?c|?r],?z))]),
+ assume(succeeds list(?r),
+  [all z: terminates modify(?r,?z),
+   terminates modify(?r,?z)],
+  terminates modify(?r,?z))]
+).
+
+:- lemma(modify:ground,
+all [r,z]: succeeds modify(?r,?z) & gr(?r) => gr(?z),
+[induction(
+  [all [r,z]: succeeds modify(?r,?z) => gr(?r) => gr(?z)],
+  [step([],
+    [],
+    assume(gr([]), [], gr([])),
+    gr([]) => gr([])),
+   step([x,ys,zs],
+    [gr(?ys) => gr(?zs),
+     succeeds modify(?ys,?zs)],
+    assume(gr([[s(0),?x]|?ys]),
+     [gr(?x), gr(?ys), gr(?zs)],
+     gr([?x|?zs])),
+    gr([[s(0),?x]|?ys]) => gr([?x|?zs])),
+   step([n,x,ys,zs],
+    [gr(?ys) => gr(?zs),
+     succeeds modify(?ys,?zs)],
+    assume(gr([[s(s(?n)),?x]|?ys]),
+     [gr(?n), gr(?x), gr(?ys), gr(?zs)],
+     gr([[s(s(?n)),?x]|?zs])),
+    gr([[s(s(?n)),?x]|?ys]) => gr([[s(s(?n)),?x]|?zs]))]),
+ assume(succeeds modify(?r,?z) & gr(?r),
+  [gr(?r) => gr(?z),
+   gr(?z)],
+  gr(?z))]
+).
+
+:- lemma(modify:uniqueness,
+all [r,z,w]: succeeds modify(?r,?z) & succeeds modify(?r,?w) => ?z = ?w,
+[induction(
+  [all [r,z]: succeeds modify(?r,?z) =>
+    (all w: succeeds modify(?r,?w) => ?z = ?w)],
+  [step([],
+    [],
+    assume(succeeds modify([],?w),
+     [def succeeds modify([],?w) by completion,
+      [] = ?w],
+     [] = ?w),
+    all w: succeeds modify([],?w) => [] = ?w),
+   step([x,ys,zs],
+    [all w: succeeds modify(?ys,?w) => ?zs = ?w,
+     succeeds modify(?ys,?zs)],
+    assume(succeeds modify([[s(0),?x]|?ys],?w),
+     [def succeeds modify([[s(0),?x]|?ys],?w) by completion,
+      ex zs0: ?w = [?x|?zs0] & succeeds modify(?ys,?zs0),
+      exist(zs0,
+       ?w = [?x|?zs0] & succeeds modify(?ys,?zs0),
+       [?zs = ?zs0,
+        [?x|?zs] = ?w],
+       [?x|?zs] = ?w)],
+     [?x|?zs] = ?w),
+    all w: succeeds modify([[s(0),?x]|?ys],?w) => [?x|?zs] = ?w),
+   step([n,x,ys,zs],
+    [all w: succeeds modify(?ys,?w) => ?zs = ?w,
+     succeeds modify(?ys,?zs)],
+    assume(succeeds modify([[s(s(?n)),?x]|?ys],?w),
+     [def succeeds modify([[s(s(?n)),?x]|?ys],?w) by completion,
+      ex zs0: ?w = [[s(s(?n)),?x]|?zs0] & succeeds modify(?ys,?zs0),
+      exist(zs0,
+       ?w = [[s(s(?n)),?x]|?zs0] & succeeds modify(?ys,?zs0),
+       [?zs = ?zs0,
+        [[s(s(?n)),?x]|?zs] = ?w],
+       [[s(s(?n)),?x]|?zs] = ?w)],
+     [[s(s(?n)),?x]|?zs] = ?w),
+    all w: succeeds modify([[s(s(?n)),?x]|?ys],?w) =>
+      [[s(s(?n)),?x]|?zs] = ?w)]),
+ assume(succeeds modify(?r,?z) & succeeds modify(?r,?w),
+  [all w: succeeds modify(?r,?w) => ?z = ?w,
+   ?z = ?w],
+  ?z = ?w)]
+).
+
+:- lemma(modify:existence,
+all r: succeeds code(?r) => (ex z: succeeds modify(?r,?z)),
+induction(
+ [all r: succeeds code(?r) => (ex z: succeeds modify(?r,?z))],
+ [step([],
+   [],
+   [succeeds modify([],[]),
+    ex z: succeeds modify([],?z)],
+   ex z: succeeds modify([],?z)),
+  step([n,x,r],
+   [ex z: succeeds modify(?r,?z),
+    succeeds nat(?n),
+    succeeds code(?r)],
+   exist(z,
+    succeeds modify(?r,?z),
+    [def succeeds nat(?n) by completion,
+     cases(
+      ?n = 0,
+      [succeeds modify([[s(0),?x]|?r],[?x|?z]),
+       succeeds modify([[s(?n),?x]|?r],[?x|?z]),
+       ex z: succeeds modify([[s(?n),?x]|?r],?z)],
+      ex n0: ?n = s(?n0) & succeeds nat(?n0),
+      [exist(n0,
+        ?n = s(?n0) & succeeds nat(?n0),
+        [succeeds modify([[s(s(?n0)),?x]|?r],[[s(s(?n0)),?x]|?z]),
+         succeeds modify([[s(?n),?x]|?r],[[s(?n),?x]|?z]),
+         ex z: succeeds modify([[s(?n),?x]|?r],?z)],
+        ex z: succeeds modify([[s(?n),?x]|?r],?z))],
+      ex z: succeeds modify([[s(?n),?x]|?r],?z))],
+    ex z: succeeds modify([[s(?n),?x]|?r],?z)),
+   ex z: succeeds modify([[s(?n),?x]|?r],?z))])
+).
+
+% modify keeps the number of codes.
+:- lemma(modify:length,
+all [r,z,k]: succeeds modify(?r,?z) & succeeds length(?r,?k) =>
+  succeeds length(?z,?k),
+[induction(
+  [all [r,z]: succeeds modify(?r,?z) =>
+    (all k: succeeds length(?r,?k) => succeeds length(?z,?k))],
+  [step([],
+    [],
+    assume(succeeds length([],?k),
+     [def succeeds length([],?k) by completion,
+      succeeds length([],0),
+      succeeds length([],?k)],
+     succeeds length([],?k)),
+    all k: succeeds length([],?k) => succeeds length([],?k)),
+   step([x,ys,zs],
+    [all k: succeeds length(?ys,?k) => succeeds length(?zs,?k),
+     succeeds modify(?ys,?zs)],
+    assume(succeeds length([[s(0),?x]|?ys],?k),
+     [def succeeds length([[s(0),?x]|?ys],?k) by completion,
+      ex m: ?k = s(?m) & succeeds length(?ys,?m),
+      exist(m,
+       ?k = s(?m) & succeeds length(?ys,?m),
+       [succeeds length(?zs,?m),
+        succeeds length([?x|?zs],s(?m)),
+        succeeds length([?x|?zs],?k)],
+       succeeds length([?x|?zs],?k))],
+     succeeds length([?x|?zs],?k)),
+    all k: succeeds length([[s(0),?x]|?ys],?k) =>
+      succeeds length([?x|?zs],?k)),
+   step([n,x,ys,zs],
+    [all k: succeeds length(?ys,?k) => succeeds length(?zs,?k),
+     succeeds modify(?ys,?zs)],
+    assume(succeeds length([[s(s(?n)),?x]|?ys],?k),
+     [def succeeds length([[s(s(?n)),?x]|?ys],?k) by completion,
+      ex m: ?k = s(?m) & succeeds length(?ys,?m),
+      exist(m,
+       ?k = s(?m) & succeeds length(?ys,?m),
+       [succeeds length(?zs,?m),
+        succeeds length([[s(s(?n)),?x]|?zs],s(?m)),
+        succeeds length([[s(s(?n)),?x]|?zs],?k)],
+       succeeds length([[s(s(?n)),?x]|?zs],?k))],
+     succeeds length([[s(s(?n)),?x]|?zs],?k)),
+    all k: succeeds length([[s(s(?n)),?x]|?ys],?k) =>
+      succeeds length([[s(s(?n)),?x]|?zs],?k))]),
+ assume(succeeds modify(?r,?z) & succeeds length(?r,?k),
+  [all k: succeeds length(?r,?k) => succeeds length(?z,?k),
+   succeeds length(?z,?k)],
+  succeeds length(?z,?k))]
+).
+
+% ============================================================
+% 3. encode_modified/2
+% ============================================================
+
+:- lemma(encode_modified:types,
+all [l,z]: succeeds encode_modified(?l,?z) =>
+  succeeds list(?l) & succeeds list(?z),
+assume(succeeds encode_modified(?l,?z),
+ [def succeeds encode_modified(?l,?z) by completion,
+  ex r: succeeds encode(?l,?r) & succeeds modify(?r,?z),
+  exist(r,
+   succeeds encode(?l,?r) & succeeds modify(?r,?z),
+   [succeeds list(?l) & succeeds list(?r) by lemma(encode:types),
+    succeeds list(?r) & succeeds list(?z) by lemma(modify:types)],
+   succeeds list(?l) & succeeds list(?z))],
+ succeeds list(?l) & succeeds list(?z))
+).
+
+:- lemma(encode_modified:ground,
+all [l,z]: succeeds encode_modified(?l,?z) & gr(?l) => gr(?z),
+assume(succeeds encode_modified(?l,?z) & gr(?l),
+ [def succeeds encode_modified(?l,?z) by completion,
+  ex r: succeeds encode(?l,?r) & succeeds modify(?r,?z),
+  exist(r,
+   succeeds encode(?l,?r) & succeeds modify(?r,?z),
+   [gr(?r) by lemma(encode:ground),
+    gr(?z) by lemma(modify:ground)],
+   gr(?z))],
+ gr(?z))
+).
+
+:- lemma(encode_modified:termination,
+all [l,z]: succeeds list(?l) & gr(?l) => terminates encode_modified(?l,?z),
+assume(succeeds list(?l) & gr(?l),
+ [terminates encode(?l,?r) by lemma(encode:termination),
+  assume(succeeds encode(?l,?r),
+   [succeeds list(?l) & succeeds list(?r) by lemma(encode:types),
+    terminates modify(?r,?z) by lemma(modify:termination)],
+   terminates modify(?r,?z)),
+  terminates (encode(?l,?r) & modify(?r,?z)),
+  all r: terminates (encode(?l,?r) & modify(?r,?z)),
+  terminates encode_modified(?l,?z) by completion],
+ terminates encode_modified(?l,?z))
+).
+
+:- lemma(encode_modified:uniqueness,
+all [l,z,w]: succeeds encode_modified(?l,?z) & succeeds encode_modified(?l,?w) =>
+  ?z = ?w,
+assume(succeeds encode_modified(?l,?z) & succeeds encode_modified(?l,?w),
+ [def succeeds encode_modified(?l,?z) by completion,
+  ex r: succeeds encode(?l,?r) & succeeds modify(?r,?z),
+  def succeeds encode_modified(?l,?w) by completion,
+  ex q: succeeds encode(?l,?q) & succeeds modify(?q,?w),
+  exist(r,
+   succeeds encode(?l,?r) & succeeds modify(?r,?z),
+   [exist(q,
+     succeeds encode(?l,?q) & succeeds modify(?q,?w),
+     [?r = ?q by lemma(encode:uniqueness),
+      succeeds modify(?r,?w),
+      ?z = ?w by lemma(modify:uniqueness)],
+     ?z = ?w)],
+   ?z = ?w)],
+ ?z = ?w)
+).
+
+:- theorem(encode_modified:existence,
+all l: succeeds list(?l) => (ex z: succeeds encode_modified(?l,?z)),
+assume(succeeds list(?l),
+ [ex r: succeeds encode(?l,?r) by theorem(encode:existence),
+  exist(r,
+   succeeds encode(?l,?r),
+   [succeeds code(?r) by corollary(encode:code),
+    ex z: succeeds modify(?r,?z) by lemma(modify:existence),
+    exist(z,
+     succeeds modify(?r,?z),
+     [succeeds encode_modified(?l,?z),
+      ex z: succeeds encode_modified(?l,?z)],
+     ex z: succeeds encode_modified(?l,?z))],
+   ex z: succeeds encode_modified(?l,?z))],
+ ex z: succeeds encode_modified(?l,?z))
+).
+
+% The modified code has as many entries as the plain code (P10).
+:- theorem(encode_modified:length,
+all [l,r,z,k]: succeeds encode(?l,?r) & succeeds encode_modified(?l,?z) &
+  succeeds length(?r,?k) => succeeds length(?z,?k),
+assume(succeeds encode(?l,?r) & succeeds encode_modified(?l,?z) &
+  succeeds length(?r,?k),
+ [def succeeds encode_modified(?l,?z) by completion,
+  ex q: succeeds encode(?l,?q) & succeeds modify(?q,?z),
+  exist(q,
+   succeeds encode(?l,?q) & succeeds modify(?q,?z),
+   [?r = ?q by lemma(encode:uniqueness),
+    succeeds modify(?r,?z),
+    succeeds length(?z,?k) by lemma(modify:length)],
+   succeeds length(?z,?k))],
+ succeeds length(?z,?k))
+).
+
+:- bye(p11).
