@@ -1,0 +1,313 @@
+/* p02.pr — Formal proofs for P02: Find the last but one element of a list */
+
+:- initialize.
+
+:- tex_file($(tmp)/p02).
+:- thm_file($(tmp)/p02).
+
+:- needs_gr($(tmp)/p02).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/list/list).
+
+% ============================================================
+% 1. Termination
+% If L is a proper list, then my_last_but_one(X, L) terminates.
+% ============================================================
+
+:- lemma(my_last_but_one:termination,
+all [x,l]: succeeds list(?l) => terminates my_last_but_one(?x,?l),
+[induction(
+  [all l: succeeds list(?l) =>
+    (all x: terminates my_last_but_one(?x,?l))],
+  [step([],
+    [],
+    terminates my_last_but_one(?x,[]) by completion,
+    all x: terminates my_last_but_one(?x,[])),
+   step([y,l],
+    [all x: terminates my_last_but_one(?x,?l),
+     succeeds list(?l)],
+    terminates my_last_but_one(?x,[?y|?l]) by completion,
+    all x: terminates my_last_but_one(?x,[?y|?l]))]),
+ assume(succeeds list(?l),
+  [all x: terminates my_last_but_one(?x,?l),
+   terminates my_last_but_one(?x,?l)],
+  terminates my_last_but_one(?x,?l))]
+).
+
+% ============================================================
+% 2. Types
+% If my_last_but_one(X, L) succeeds, then L is a proper list.
+% ============================================================
+
+:- lemma(my_last_but_one:types,
+all [x,l]: succeeds my_last_but_one(?x,?l) => succeeds list(?l),
+induction(
+ [all [x,l]: succeeds my_last_but_one(?x,?l) => succeeds list(?l)],
+ [step([x,y],
+   [],
+   [succeeds list([]),
+    succeeds list([?y]),
+    succeeds list([?x,?y])],
+   succeeds list([?x,?y])),
+  step([x,y,l],
+   [succeeds list(?l),
+    succeeds my_last_but_one(?x,?l)],
+   [],
+   succeeds list([?y|?l]))])
+).
+
+% ============================================================
+% 3. Groundness
+% If my_last_but_one(X, L) succeeds and L is ground, then X is ground.
+% ============================================================
+
+:- lemma(my_last_but_one:ground,
+all [x,l]: succeeds my_last_but_one(?x,?l) & gr(?l) => gr(?x),
+[induction(
+  [all [x,l]: succeeds my_last_but_one(?x,?l) => gr(?l) => gr(?x)],
+  [step([x,y],
+    [],
+    assume(gr([?x,?y]),
+     [],
+     gr(?x)),
+    gr([?x,?y]) => gr(?x)),
+   step([x,y,l],
+    [gr(?l) => gr(?x),
+     succeeds my_last_but_one(?x,?l)],
+    assume(gr([?y|?l]),
+     [],
+     gr(?x)),
+    gr([?y|?l]) => gr(?x))]),
+ assume(succeeds my_last_but_one(?x,?l) & gr(?l),
+  [gr(?l) => gr(?x),
+   gr(?x)],
+  gr(?x))]
+).
+
+% ============================================================
+% 4. Membership
+% If my_last_but_one(X, L) succeeds, then X is a member of L.
+% ============================================================
+
+:- lemma(my_last_but_one:member,
+all [x,l]: succeeds my_last_but_one(?x,?l) => succeeds member(?x,?l),
+induction(
+ [all [x,l]: succeeds my_last_but_one(?x,?l) => succeeds member(?x,?l)],
+ [step([x,y],
+   [],
+   succeeds member(?x,[?x,?y]),
+   succeeds member(?x,[?x,?y])),
+  step([x,y,l],
+   [succeeds member(?x,?l),
+    succeeds my_last_but_one(?x,?l)],
+   [],
+   succeeds member(?x,[?y|?l]))])
+).
+
+% ============================================================
+% 5. Uniqueness
+% If my_last_but_one(X, L) and my_last_but_one(W, L) both succeed,
+% then X = W.
+% ============================================================
+
+:- lemma(my_last_but_one:uniqueness,
+all [x,l]: succeeds my_last_but_one(?x,?l) =>
+  (all w: succeeds my_last_but_one(?w,?l) => ?x = ?w),
+induction(
+ [all [x,l]: succeeds my_last_but_one(?x,?l) =>
+   (all w: succeeds my_last_but_one(?w,?l) => ?x = ?w)],
+ [step([x,y],
+   [],
+   assume(succeeds my_last_but_one(?w,[?x,?y]),
+    [def succeeds my_last_but_one(?w,[?x,?y]) by completion,
+     cases(
+       ?w = ?x,
+       [?x = ?w],
+       succeeds my_last_but_one(?w,[?y]),
+       [def succeeds my_last_but_one(?w,[?y]) by completion,
+        succeeds my_last_but_one(?w,[]),
+        def succeeds my_last_but_one(?w,[]) by completion,
+        ff],
+       ?x = ?w)],
+    ?x = ?w),
+   all w: succeeds my_last_but_one(?w,[?x,?y]) => ?x = ?w),
+  step([x,y,l],
+   [all w: succeeds my_last_but_one(?w,?l) => ?x = ?w,
+    succeeds my_last_but_one(?x,?l)],
+   assume(succeeds my_last_but_one(?w,[?y|?l]),
+    [def succeeds my_last_but_one(?w,[?y|?l]) by completion,
+     cases(
+       ex v: ?w = ?y & ?l = [?v],
+       [exist(v,
+         ?w = ?y & ?l = [?v],
+         [succeeds my_last_but_one(?x,[?v]),
+          def succeeds my_last_but_one(?x,[?v]) by completion,
+          succeeds my_last_but_one(?x,[]),
+          def succeeds my_last_but_one(?x,[]) by completion,
+          ff],
+         ?x = ?w)],
+       succeeds my_last_but_one(?w,?l),
+       [?x = ?w],
+       ?x = ?w)],
+    ?x = ?w),
+   all w: succeeds my_last_but_one(?w,[?y|?l]) => ?x = ?w)])
+).
+
+% ============================================================
+% 6. Existence (auxiliary)
+% For any Z1, Z2 and proper list L, my_last_but_one succeeds
+% on [Z1,Z2|L].
+% ============================================================
+
+:- lemma(my_last_but_one:existence:aux,
+all [z1,z2,l]: succeeds list(?l) =>
+  (ex x: succeeds my_last_but_one(?x,[?z1,?z2|?l])),
+[induction(
+  [all l: succeeds list(?l) =>
+    (all [z1,z2]: ex x: succeeds my_last_but_one(?x,[?z1,?z2|?l]))],
+  [step([],
+    [],
+    [succeeds my_last_but_one(?z1,[?z1,?z2]),
+     ex x: succeeds my_last_but_one(?x,[?z1,?z2])],
+    all [z1,z2]: ex x: succeeds my_last_but_one(?x,[?z1,?z2])),
+   step([y,l],
+    [all [z1,z2]: ex x: succeeds my_last_but_one(?x,[?z1,?z2|?l]),
+     succeeds list(?l)],
+    [ex x: succeeds my_last_but_one(?x,[?z2,?y|?l]),
+     exist(x,
+      succeeds my_last_but_one(?x,[?z2,?y|?l]),
+      [succeeds my_last_but_one(?x,[?z1,?z2,?y|?l]),
+       ex x: succeeds my_last_but_one(?x,[?z1,?z2,?y|?l])],
+      ex x: succeeds my_last_but_one(?x,[?z1,?z2,?y|?l]))],
+    all [z1,z2]: ex x: succeeds my_last_but_one(?x,[?z1,?z2,?y|?l]))]),
+ assume(succeeds list(?l),
+  [all [z1,z2]: ex x: succeeds my_last_but_one(?x,[?z1,?z2|?l]),
+   ex x: succeeds my_last_but_one(?x,[?z1,?z2|?l])],
+  ex x: succeeds my_last_but_one(?x,[?z1,?z2|?l]))]
+).
+
+% ============================================================
+% 7. Existence (main)
+% If L is a proper list that is neither empty nor a singleton,
+% then my_last_but_one(X, L) succeeds.
+% ============================================================
+
+:- theorem(my_last_but_one:existence,
+all l: succeeds list(?l) & ?l <> [] & (all y: ?l <> [?y]) =>
+  (ex x: succeeds my_last_but_one(?x,?l)),
+assume(succeeds list(?l) & ?l <> [] & (all y: ?l <> [?y]),
+ [def succeeds list(?l) by completion,
+  cases(
+    ?l = [],
+    [ff],
+    ex [z1,l1]: ?l = [?z1|?l1] & succeeds list(?l1),
+    [exist([z1,l1],
+      ?l = [?z1|?l1] & succeeds list(?l1),
+      [def succeeds list(?l1) by completion,
+       cases(
+         ?l1 = [],
+         [?l <> [?z1],
+          ?l = [?z1],
+          ff],
+         ex [z2,l2]: ?l1 = [?z2|?l2] & succeeds list(?l2),
+         [exist([z2,l2],
+           ?l1 = [?z2|?l2] & succeeds list(?l2),
+           [ex x: succeeds my_last_but_one(?x,[?z1,?z2|?l2])
+             by lemma(my_last_but_one:existence:aux),
+            ex x: succeeds my_last_but_one(?x,?l)],
+           ex x: succeeds my_last_but_one(?x,?l))],
+         ex x: succeeds my_last_but_one(?x,?l))],
+      ex x: succeeds my_last_but_one(?x,?l))],
+    ex x: succeeds my_last_but_one(?x,?l))],
+ ex x: succeeds my_last_but_one(?x,?l))
+).
+
+% ============================================================
+% 8. Append characterization (forward)
+% If my_last_but_one(X,L) succeeds, then L = L1 ++ [X,W]
+% for some L1 and W.
+% ============================================================
+
+:- theorem(my_last_but_one:append,
+all [x,l]: succeeds my_last_but_one(?x,?l) =>
+ (ex [l1,w]: succeeds append(?l1,[?x,?w],?l)),
+induction(
+ [all [x,l]: succeeds my_last_but_one(?x,?l) =>
+   (ex [l1,w]: succeeds append(?l1,[?x,?w],?l))],
+ [step([x,y],
+   [],
+   [succeeds append([],[?x,?y],[?x,?y]),
+    ex [l1,w]: succeeds append(?l1,[?x,?w],[?x,?y])],
+   ex [l1,w]: succeeds append(?l1,[?x,?w],[?x,?y])),
+  step([x,y,l],
+   [ex [l1,w]: succeeds append(?l1,[?x,?w],?l),
+    succeeds my_last_but_one(?x,?l)],
+   exist([l1,w],
+    succeeds append(?l1,[?x,?w],?l),
+    [succeeds append([?y|?l1],[?x,?w],[?y|?l]),
+     ex [l1,w]: succeeds append(?l1,[?x,?w],[?y|?l])],
+    ex [l1,w]: succeeds append(?l1,[?x,?w],[?y|?l])),
+   ex [l1,w]: succeeds append(?l1,[?x,?w],[?y|?l]))])
+).
+
+% ============================================================
+% 9. Append characterization (converse, auxiliary)
+% If list(L1) and append(L1,[X,W],L), then my_last_but_one(X,L).
+% ============================================================
+
+:- lemma(my_last_but_one:append:converse:aux,
+all [x,w,l1,l]: succeeds list(?l1) & succeeds append(?l1,[?x,?w],?l) =>
+ succeeds my_last_but_one(?x,?l),
+[induction(
+  [all l1: succeeds list(?l1) =>
+    (all [x,w,l]: succeeds append(?l1,[?x,?w],?l) =>
+      succeeds my_last_but_one(?x,?l))],
+  [step([],
+    [],
+    assume(succeeds append([],[?x,?w],?l),
+     [def succeeds append([],[?x,?w],?l) by completion,
+      ?l = [?x,?w],
+      succeeds my_last_but_one(?x,[?x,?w]),
+      succeeds my_last_but_one(?x,?l)],
+     succeeds my_last_but_one(?x,?l)),
+    all [x,w,l]: succeeds append([],[?x,?w],?l) =>
+      succeeds my_last_but_one(?x,?l)),
+   step([z,l1],
+    [all [x,w,l]: succeeds append(?l1,[?x,?w],?l) =>
+      succeeds my_last_but_one(?x,?l),
+     succeeds list(?l1)],
+    assume(succeeds append([?z|?l1],[?x,?w],?l),
+     [def succeeds append([?z|?l1],[?x,?w],?l) by completion,
+      ex l3: ?l = [?z|?l3] & succeeds append(?l1,[?x,?w],?l3),
+      exist(l3,
+       ?l = [?z|?l3] & succeeds append(?l1,[?x,?w],?l3),
+       [succeeds my_last_but_one(?x,?l3),
+        succeeds my_last_but_one(?x,[?z|?l3]),
+        succeeds my_last_but_one(?x,?l)],
+       succeeds my_last_but_one(?x,?l))],
+     succeeds my_last_but_one(?x,?l)),
+    all [x,w,l]: succeeds append([?z|?l1],[?x,?w],?l) =>
+      succeeds my_last_but_one(?x,?l))]),
+ assume(succeeds list(?l1) & succeeds append(?l1,[?x,?w],?l),
+  [all [x,w,l]: succeeds append(?l1,[?x,?w],?l) =>
+    succeeds my_last_but_one(?x,?l),
+   succeeds my_last_but_one(?x,?l)],
+  succeeds my_last_but_one(?x,?l))]
+).
+
+% ============================================================
+% 10. Append characterization (converse, main)
+% If append(L1,[X,W],L) succeeds, then my_last_but_one(X,L).
+% ============================================================
+
+:- theorem(my_last_but_one:append:converse,
+all [x,w,l1,l]: succeeds append(?l1,[?x,?w],?l) =>
+ succeeds my_last_but_one(?x,?l),
+assume(succeeds append(?l1,[?x,?w],?l),
+ [succeeds list(?l1) by lemma(append:types:1),
+  succeeds my_last_but_one(?x,?l) by
+   lemma(my_last_but_one:append:converse:aux)],
+ succeeds my_last_but_one(?x,?l))
+).
+
+:- bye(p02).
