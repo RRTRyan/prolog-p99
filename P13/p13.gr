@@ -1,0 +1,29 @@
+:- assert_clauses(n(count,4),[
+ clause([n(count,4),$(x),[n([],0)],[n([],0)],[n(s,1),[n(0,0)]]],
+  [&],
+  [x]/0),
+ clause([n(count,4),$(x),[n('.',2),$(y),$(ys)],[n('.',2),$(y),$(ys)],[n(s,1),[n(0,0)]]],
+  [~,[=,$(x),$(y)]],
+  [x,y,ys]/0),
+ clause([n(count,4),$(x),[n('.',2),$(x),$(xs)],$(ys),[n(s,1),$(n)]],
+  [n(count,4),$(x),$(xs),$(ys),$(n)],
+  [x,xs,ys,n]/0)
+]).
+
+:- assert_clauses(n(entry,3),[
+ clause([n(entry,3),[n(s,1),[n(0,0)]],$(x),$(x)],
+  [&],
+  [x]/0),
+ clause([n(entry,3),[n(s,1),[n(s,1),$(n)]],$(x),[n('.',2),[n(s,1),[n(s,1),$(n)]],[n('.',2),$(x),[n([],0)]]]],
+  [&],
+  [n,x]/0)
+]).
+
+:- assert_clauses(n(encode_direct,2),[
+ clause([n(encode_direct,2),[n([],0)],[n([],0)]],
+  [&],
+  []/0),
+ clause([n(encode_direct,2),[n('.',2),$(x),$(xs)],[n('.',2),$(t),$(zs)]],
+  [&,[n(count,4),$(x),$(xs),$(ys),$(n)],[n(entry,3),$(n),$(x),$(t)],[n(encode_direct,2),$(ys),$(zs)]],
+  [x,xs,t,zs,ys,n]/0)
+]).
