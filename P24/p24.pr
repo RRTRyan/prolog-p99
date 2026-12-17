@@ -1,0 +1,346 @@
+/* p24.pr — Formal proofs for P24: Lotto, N different random numbers from 1..M */
+
+:- initialize.
+
+:- tex_file($(tmp)/p24).
+:- thm_file($(tmp)/p24).
+
+:- needs_gr($(tmp)/p24).
+:- needs_gr($(tmp)/p22).           % range/3, seq/3
+:- needs_thm($(tmp)/p22).
+:- needs_gr($(tmp)/p23).           % rnd_select/4
+:- needs_thm($(tmp)/p23).
+:- needs_gr($(tmp)/p20).           % remove_at/4
+:- needs_thm($(tmp)/p20).
+:- needs_gr($(tmp)/p19).           % nmod/3
+:- needs_gr($(tmp)/p17).
+:- needs_gr($(tmp)/p04).
+:- needs_gr($(tmp)/p03).
+:- needs_gr($(lib)/nat/nat).
+:- needs_thm($(lib)/nat/nat).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/list/list).
+:- needs_gr($(lib)/list/permutation).
+:- needs_thm($(lib)/list/permutation).
+
+% ============================================================
+% Part A. nodup/1 and remove_at/4
+% ============================================================
+
+:- lemma(nodup:list,
+all l: succeeds nodup(?l) => succeeds list(?l),
+induction(
+ [all l: succeeds nodup(?l) => succeeds list(?l)],
+ [step([], [], [], succeeds list([])),
+  step([x,l], [succeeds list(?l), fails member(?x,?l), succeeds nodup(?l)], [],
+   succeeds list([?x|?l]))])
+).
+
+:- lemma(remove_at:member,
+all [x,l,k,r,z]: succeeds remove_at(?x,?l,?k,?r) & succeeds member(?z,?r) =>
+  succeeds member(?z,?l),
+[induction(
+  [all [x,l,k,r]: succeeds remove_at(?x,?l,?k,?r) =>
+    (all z: succeeds member(?z,?r) => succeeds member(?z,?l))],
+  [step([x,xs], [],
+    assume(succeeds member(?z,?xs), succeeds member(?z,[?x|?xs]),
+     succeeds member(?z,[?x|?xs])),
+    all z: succeeds member(?z,?xs) => succeeds member(?z,[?x|?xs])),
+   step([x,y,xs,k,ys],
+    [all z: succeeds member(?z,?ys) => succeeds member(?z,?xs),
+     succeeds remove_at(?x,?xs,s(?k),?ys)],
+    assume(succeeds member(?z,[?y|?ys]),
+     [def succeeds member(?z,[?y|?ys]) by completion,
+      cases(
+       ?z = ?y,
+       succeeds member(?z,[?y|?xs]),
+       succeeds member(?z,?ys),
+       [succeeds member(?z,?xs), succeeds member(?z,[?y|?xs])],
+       succeeds member(?z,[?y|?xs]))],
+     succeeds member(?z,[?y|?xs])),
+    all z: succeeds member(?z,[?y|?ys]) => succeeds member(?z,[?y|?xs]))]),
+ assume(succeeds remove_at(?x,?l,?k,?r) & succeeds member(?z,?r),
+  [all z: succeeds member(?z,?r) => succeeds member(?z,?l),
+   succeeds member(?z,?l)],
+  succeeds member(?z,?l))]
+).
+
+:- lemma(remove_at:in,
+all [x,l,k,r]: succeeds remove_at(?x,?l,?k,?r) => succeeds member(?x,?l),
+assume(succeeds remove_at(?x,?l,?k,?r),
+ [ex [a,b]: succeeds append(?a,[?x|?b],?l) & succeeds append(?a,?b,?r) &
+    s(lh(?a)) = ?k by theorem(remove_at:append),
+  exist([a,b],
+   succeeds append(?a,[?x|?b],?l) & succeeds append(?a,?b,?r) & s(lh(?a)) = ?k,
+   succeeds member(?x,?l) by corollary(append:member),
+   succeeds member(?x,?l))],
+ succeeds member(?x,?l))
+).
+
+% Removing an element from a duplicate-free list leaves a duplicate-free
+% list that no longer contains it.
+:- lemma(remove_at:nodup,
+all [x,l,k,r]: succeeds remove_at(?x,?l,?k,?r) & succeeds nodup(?l) =>
+  succeeds nodup(?r) & fails member(?x,?r),
+[induction(
+  [all [x,l,k,r]: succeeds remove_at(?x,?l,?k,?r) =>
+    succeeds nodup(?l) => succeeds nodup(?r) & fails member(?x,?r)],
+  [step([x,xs], [],
+    assume(succeeds nodup([?x|?xs]),
+     [def succeeds nodup([?x|?xs]) by completion],
+     succeeds nodup(?xs) & fails member(?x,?xs)),
+    succeeds nodup([?x|?xs]) => succeeds nodup(?xs) & fails member(?x,?xs)),
+   step([x,y,xs,k,ys],
+    [succeeds nodup(?xs) => succeeds nodup(?ys) & fails member(?x,?ys),
+     succeeds remove_at(?x,?xs,s(?k),?ys)],
+    assume(succeeds nodup([?y|?xs]),
+     [def succeeds nodup([?y|?xs]) by completion,
+      fails member(?y,?xs) & succeeds nodup(?xs),
+      succeeds nodup(?ys) & fails member(?x,?ys),
+      succeeds list(?ys) by lemma(nodup:list),
+      succeeds member(?y,?ys) \/ fails member(?y,?ys) by corollary(member:termination),
+      cases(
+       succeeds member(?y,?ys),
+       [succeeds member(?y,?xs) by lemma(remove_at:member), ff],
+       fails member(?y,?ys),
+       [],
+       fails member(?y,?ys)),
+      succeeds nodup([?y|?ys]),
+      contra(?x = ?y,
+       [succeeds member(?x,?xs) by lemma(remove_at:in),
+        succeeds member(?y,?xs),
+        ff]),
+      ?x <> ?y,
+      fails member(?x,[?y|?ys]) by completion],
+     succeeds nodup([?y|?ys]) & fails member(?x,[?y|?ys])),
+    succeeds nodup([?y|?xs]) =>
+      succeeds nodup([?y|?ys]) & fails member(?x,[?y|?ys]))]),
+ assume(succeeds remove_at(?x,?l,?k,?r) & succeeds nodup(?l),
+  [succeeds nodup(?l) => succeeds nodup(?r) & fails member(?x,?r),
+   succeeds nodup(?r) & fails member(?x,?r)],
+  succeeds nodup(?r) & fails member(?x,?r))]
+).
+
+% ============================================================
+% Part B. rnd_select/4 and range/3 produce duplicate-free lists
+% ============================================================
+
+:- lemma(rnd_select:nodup,
+all [l,n,cs,r]: succeeds rnd_select(?l,?n,?cs,?r) & succeeds nodup(?l) =>
+  succeeds nodup(?r),
+[induction(
+  [all [l,n,cs,r]: succeeds rnd_select(?l,?n,?cs,?r) =>
+    succeeds nodup(?l) => succeeds nodup(?r)],
+  [step([l,cs], [],
+    assume(succeeds nodup(?l), succeeds nodup([]), succeeds nodup([])),
+    succeeds nodup(?l) => succeeds nodup([])),
+   step([y,ys,n,c,cs,x,r,len,k,l1],
+    [succeeds nodup(?l1) => succeeds nodup(?r),
+     succeeds my_length([?y|?ys],?len),
+     succeeds nmod(?c,?len,?k),
+     succeeds remove_at(?x,[?y|?ys],s(?k),?l1),
+     succeeds rnd_select(?l1,?n,?cs,?r)],
+    assume(succeeds nodup([?y|?ys]),
+     [succeeds nodup(?l1) & fails member(?x,?l1) by lemma(remove_at:nodup),
+      succeeds nodup(?r),
+      succeeds list(?l1) by lemma(nodup:list),
+      succeeds nat(?n) & succeeds list(?r) & lh(?r) = ?n by lemma(rnd_select:types),
+      succeeds member(?x,?r) \/ fails member(?x,?r) by corollary(member:termination),
+      cases(
+       succeeds member(?x,?r),
+       [succeeds member(?x,?l1) by corollary(rnd_select:member), ff],
+       fails member(?x,?r),
+       [],
+       fails member(?x,?r)),
+      succeeds nodup([?x|?r])],
+     succeeds nodup([?x|?r])),
+    succeeds nodup([?y|?ys]) => succeeds nodup([?x|?r]))]),
+ assume(succeeds rnd_select(?l,?n,?cs,?r) & succeeds nodup(?l),
+  [succeeds nodup(?l) => succeeds nodup(?r), succeeds nodup(?r)],
+  succeeds nodup(?r))]
+).
+
+:- lemma(seq:nodup,
+all [i,n,l]: succeeds seq(?i,?n,?l) & succeeds nat(?i) => succeeds nodup(?l),
+[induction(
+  [all [i,n,l]: succeeds seq(?i,?n,?l) => succeeds nat(?i) => succeeds nodup(?l)],
+  [step([i], [],
+    assume(succeeds nat(?i),
+     [fails member(?i,[]) by completion, succeeds nodup([]), succeeds nodup([?i])],
+     succeeds nodup([?i])),
+    succeeds nat(?i) => succeeds nodup([?i])),
+   step([i,n,l],
+    [succeeds nat(s(?i)) => succeeds nodup(?l),
+     succeeds seq(s(?i),?n,?l)],
+    assume(succeeds nat(?i),
+     [succeeds nat(s(?i)),
+      succeeds nodup(?l),
+      succeeds nat(?n) & succeeds list(?l) & lh(?l) = s(?n) by lemma(seq:types),
+      succeeds member(?i,?l) \/ fails member(?i,?l) by corollary(member:termination),
+      cases(
+       succeeds member(?i,?l),
+       [succeeds plus(s(?i),?n,s(?i) @+ ?n) by existence(@+,2),
+        succeeds s(?i) @=< ?i & succeeds ?i @=< s(?i) @+ ?n
+          by lemma(seq:member:sound),
+        fails s(?i) @=< ?i by lemma(leq:one:failure),
+        ff],
+       fails member(?i,?l),
+       [],
+       fails member(?i,?l)),
+      succeeds nodup([?i|?l])],
+     succeeds nodup([?i|?l])),
+    succeeds nat(?i) => succeeds nodup([?i|?l]))]),
+ assume(succeeds seq(?i,?n,?l) & succeeds nat(?i),
+  [succeeds nat(?i) => succeeds nodup(?l), succeeds nodup(?l)],
+  succeeds nodup(?l))]
+).
+
+:- lemma(range:nodup,
+all [i,k,l]: succeeds range(?i,?k,?l) => succeeds nodup(?l),
+assume(succeeds range(?i,?k,?l),
+ [def succeeds range(?i,?k,?l) by completion,
+  ex n: succeeds plus(?i,?n,?k) & succeeds seq(?i,?n,?l),
+  exist(n, succeeds plus(?i,?n,?k) & succeeds seq(?i,?n,?l),
+   [succeeds nat(?i) by lemma(plus:types:1),
+    succeeds nodup(?l) by lemma(seq:nodup)],
+   succeeds nodup(?l))],
+ succeeds nodup(?l))
+).
+
+% Length of 1..M is M.
+:- lemma(range:one:lh,
+all [m,r]: succeeds range(s(0),?m,?r) => lh(?r) = ?m,
+assume(succeeds range(s(0),?m,?r),
+ [s(0) @+ lh(?r) = s(?m) by theorem(range:lh),
+  succeeds nat(0),
+  s(0) @+ lh(?r) = s(0 @+ lh(?r)) by corollary(plus:successor),
+  0 @+ lh(?r) = lh(?r) by corollary(plus:zero),
+  s(lh(?r)) = s(0 @+ lh(?r)) = s(0) @+ lh(?r) = s(?m),
+  s(lh(?r)) = s(?m),
+  lh(?r) = ?m],
+ lh(?r) = ?m)
+).
+
+% ============================================================
+% Part C. lotto/4
+% ============================================================
+
+:- lemma(lotto:cases,
+all [n,m,cs,l]: succeeds lotto(?n,?m,?cs,?l) =>
+  (ex r: succeeds range(s(0),?m,?r) & succeeds rnd_select(?r,?n,?cs,?l)),
+assume(succeeds lotto(?n,?m,?cs,?l),
+ def succeeds lotto(?n,?m,?cs,?l) by completion,
+ ex r: succeeds range(s(0),?m,?r) & succeeds rnd_select(?r,?n,?cs,?l))
+).
+
+:- lemma(lotto:types,
+all [n,m,cs,l]: succeeds lotto(?n,?m,?cs,?l) => succeeds list(?l) & lh(?l) = ?n,
+assume(succeeds lotto(?n,?m,?cs,?l),
+ [ex r: succeeds range(s(0),?m,?r) & succeeds rnd_select(?r,?n,?cs,?l)
+    by lemma(lotto:cases),
+  exist(r, succeeds range(s(0),?m,?r) & succeeds rnd_select(?r,?n,?cs,?l),
+   succeeds nat(?n) & succeeds list(?l) & lh(?l) = ?n by lemma(rnd_select:types),
+   succeeds list(?l) & lh(?l) = ?n)],
+ succeeds list(?l) & lh(?l) = ?n)
+).
+
+% Every number drawn lies in 1..M.
+:- theorem(lotto:range,
+all [n,m,cs,l,x]: succeeds lotto(?n,?m,?cs,?l) & succeeds member(?x,?l) =>
+  succeeds s(0) @=< ?x & succeeds ?x @=< ?m,
+assume(succeeds lotto(?n,?m,?cs,?l) & succeeds member(?x,?l),
+ [ex r: succeeds range(s(0),?m,?r) & succeeds rnd_select(?r,?n,?cs,?l)
+    by lemma(lotto:cases),
+  exist(r, succeeds range(s(0),?m,?r) & succeeds rnd_select(?r,?n,?cs,?l),
+   [succeeds nat(s(0)) & succeeds list(?r) & succeeds s(0) @=< ?m
+      by lemma(range:types),
+    succeeds member(?x,?r) by corollary(rnd_select:member),
+    succeeds member(?x,?r) <=> succeeds s(0) @=< ?x & succeeds ?x @=< ?m
+      by theorem(range:member),
+    succeeds s(0) @=< ?x & succeeds ?x @=< ?m],
+   succeeds s(0) @=< ?x & succeeds ?x @=< ?m)],
+ succeeds s(0) @=< ?x & succeeds ?x @=< ?m)
+).
+
+% The numbers drawn are all different.
+:- theorem(lotto:nodup,
+all [n,m,cs,l]: succeeds lotto(?n,?m,?cs,?l) => succeeds nodup(?l),
+assume(succeeds lotto(?n,?m,?cs,?l),
+ [ex r: succeeds range(s(0),?m,?r) & succeeds rnd_select(?r,?n,?cs,?l)
+    by lemma(lotto:cases),
+  exist(r, succeeds range(s(0),?m,?r) & succeeds rnd_select(?r,?n,?cs,?l),
+   [succeeds nodup(?r) by lemma(range:nodup),
+    succeeds nodup(?l) by lemma(rnd_select:nodup)],
+   succeeds nodup(?l))],
+ succeeds nodup(?l))
+).
+
+:- lemma(lotto:ground,
+all [n,m,cs,l]: succeeds lotto(?n,?m,?cs,?l) => gr(?l),
+assume(succeeds lotto(?n,?m,?cs,?l),
+ [ex r: succeeds range(s(0),?m,?r) & succeeds rnd_select(?r,?n,?cs,?l)
+    by lemma(lotto:cases),
+  exist(r, succeeds range(s(0),?m,?r) & succeeds rnd_select(?r,?n,?cs,?l),
+   [gr(?r) by lemma(range:ground),
+    gr(?l) by lemma(rnd_select:ground)],
+   gr(?l))],
+ gr(?l))
+).
+
+:- lemma(lotto:uniqueness,
+all [n,m,cs,l1,l2]: succeeds lotto(?n,?m,?cs,?l1) & succeeds lotto(?n,?m,?cs,?l2) =>
+  ?l1 = ?l2,
+assume(succeeds lotto(?n,?m,?cs,?l1) & succeeds lotto(?n,?m,?cs,?l2),
+ [ex r: succeeds range(s(0),?m,?r) & succeeds rnd_select(?r,?n,?cs,?l1)
+    by lemma(lotto:cases),
+  ex r: succeeds range(s(0),?m,?r) & succeeds rnd_select(?r,?n,?cs,?l2)
+    by lemma(lotto:cases),
+  exist(r1, succeeds range(s(0),?m,?r1) & succeeds rnd_select(?r1,?n,?cs,?l1),
+   exist(r2, succeeds range(s(0),?m,?r2) & succeeds rnd_select(?r2,?n,?cs,?l2),
+    [?r1 = ?r2 by lemma(range:uniqueness),
+     succeeds rnd_select(?r1,?n,?cs,?l2),
+     ?l1 = ?l2 by lemma(rnd_select:uniqueness)],
+    ?l1 = ?l2),
+   ?l1 = ?l2)],
+ ?l1 = ?l2)
+).
+
+:- lemma(lotto:termination,
+all [n,m,cs,l]: succeeds nat(?m) & succeeds nat_list(?cs) =>
+  terminates lotto(?n,?m,?cs,?l),
+assume(succeeds nat(?m) & succeeds nat_list(?cs),
+ [succeeds nat(0), succeeds nat(s(0)),
+  terminates range(s(0),?m,?r) by lemma(range:termination),
+  assume(succeeds range(s(0),?m,?r),
+   [succeeds nat(s(0)) & succeeds list(?r) & succeeds s(0) @=< ?m
+      by lemma(range:types),
+    terminates rnd_select(?r,?n,?cs,?l) by lemma(rnd_select:termination)],
+   terminates rnd_select(?r,?n,?cs,?l)),
+  terminates (range(s(0),?m,?r) & rnd_select(?r,?n,?cs,?l)),
+  all r: terminates (range(s(0),?m,?r) & rnd_select(?r,?n,?cs,?l)),
+  terminates lotto(?n,?m,?cs,?l) by completion],
+ terminates lotto(?n,?m,?cs,?l))
+).
+
+% Existence: 1 =< M, N =< M and at least N random numbers.
+:- theorem(lotto:existence,
+all [n,m,cs]: succeeds nat(?m) & succeeds s(0) @=< ?m & succeeds ?n @=< ?m &
+  succeeds nat_list(?cs) & succeeds ?n @=< lh(?cs) =>
+  (ex l: succeeds lotto(?n,?m,?cs,?l)),
+assume(succeeds nat(?m) & succeeds s(0) @=< ?m & succeeds ?n @=< ?m &
+  succeeds nat_list(?cs) & succeeds ?n @=< lh(?cs),
+ [ex r: succeeds range(s(0),?m,?r) by theorem(range:existence),
+  exist(r, succeeds range(s(0),?m,?r),
+   [succeeds nat(s(0)) & succeeds list(?r) & succeeds s(0) @=< ?m
+      by lemma(range:types),
+    lh(?r) = ?m by lemma(range:one:lh),
+    succeeds ?n @=< lh(?r),
+    ex l: succeeds rnd_select(?r,?n,?cs,?l) by theorem(rnd_select:existence),
+    exist(l, succeeds rnd_select(?r,?n,?cs,?l),
+     [succeeds lotto(?n,?m,?cs,?l), ex l: succeeds lotto(?n,?m,?cs,?l)],
+     ex l: succeeds lotto(?n,?m,?cs,?l))],
+   ex l: succeeds lotto(?n,?m,?cs,?l))],
+ ex l: succeeds lotto(?n,?m,?cs,?l))
+).
+
+:- bye(p24).

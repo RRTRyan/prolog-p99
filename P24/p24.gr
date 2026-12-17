@@ -1,0 +1,14 @@
+:- assert_clauses(n(lotto,4),[
+ clause([n(lotto,4),$(n),$(m),$(cs),$(l)],
+  [&,[n(range,3),[n(s,1),[n(0,0)]],$(m),$(r)],[n(rnd_select,4),$(r),$(n),$(cs),$(l)]],
+  [n,m,cs,l,r]/0)
+]).
+
+:- assert_clauses(n(nodup,1),[
+ clause([n(nodup,1),[n([],0)]],
+  [&],
+  []/0),
+ clause([n(nodup,1),[n('.',2),$(x),$(l)]],
+  [&,[~,[n(member,2),$(x),$(l)]],[n(nodup,1),$(l)]],
+  [x,l]/0)
+]).
