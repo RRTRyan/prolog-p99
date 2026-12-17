@@ -1,0 +1,891 @@
+/* p35.pr — Formal proofs for P35: Prime factors in ascending order */
+
+:- initialize.
+
+:- tex_file($(tmp)/p35).
+:- thm_file($(tmp)/p35).
+
+:- needs_gr($(tmp)/p35).
+:- needs_gr($(tmp)/p31).           % is_prime/1, no_factor/2
+:- needs_thm($(tmp)/p31).
+:- needs_gr($(tmp)/p19).           % nmod/3
+:- needs_thm($(tmp)/p19).
+:- needs_gr($(tmp)/p17).
+:- needs_gr($(tmp)/p04).
+:- needs_thm($(tmp)/p32).          % (div):reflexive
+:- needs_gr($(lib)/nat/nat).
+:- needs_thm($(lib)/nat/nat).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/list/list).
+:- needs_gr($(lib)/nat/gcd).       % div/2
+:- needs_thm($(tmp)/gcd).
+
+% ============================================================
+% Part A. Arithmetic
+% ============================================================
+
+:- lemma((div):transitive,
+all [a,b,c]: succeeds nat(?a) & div(?a,?b) & div(?b,?c) => div(?a,?c),
+assume(succeeds nat(?a) & div(?a,?b) & div(?b,?c),
+ [ex z: succeeds nat(?z) & ?a @* ?z = ?b by elimination(div,2),
+  ex w: succeeds nat(?w) & ?b @* ?w = ?c by elimination(div,2),
+  exist(z, succeeds nat(?z) & ?a @* ?z = ?b,
+   exist(w, succeeds nat(?w) & ?b @* ?w = ?c,
+    [?a @* ?z @* ?w = ?a @* (?z @* ?w) by theorem(times:associative),
+     ?a @* (?z @* ?w) = ?a @* ?z @* ?w = ?b @* ?w = ?c,
+     ?a @* (?z @* ?w) = ?c,
+     succeeds nat(?z @* ?w) by corollary(times:types),
+     succeeds nat(?z @* ?w) & ?a @* (?z @* ?w) = ?c,
+     ex u: succeeds nat(?u) & ?a @* ?u = ?c,
+     div(?a,?c) by introduction(div,2)],
+    div(?a,?c)),
+   div(?a,?c))],
+ div(?a,?c))
+).
+
+% The quotient by a number >= 2 is smaller.
+:- lemma(times:less:quotient,
+all [q,d,n]: succeeds nat(?q) & succeeds nat(?d) & ?q @* ?d = ?n & ?n <> 0 &
+  succeeds s(s(0)) @=< ?d => succeeds ?q @< ?n,
+assume(succeeds nat(?q) & succeeds nat(?d) & ?q @* ?d = ?n & ?n <> 0 &
+  succeeds s(s(0)) @=< ?d,
+ [contra(?q = 0,
+   [0 @* ?d = 0 by corollary(times:zero),
+    ?n = ?q @* ?d = 0 @* ?d = 0,
+    ?n = 0,
+    ff]),
+  ?q <> 0,
+  succeeds nat(0), succeeds nat(s(0)),
+  succeeds s(0) @< s(s(0)) by lemma(less:one),
+  succeeds s(0) @< ?d by theorem(less:leq:transitive),
+  succeeds ?q @* s(0) @< ?q @* ?d by lemma(times:less:second),
+  ?q @* s(0) = ?q by corollary(times:one),
+  succeeds ?q @< ?q @* ?d,
+  succeeds ?q @< ?n],
+ succeeds ?q @< ?n)
+).
+
+:- lemma(plus:less:second,
+all [d0,y,z]: succeeds nat(?d0) & succeeds plus(s(?d0),?y,?z) & succeeds nat(?z) =>
+  succeeds ?y @< ?z,
+assume(succeeds nat(?d0) & succeeds plus(s(?d0),?y,?z) & succeeds nat(?z),
+ [succeeds nat(?y) by lemma(plus:types:3),
+  succeeds nat(s(?d0)), succeeds nat(0),
+  s(?d0) @+ ?y = ?z by uniqueness(@+,2),
+  succeeds 0 @< s(?d0),
+  succeeds 0 @+ ?y @< s(?d0) @+ ?y by lemma(less:plus:first),
+  succeeds plus(0,?y,?y),
+  0 @+ ?y = ?y by uniqueness(@+,2),
+  succeeds ?y @< s(?d0) @+ ?y,
+  succeeds ?y @< ?z],
+ succeeds ?y @< ?z)
+).
+
+:- lemma(nmod:self,
+all n: succeeds nat(?n) & ?n <> 0 => succeeds nmod(?n,?n,0),
+assume(succeeds nat(?n) & ?n <> 0,
+ [succeeds 0 @< ?n by lemma(less:different:zero),
+  succeeds nmod(0,?n,0),
+  succeeds ?n @=< ?n by theorem(leq:reflexive),
+  ?n @+ 0 = ?n by lemma(plus:zero),
+  succeeds nat(0),
+  succeeds plus(?n,0,?n @+ 0) by existence(@+,2),
+  succeeds plus(?n,0,?n),
+  succeeds nmod(?n,?n,0)],
+ succeeds nmod(?n,?n,0))
+).
+
+% ============================================================
+% Part B. quot/3 (exact division)
+% ============================================================
+
+:- lemma(quot:spec,
+all [n,d,q]: succeeds quot(?n,?d,?q) & succeeds nat(?d) =>
+  succeeds nat(?q) & ?q @* ?d = ?n,
+[induction(
+  [all [n,d,q]: succeeds quot(?n,?d,?q) =>
+    succeeds nat(?d) => succeeds nat(?q) & ?q @* ?d = ?n],
+  [step([d], [],
+    assume(succeeds nat(?d),
+     [succeeds nat(0), 0 @* ?d = 0 by corollary(times:zero)],
+     succeeds nat(0) & 0 @* ?d = 0),
+    succeeds nat(?d) => succeeds nat(0) & 0 @* ?d = 0),
+   step([n,d,q,n1],
+    [succeeds nat(?d) => succeeds nat(?q) & ?q @* ?d = ?n1,
+     succeeds plus(?d,?n1,?n),
+     succeeds quot(?n1,?d,?q)],
+    assume(succeeds nat(?d),
+     [succeeds nat(?q) & ?q @* ?d = ?n1,
+      succeeds nat(s(?q)),
+      s(?q) @* ?d = ?d @+ ?q @* ?d by corollary(times:successor),
+      ?d @+ ?n1 = ?n by uniqueness(@+,2),
+      s(?q) @* ?d = ?d @+ ?q @* ?d = ?d @+ ?n1 = ?n,
+      s(?q) @* ?d = ?n],
+     succeeds nat(s(?q)) & s(?q) @* ?d = ?n),
+    succeeds nat(?d) => succeeds nat(s(?q)) & s(?q) @* ?d = ?n)]),
+ assume(succeeds quot(?n,?d,?q) & succeeds nat(?d),
+  [succeeds nat(?d) => succeeds nat(?q) & ?q @* ?d = ?n,
+   succeeds nat(?q) & ?q @* ?d = ?n],
+  succeeds nat(?q) & ?q @* ?d = ?n)]
+).
+
+:- lemma(quot:existence,
+all [z,d]: succeeds nat(?z) & succeeds nat(?d) => succeeds quot(?z @* ?d,?d,?z),
+[induction(
+  [all z: succeeds nat(?z) => succeeds nat(?d) => succeeds quot(?z @* ?d,?d,?z)],
+  [step([], [],
+    assume(succeeds nat(?d),
+     [0 @* ?d = 0 by corollary(times:zero),
+      succeeds quot(0,?d,0),
+      succeeds quot(0 @* ?d,?d,0)],
+     succeeds quot(0 @* ?d,?d,0)),
+    succeeds nat(?d) => succeeds quot(0 @* ?d,?d,0)),
+   step([z],
+    [succeeds nat(?d) => succeeds quot(?z @* ?d,?d,?z),
+     succeeds nat(?z)],
+    assume(succeeds nat(?d),
+     [succeeds quot(?z @* ?d,?d,?z),
+      succeeds nat(?z @* ?d) by corollary(times:types),
+      succeeds plus(?d,?z @* ?d,?d @+ ?z @* ?d) by existence(@+,2),
+      succeeds quot(?d @+ ?z @* ?d,?d,s(?z)),
+      s(?z) @* ?d = ?d @+ ?z @* ?d by corollary(times:successor),
+      succeeds quot(s(?z) @* ?d,?d,s(?z))],
+     succeeds quot(s(?z) @* ?d,?d,s(?z))),
+    succeeds nat(?d) => succeeds quot(s(?z) @* ?d,?d,s(?z)))]),
+ assume(succeeds nat(?z) & succeeds nat(?d),
+  [succeeds nat(?d) => succeeds quot(?z @* ?d,?d,?z),
+   succeeds quot(?z @* ?d,?d,?z)],
+  succeeds quot(?z @* ?d,?d,?z))]
+).
+
+:- lemma(quot:uniqueness,
+all [n,d,q1,q2]: succeeds quot(?n,?d,?q1) & succeeds quot(?n,?d,?q2) & ?d <> 0 =>
+  ?q1 = ?q2,
+[induction(
+  [all [n,d,q1]: succeeds quot(?n,?d,?q1) =>
+    ?d <> 0 => (all q2: succeeds quot(?n,?d,?q2) => ?q1 = ?q2)],
+  [step([d], [],
+    assume(?d <> 0,
+     assume(succeeds quot(0,?d,?q2),
+      [def succeeds quot(0,?d,?q2) by completion,
+       cases(
+        ?q2 = 0, [],
+        ex [q,n1]: ?q2 = s(?q) & succeeds plus(?d,?n1,0) & succeeds quot(?n1,?d,?q),
+        exist([q,n1],
+         ?q2 = s(?q) & succeeds plus(?d,?n1,0) & succeeds quot(?n1,?d,?q),
+         [def succeeds plus(?d,?n1,0) by completion, ff],
+         0 = ?q2),
+        0 = ?q2)],
+      0 = ?q2),
+     all q2: succeeds quot(0,?d,?q2) => 0 = ?q2),
+    ?d <> 0 => (all q2: succeeds quot(0,?d,?q2) => 0 = ?q2)),
+   step([n,d,q,n1],
+    [?d <> 0 => (all q2: succeeds quot(?n1,?d,?q2) => ?q = ?q2),
+     succeeds plus(?d,?n1,?n),
+     succeeds quot(?n1,?d,?q)],
+    assume(?d <> 0,
+     assume(succeeds quot(?n,?d,?q2),
+      [def succeeds quot(?n,?d,?q2) by completion,
+       cases(
+        ?n = 0 & ?q2 = 0,
+        [succeeds plus(?d,?n1,0), def succeeds plus(?d,?n1,0) by completion, ff],
+        ex [q3,n2]: ?q2 = s(?q3) & succeeds plus(?d,?n2,?n) & succeeds quot(?n2,?d,?q3),
+        exist([q3,n2],
+         ?q2 = s(?q3) & succeeds plus(?d,?n2,?n) & succeeds quot(?n2,?d,?q3),
+         [?n1 = ?n2 by lemma(plus:cancel),
+          succeeds quot(?n1,?d,?q3),
+          ?q = ?q3],
+         s(?q) = ?q2),
+        s(?q) = ?q2)],
+      s(?q) = ?q2),
+     all q2: succeeds quot(?n,?d,?q2) => s(?q) = ?q2),
+    ?d <> 0 => (all q2: succeeds quot(?n,?d,?q2) => s(?q) = ?q2))]),
+ assume(succeeds quot(?n,?d,?q1) & succeeds quot(?n,?d,?q2) & ?d <> 0,
+  [?d <> 0 => (all q2: succeeds quot(?n,?d,?q2) => ?q1 = ?q2),
+   ?q1 = ?q2],
+  ?q1 = ?q2)]
+).
+
+:- lemma(quot:termination:bound,
+all m: succeeds nat(?m) =>
+  (all [n,d0,q]: succeeds nat(?d0) & succeeds ?n @< ?m => terminates quot(?n,s(?d0),?q)),
+induction(
+ [all m: succeeds nat(?m) =>
+   (all [n,d0,q]: succeeds nat(?d0) & succeeds ?n @< ?m => terminates quot(?n,s(?d0),?q))],
+ [step([], [],
+   assume(succeeds nat(?d0) & succeeds ?n @< 0,
+    [def succeeds ?n @< 0 by completion, ff],
+    terminates quot(?n,s(?d0),?q)),
+   all [n,d0,q]: succeeds nat(?d0) & succeeds ?n @< 0 => terminates quot(?n,s(?d0),?q)),
+  step([m],
+   [all [n,d0,q]: succeeds nat(?d0) & succeeds ?n @< ?m => terminates quot(?n,s(?d0),?q),
+    succeeds nat(?m)],
+   assume(succeeds nat(?d0) & succeeds ?n @< s(?m),
+    [succeeds nat(?n) by lemma(less:types),
+     succeeds nat(s(?d0)),
+     assume(?q = s(?q1),
+      [terminates plus(s(?d0),?n1,?n) by lemma(plus:termination:1),
+       assume(succeeds plus(s(?d0),?n1,?n),
+        [succeeds ?n1 @< ?n by lemma(plus:less:second),
+         succeeds ?n1 @< ?m by lemma(less:transitive:successor),
+         terminates quot(?n1,s(?d0),?q1)],
+        terminates quot(?n1,s(?d0),?q1)),
+       terminates (plus(s(?d0),?n1,?n) & quot(?n1,s(?d0),?q1))],
+      terminates (plus(s(?d0),?n1,?n) & quot(?n1,s(?d0),?q1))),
+     all [q1,n1]: ?q = s(?q1) =>
+      terminates (plus(s(?d0),?n1,?n) & quot(?n1,s(?d0),?q1)),
+     terminates quot(?n,s(?d0),?q) by completion],
+    terminates quot(?n,s(?d0),?q)),
+   all [n,d0,q]: succeeds nat(?d0) & succeeds ?n @< s(?m) =>
+    terminates quot(?n,s(?d0),?q))])
+).
+
+:- lemma(quot:termination,
+all [n,d0,q]: succeeds nat(?n) & succeeds nat(?d0) => terminates quot(?n,s(?d0),?q),
+assume(succeeds nat(?n) & succeeds nat(?d0),
+ [succeeds nat(s(?n)),
+  all [n1,d1,q1]: succeeds nat(?d1) & succeeds ?n1 @< s(?n) =>
+   terminates quot(?n1,s(?d1),?q1) by lemma(quot:termination:bound),
+  succeeds ?n @< s(?n) by lemma(less:one),
+  terminates quot(?n,s(?d0),?q)],
+ terminates quot(?n,s(?d0),?q))
+).
+
+% ============================================================
+% Part C. sdiv/3 (smallest divisor from D on)
+% ============================================================
+
+:- lemma(sdiv:sound,
+all [n,d,e]: succeeds sdiv(?n,?d,?e) & succeeds nat(?d) =>
+  succeeds nat(?e) & succeeds nmod(?n,?e,0) & succeeds ?d @=< ?e &
+  (all x: succeeds ?d @=< ?x & succeeds ?x @< ?e => ~ div(?x,?n)),
+[induction(
+  [all [n,d,e]: succeeds sdiv(?n,?d,?e) => succeeds nat(?d) =>
+    succeeds nat(?e) & succeeds nmod(?n,?e,0) & succeeds ?d @=< ?e &
+    (all x: succeeds ?d @=< ?x & succeeds ?x @< ?e => ~ div(?x,?n))],
+  [step([n,d],
+    [succeeds nmod(?n,?d,0)],
+    assume(succeeds nat(?d),
+     [succeeds ?d @=< ?d by theorem(leq:reflexive),
+      assume(succeeds ?d @=< ?x & succeeds ?x @< ?d,
+       [succeeds ?d @< ?d by theorem(leq:less:transitive),
+        fails ?d @< ?d by lemma(less:failure),
+        ff],
+       ~ div(?x,?n))],
+     succeeds nat(?d) & succeeds nmod(?n,?d,0) & succeeds ?d @=< ?d &
+     (all x: succeeds ?d @=< ?x & succeeds ?x @< ?d => ~ div(?x,?n))),
+    succeeds nat(?d) =>
+     succeeds nat(?d) & succeeds nmod(?n,?d,0) & succeeds ?d @=< ?d &
+     (all x: succeeds ?d @=< ?x & succeeds ?x @< ?d => ~ div(?x,?n))),
+   step([n,d,e,k],
+    [succeeds nat(s(?d)) =>
+      succeeds nat(?e) & succeeds nmod(?n,?e,0) & succeeds s(?d) @=< ?e &
+      (all x: succeeds s(?d) @=< ?x & succeeds ?x @< ?e => ~ div(?x,?n)),
+     succeeds nmod(?n,?d,s(?k)),
+     succeeds sdiv(?n,s(?d),?e)],
+    assume(succeeds nat(?d),
+     [succeeds nat(s(?d)),
+      succeeds nat(?e) & succeeds nmod(?n,?e,0) & succeeds s(?d) @=< ?e &
+      (all x: succeeds s(?d) @=< ?x & succeeds ?x @< ?e => ~ div(?x,?n)),
+      succeeds ?d @=< s(?d) by lemma(leq:one:success),
+      succeeds ?d @=< ?e by theorem(leq:transitive),
+      assume(succeeds ?d @=< ?x & succeeds ?x @< ?e,
+       [succeeds nat(?x) by lemma(less:types),
+        succeeds ?d @< ?x \/ ?d = ?x by lemma(leq:less),
+        cases(
+         succeeds ?d @< ?x,
+         [succeeds s(?d) @=< ?x by lemma(less:succ:leq),
+          ~ div(?x,?n)],
+         ?d = ?x,
+         contra(div(?x,?n),
+          [div(?d,?n),
+           s(?k) = 0 by lemma(nmod:(div):zero),
+           ff]),
+         ~ div(?x,?n))],
+       ~ div(?x,?n))],
+     succeeds nat(?e) & succeeds nmod(?n,?e,0) & succeeds ?d @=< ?e &
+     (all x: succeeds ?d @=< ?x & succeeds ?x @< ?e => ~ div(?x,?n))),
+    succeeds nat(?d) =>
+     succeeds nat(?e) & succeeds nmod(?n,?e,0) & succeeds ?d @=< ?e &
+     (all x: succeeds ?d @=< ?x & succeeds ?x @< ?e => ~ div(?x,?n)))]),
+ assume(succeeds sdiv(?n,?d,?e) & succeeds nat(?d),
+  [succeeds nat(?d) =>
+    succeeds nat(?e) & succeeds nmod(?n,?e,0) & succeeds ?d @=< ?e &
+    (all x: succeeds ?d @=< ?x & succeeds ?x @< ?e => ~ div(?x,?n)),
+   succeeds nat(?e) & succeeds nmod(?n,?e,0) & succeeds ?d @=< ?e &
+   (all x: succeeds ?d @=< ?x & succeeds ?x @< ?e => ~ div(?x,?n))],
+  succeeds nat(?e) & succeeds nmod(?n,?e,0) & succeeds ?d @=< ?e &
+  (all x: succeeds ?d @=< ?x & succeeds ?x @< ?e => ~ div(?x,?n)))]
+).
+
+:- lemma(sdiv:uniqueness,
+all [n,d,e1,e2]: succeeds sdiv(?n,?d,?e1) & succeeds sdiv(?n,?d,?e2) => ?e1 = ?e2,
+[induction(
+  [all [n,d,e1]: succeeds sdiv(?n,?d,?e1) =>
+    (all e2: succeeds sdiv(?n,?d,?e2) => ?e1 = ?e2)],
+  [step([n,d],
+    [succeeds nmod(?n,?d,0)],
+    assume(succeeds sdiv(?n,?d,?e2),
+     [def succeeds sdiv(?n,?d,?e2) by completion,
+      cases(
+       ?e2 = ?d & succeeds nmod(?n,?d,0), [],
+       ex k: succeeds nmod(?n,?d,s(?k)) & succeeds sdiv(?n,s(?d),?e2),
+       exist(k, succeeds nmod(?n,?d,s(?k)) & succeeds sdiv(?n,s(?d),?e2),
+        [0 = s(?k) by lemma(nmod:uniqueness), ff],
+        ?d = ?e2),
+       ?d = ?e2)],
+     ?d = ?e2),
+    all e2: succeeds sdiv(?n,?d,?e2) => ?d = ?e2),
+   step([n,d,e,k],
+    [all e2: succeeds sdiv(?n,s(?d),?e2) => ?e = ?e2,
+     succeeds nmod(?n,?d,s(?k)),
+     succeeds sdiv(?n,s(?d),?e)],
+    assume(succeeds sdiv(?n,?d,?e2),
+     [def succeeds sdiv(?n,?d,?e2) by completion,
+      cases(
+       ?e2 = ?d & succeeds nmod(?n,?d,0),
+       [s(?k) = 0 by lemma(nmod:uniqueness), ff],
+       ex k1: succeeds nmod(?n,?d,s(?k1)) & succeeds sdiv(?n,s(?d),?e2),
+       exist(k1, succeeds nmod(?n,?d,s(?k1)) & succeeds sdiv(?n,s(?d),?e2),
+        [],
+        ?e = ?e2),
+       ?e = ?e2)],
+     ?e = ?e2),
+    all e2: succeeds sdiv(?n,?d,?e2) => ?e = ?e2)]),
+ assume(succeeds sdiv(?n,?d,?e1) & succeeds sdiv(?n,?d,?e2),
+  [all e2: succeeds sdiv(?n,?d,?e2) => ?e1 = ?e2, ?e1 = ?e2],
+  ?e1 = ?e2)]
+).
+
+% Termination and existence: induction on the distance K from D to N.
+:- lemma(sdiv:termination:existence,
+all [k,d0,n]: succeeds nat(?k) & succeeds nat(?d0) & succeeds plus(s(?d0),?k,?n) =>
+  (all e: terminates sdiv(?n,s(?d0),?e)) & (ex e: succeeds sdiv(?n,s(?d0),?e)),
+[induction(
+  [all k: succeeds nat(?k) =>
+    (all d0: succeeds nat(?d0) & succeeds plus(s(?d0),?k,?n) =>
+     (all e: terminates sdiv(?n,s(?d0),?e)) & (ex e: succeeds sdiv(?n,s(?d0),?e)))],
+  [step([], [],
+    assume(succeeds nat(?d0) & succeeds plus(s(?d0),0,?n),
+     [succeeds nat(s(?d0)),
+      s(?d0) @+ 0 = ?n by uniqueness(@+,2),
+      s(?d0) @+ 0 = s(?d0) by lemma(plus:zero),
+      s(?d0) = ?n,
+      succeeds nat(?n),
+      contra(?n = 0, [s(?d0) = 0, ff]),
+      ?n <> 0,
+      succeeds nmod(?n,?n,0) by lemma(nmod:self),
+      succeeds nmod(?n,s(?d0),0),
+      assume(succeeds nmod(?n,s(?d0),s(?k1)),
+       [0 = s(?k1) by lemma(nmod:uniqueness), ff],
+       terminates sdiv(?n,s(s(?d0)),?e)),
+      terminates nmod(?n,s(?d0),s(?k1)) by lemma(nmod:termination),
+      terminates (nmod(?n,s(?d0),s(?k1)) & sdiv(?n,s(s(?d0)),?e)),
+      all k1: terminates (nmod(?n,s(?d0),s(?k1)) & sdiv(?n,s(s(?d0)),?e)),
+      terminates nmod(?n,s(?d0),0) by lemma(nmod:termination),
+      terminates sdiv(?n,s(?d0),?e) by completion,
+      all e: terminates sdiv(?n,s(?d0),?e),
+      succeeds sdiv(?n,s(?d0),s(?d0)),
+      ex e: succeeds sdiv(?n,s(?d0),?e)],
+     (all e: terminates sdiv(?n,s(?d0),?e)) & (ex e: succeeds sdiv(?n,s(?d0),?e))),
+    all d0: succeeds nat(?d0) & succeeds plus(s(?d0),0,?n) =>
+     (all e: terminates sdiv(?n,s(?d0),?e)) & (ex e: succeeds sdiv(?n,s(?d0),?e))),
+   step([k],
+    [all d0: succeeds nat(?d0) & succeeds plus(s(?d0),?k,?n) =>
+      (all e: terminates sdiv(?n,s(?d0),?e)) & (ex e: succeeds sdiv(?n,s(?d0),?e)),
+     succeeds nat(?k)],
+    assume(succeeds nat(?d0) & succeeds plus(s(?d0),s(?k),?n),
+     [succeeds nat(s(?d0)),
+      succeeds plus(s(s(?d0)),?k,?n) by lemma(plus:move),
+      succeeds nat(s(?d0)) & succeeds plus(s(s(?d0)),?k,?n),
+      (all e: terminates sdiv(?n,s(s(?d0)),?e)) &
+      (ex e: succeeds sdiv(?n,s(s(?d0)),?e)),
+      succeeds nat(s(?k)),
+      succeeds nat(?n) by lemma(plus:types:2),
+      terminates nmod(?n,s(?d0),0) by lemma(nmod:termination),
+      assume(succeeds nmod(?n,s(?d0),s(?k1)), [],
+       terminates sdiv(?n,s(s(?d0)),?e)),
+      terminates nmod(?n,s(?d0),s(?k1)) by lemma(nmod:termination),
+      terminates (nmod(?n,s(?d0),s(?k1)) & sdiv(?n,s(s(?d0)),?e)),
+      all k1: terminates (nmod(?n,s(?d0),s(?k1)) & sdiv(?n,s(s(?d0)),?e)),
+      terminates sdiv(?n,s(?d0),?e) by completion,
+      all e: terminates sdiv(?n,s(?d0),?e),
+      ex r: succeeds nmod(?n,s(?d0),?r) by lemma(nmod:existence),
+      exist(r, succeeds nmod(?n,s(?d0),?r),
+       [succeeds nat(?n) & succeeds nat(?r) by lemma(nmod:types),
+        def succeeds nat(?r) by completion,
+        cases(
+         ?r = 0,
+         [succeeds sdiv(?n,s(?d0),s(?d0)), ex e: succeeds sdiv(?n,s(?d0),?e)],
+         ex r0: ?r = s(?r0) & succeeds nat(?r0),
+         exist(r0, ?r = s(?r0) & succeeds nat(?r0),
+          [succeeds nmod(?n,s(?d0),s(?r0)),
+           ex e: succeeds sdiv(?n,s(s(?d0)),?e),
+           exist(e, succeeds sdiv(?n,s(s(?d0)),?e),
+            [succeeds sdiv(?n,s(?d0),?e), ex e: succeeds sdiv(?n,s(?d0),?e)],
+            ex e: succeeds sdiv(?n,s(?d0),?e))],
+          ex e: succeeds sdiv(?n,s(?d0),?e)),
+         ex e: succeeds sdiv(?n,s(?d0),?e))],
+       ex e: succeeds sdiv(?n,s(?d0),?e))],
+     (all e: terminates sdiv(?n,s(?d0),?e)) & (ex e: succeeds sdiv(?n,s(?d0),?e))),
+    all d0: succeeds nat(?d0) & succeeds plus(s(?d0),s(?k),?n) =>
+     (all e: terminates sdiv(?n,s(?d0),?e)) & (ex e: succeeds sdiv(?n,s(?d0),?e)))]),
+ assume(succeeds nat(?k) & succeeds nat(?d0) & succeeds plus(s(?d0),?k,?n),
+  [all d0: succeeds nat(?d0) & succeeds plus(s(?d0),?k,?n) =>
+    (all e: terminates sdiv(?n,s(?d0),?e)) & (ex e: succeeds sdiv(?n,s(?d0),?e)),
+   (all e: terminates sdiv(?n,s(?d0),?e)) & (ex e: succeeds sdiv(?n,s(?d0),?e))],
+  (all e: terminates sdiv(?n,s(?d0),?e)) & (ex e: succeeds sdiv(?n,s(?d0),?e)))]
+).
+
+% Specialised to D = 2 and N >= 2.
+:- lemma(sdiv:two,
+all [n,e]: succeeds nat(?n) & succeeds s(s(0)) @=< ?n =>
+  terminates sdiv(?n,s(s(0)),?e) & (ex e: succeeds sdiv(?n,s(s(0)),?e)),
+assume(succeeds nat(?n) & succeeds s(s(0)) @=< ?n,
+ [ex k: succeeds plus(s(s(0)),?k,?n) by lemma(leq:plus),
+  exist(k, succeeds plus(s(s(0)),?k,?n),
+   [succeeds nat(?k) by lemma(plus:types:3),
+    succeeds nat(0), succeeds nat(s(0)),
+    (all e: terminates sdiv(?n,s(s(0)),?e)) & (ex e: succeeds sdiv(?n,s(s(0)),?e))
+     by lemma(sdiv:termination:existence),
+    terminates sdiv(?n,s(s(0)),?e)],
+   terminates sdiv(?n,s(s(0)),?e) & (ex e: succeeds sdiv(?n,s(s(0)),?e)))],
+ terminates sdiv(?n,s(s(0)),?e) & (ex e: succeeds sdiv(?n,s(s(0)),?e)))
+).
+
+% The smallest divisor >= 2 of N is prime.
+:- lemma(sdiv:prime,
+all [n,e]: succeeds sdiv(?n,s(s(0)),?e) =>
+  succeeds is_prime(?e) & div(?e,?n) &
+  (all x: succeeds s(s(0)) @=< ?x & succeeds ?x @< ?e => ~ div(?x,?n)),
+assume(succeeds sdiv(?n,s(s(0)),?e),
+ [succeeds nat(0), succeeds nat(s(0)), succeeds nat(s(s(0))),
+  succeeds nat(?e) & succeeds nmod(?n,?e,0) & succeeds s(s(0)) @=< ?e &
+  (all x: succeeds s(s(0)) @=< ?x & succeeds ?x @< ?e => ~ div(?x,?n))
+   by lemma(sdiv:sound),
+  div(?e,?n) by lemma(nmod:(div)),
+  assume(succeeds s(s(0)) @=< ?x & succeeds ?x @< ?e,
+   [succeeds nat(?x) by lemma(less:types),
+    contra(div(?x,?e),
+     [div(?x,?n) by lemma((div):transitive),
+      ~ div(?x,?n),
+      ff])],
+   ~ div(?x,?e)),
+  succeeds is_prime(?e) by theorem(is_prime:complete)],
+ succeeds is_prime(?e) & div(?e,?n) &
+ (all x: succeeds s(s(0)) @=< ?x & succeeds ?x @< ?e => ~ div(?x,?n)))
+).
+
+% ============================================================
+% Part D. prime_factors/2
+% ============================================================
+
+:- lemma(prime_factors:types,
+all [n,l]: succeeds prime_factors(?n,?l) =>
+  succeeds nat(?n) & succeeds nat_list(?l) & gr(?l),
+induction(
+ [all [n,l]: succeeds prime_factors(?n,?l) =>
+   succeeds nat(?n) & succeeds nat_list(?l) & gr(?l)],
+ [step([], [], [succeeds nat(0), succeeds nat(s(0)), succeeds nat_list([])],
+   succeeds nat(s(0)) & succeeds nat_list([]) & gr([])),
+  step([n,d,l,q],
+   [succeeds nat(?q) & succeeds nat_list(?l) & gr(?l),
+    succeeds s(s(0)) @=< ?n,
+    succeeds sdiv(?n,s(s(0)),?d),
+    succeeds quot(?n,?d,?q),
+    succeeds prime_factors(?q,?l)],
+   [succeeds nat(0), succeeds nat(s(0)), succeeds nat(s(s(0))),
+    succeeds nat(?d) & succeeds nmod(?n,?d,0) & succeeds s(s(0)) @=< ?d &
+    (all x: succeeds s(s(0)) @=< ?x & succeeds ?x @< ?d => ~ div(?x,?n))
+     by lemma(sdiv:sound),
+    succeeds nat(?q) & ?q @* ?d = ?n by lemma(quot:spec),
+    succeeds nat(?q @* ?d) by corollary(times:types),
+    succeeds nat(?n),
+    succeeds nat_list([?d|?l]),
+    gr(?d) by lemma(nat:ground),
+    gr([?d|?l])],
+   succeeds nat(?n) & succeeds nat_list([?d|?l]) & gr([?d|?l]))])
+).
+
+:- lemma(prime_factors:prod,
+all [n,l]: succeeds prime_factors(?n,?l) => succeeds prod(?l,?n),
+induction(
+ [all [n,l]: succeeds prime_factors(?n,?l) => succeeds prod(?l,?n)],
+ [step([], [], [], succeeds prod([],s(0))),
+  step([n,d,l,q],
+   [succeeds prod(?l,?q),
+    succeeds s(s(0)) @=< ?n,
+    succeeds sdiv(?n,s(s(0)),?d),
+    succeeds quot(?n,?d,?q),
+    succeeds prime_factors(?q,?l)],
+   [succeeds nat(0), succeeds nat(s(0)), succeeds nat(s(s(0))),
+    succeeds nat(?d) & succeeds nmod(?n,?d,0) & succeeds s(s(0)) @=< ?d &
+    (all x: succeeds s(s(0)) @=< ?x & succeeds ?x @< ?d => ~ div(?x,?n))
+     by lemma(sdiv:sound),
+    succeeds nat(?q) & ?q @* ?d = ?n by lemma(quot:spec),
+    succeeds times(?d,?q,?d @* ?q) by existence(@*,2),
+    ?d @* ?q = ?q @* ?d by theorem(times:commutative),
+    ?d @* ?q = ?n,
+    succeeds times(?d,?q,?n),
+    succeeds prod([?d|?l],?n)],
+   succeeds prod([?d|?l],?n))])
+).
+
+% Every factor is a prime dividing N.
+:- lemma(prime_factors:member,
+all [n,l]: succeeds prime_factors(?n,?l) =>
+  (all x: succeeds member(?x,?l) => succeeds is_prime(?x) & div(?x,?n)),
+induction(
+ [all [n,l]: succeeds prime_factors(?n,?l) =>
+   (all x: succeeds member(?x,?l) => succeeds is_prime(?x) & div(?x,?n))],
+ [step([], [],
+   assume(succeeds member(?x,[]),
+    [def succeeds member(?x,[]) by completion, ff],
+    succeeds is_prime(?x) & div(?x,s(0))),
+   all x: succeeds member(?x,[]) => succeeds is_prime(?x) & div(?x,s(0))),
+  step([n,d,l,q],
+   [all x: succeeds member(?x,?l) => succeeds is_prime(?x) & div(?x,?q),
+    succeeds s(s(0)) @=< ?n,
+    succeeds sdiv(?n,s(s(0)),?d),
+    succeeds quot(?n,?d,?q),
+    succeeds prime_factors(?q,?l)],
+   assume(succeeds member(?x,[?d|?l]),
+    [succeeds is_prime(?d) & div(?d,?n) &
+     (all x: succeeds s(s(0)) @=< ?x & succeeds ?x @< ?d => ~ div(?x,?n))
+      by lemma(sdiv:prime),
+     def succeeds member(?x,[?d|?l]) by completion,
+     cases(
+      ?x = ?d,
+      succeeds is_prime(?x) & div(?x,?n),
+      succeeds member(?x,?l),
+      [succeeds is_prime(?x) & div(?x,?q),
+       succeeds nat(?x) & succeeds s(s(0)) @=< ?x &
+       (all e: succeeds s(s(0)) @=< ?e & succeeds ?e @< ?x => ~ div(?e,?x))
+        by theorem(is_prime:sound),
+       succeeds nat(0), succeeds nat(s(0)), succeeds nat(s(s(0))),
+       succeeds nat(?d) & succeeds nmod(?n,?d,0) & succeeds s(s(0)) @=< ?d &
+       (all x: succeeds s(s(0)) @=< ?x & succeeds ?x @< ?d => ~ div(?x,?n))
+        by lemma(sdiv:sound),
+       succeeds nat(?q) & ?q @* ?d = ?n by lemma(quot:spec),
+       succeeds nat(?d) & ?q @* ?d = ?n,
+       ex z: succeeds nat(?z) & ?q @* ?z = ?n,
+       div(?q,?n) by introduction(div,2),
+       div(?x,?n) by lemma((div):transitive)],
+      succeeds is_prime(?x) & div(?x,?n))],
+    succeeds is_prime(?x) & div(?x,?n)),
+   all x: succeeds member(?x,[?d|?l]) => succeeds is_prime(?x) & div(?x,?n))])
+).
+
+:- lemma(prime_factors:ascending,
+all [n,l]: succeeds prime_factors(?n,?l) => succeeds ascending(?l),
+induction(
+ [all [n,l]: succeeds prime_factors(?n,?l) => succeeds ascending(?l)],
+ [step([], [], [], succeeds ascending([])),
+  step([n,d,l,q],
+   [succeeds ascending(?l),
+    succeeds s(s(0)) @=< ?n,
+    succeeds sdiv(?n,s(s(0)),?d),
+    succeeds quot(?n,?d,?q),
+    succeeds prime_factors(?q,?l)],
+   [succeeds is_prime(?d) & div(?d,?n) &
+    (all x: succeeds s(s(0)) @=< ?x & succeeds ?x @< ?d => ~ div(?x,?n))
+     by lemma(sdiv:prime),
+    succeeds nat(0), succeeds nat(s(0)), succeeds nat(s(s(0))),
+    succeeds nat(?d) & succeeds nmod(?n,?d,0) & succeeds s(s(0)) @=< ?d &
+    (all x: succeeds s(s(0)) @=< ?x & succeeds ?x @< ?d => ~ div(?x,?n))
+     by lemma(sdiv:sound),
+    succeeds nat(?q) & ?q @* ?d = ?n by lemma(quot:spec),
+    def succeeds prime_factors(?q,?l) by completion,
+    cases(
+     ?q = s(0) & ?l = [],
+     succeeds ascending([?d|?l]),
+     ex [d1,l1,q1]: ?l = [?d1|?l1] & succeeds s(s(0)) @=< ?q &
+      succeeds sdiv(?q,s(s(0)),?d1) & succeeds quot(?q,?d1,?q1) &
+      succeeds prime_factors(?q1,?l1),
+     exist([d1,l1,q1],
+      ?l = [?d1|?l1] & succeeds s(s(0)) @=< ?q &
+      succeeds sdiv(?q,s(s(0)),?d1) & succeeds quot(?q,?d1,?q1) &
+      succeeds prime_factors(?q1,?l1),
+      [succeeds is_prime(?d1) & div(?d1,?q) &
+       (all x: succeeds s(s(0)) @=< ?x & succeeds ?x @< ?d1 => ~ div(?x,?q))
+        by lemma(sdiv:prime),
+       succeeds nat(?d1) & succeeds s(s(0)) @=< ?d1 &
+       (all e: succeeds s(s(0)) @=< ?e & succeeds ?e @< ?d1 => ~ div(?e,?d1))
+        by theorem(is_prime:sound),
+       succeeds nat(?d) & ?q @* ?d = ?n,
+       ex z: succeeds nat(?z) & ?q @* ?z = ?n,
+       div(?q,?n) by introduction(div,2),
+       div(?d1,?n) by lemma((div):transitive),
+       succeeds ?d1 @< ?d \/ ?d1 = ?d \/ succeeds ?d @< ?d1 by theorem(less:totality),
+       cases([
+        case(succeeds ?d1 @< ?d,
+         [~ div(?d1,?n), ff]),
+        case(?d1 = ?d,
+         [succeeds ?d @=< ?d by theorem(leq:reflexive),
+          succeeds ?d @=< ?d1]),
+        case(succeeds ?d @< ?d1,
+         succeeds ?d @=< ?d1 by lemma(less:leq))],
+        succeeds ?d @=< ?d1),
+       succeeds ascending([?d1|?l1]),
+       succeeds ascending([?d,?d1|?l1]),
+       succeeds ascending([?d|?l])],
+      succeeds ascending([?d|?l])),
+     succeeds ascending([?d|?l]))],
+   succeeds ascending([?d|?l]))])
+).
+
+:- lemma(prime_factors:termination:bound,
+all m: succeeds nat(?m) =>
+  (all [n,l]: succeeds ?n @< ?m => terminates prime_factors(?n,?l)),
+induction(
+ [all m: succeeds nat(?m) =>
+   (all [n,l]: succeeds ?n @< ?m => terminates prime_factors(?n,?l))],
+ [step([], [],
+   assume(succeeds ?n @< 0,
+    [def succeeds ?n @< 0 by completion, ff],
+    terminates prime_factors(?n,?l)),
+   all [n,l]: succeeds ?n @< 0 => terminates prime_factors(?n,?l)),
+  step([m],
+   [all [n,l]: succeeds ?n @< ?m => terminates prime_factors(?n,?l),
+    succeeds nat(?m)],
+   assume(succeeds ?n @< s(?m),
+    [succeeds nat(?n) by lemma(less:types),
+     succeeds nat(0), succeeds nat(s(0)), succeeds nat(s(s(0))),
+     assume(?l = [?d|?l1],
+      [terminates s(s(0)) @=< ?n by lemma(leq:termination:1),
+       assume(succeeds s(s(0)) @=< ?n,
+        [terminates sdiv(?n,s(s(0)),?d) & (ex e: succeeds sdiv(?n,s(s(0)),?e))
+          by lemma(sdiv:two),
+         contra(?n = 0,
+          [succeeds s(s(0)) @=< 0, def succeeds s(s(0)) @=< 0 by completion, ff]),
+         ?n <> 0,
+         assume(succeeds sdiv(?n,s(s(0)),?d),
+          [succeeds nat(?d) & succeeds nmod(?n,?d,0) & succeeds s(s(0)) @=< ?d &
+           (all x: succeeds s(s(0)) @=< ?x & succeeds ?x @< ?d => ~ div(?x,?n))
+            by lemma(sdiv:sound),
+           def succeeds nat(?d) by completion,
+           cases(
+            ?d = 0,
+            [succeeds s(s(0)) @=< 0, def succeeds s(s(0)) @=< 0 by completion, ff],
+            ex d0: ?d = s(?d0) & succeeds nat(?d0),
+            exist(d0, ?d = s(?d0) & succeeds nat(?d0),
+             [terminates quot(?n,s(?d0),?q) by lemma(quot:termination),
+              terminates quot(?n,?d,?q),
+              assume(succeeds quot(?n,?d,?q),
+               [succeeds nat(?q) & ?q @* ?d = ?n by lemma(quot:spec),
+                succeeds ?q @< ?n by lemma(times:less:quotient),
+                succeeds ?q @< ?m by lemma(less:transitive:successor),
+                terminates prime_factors(?q,?l1)],
+               terminates prime_factors(?q,?l1)),
+              terminates (quot(?n,?d,?q) & prime_factors(?q,?l1))],
+             terminates (quot(?n,?d,?q) & prime_factors(?q,?l1))),
+            terminates (quot(?n,?d,?q) & prime_factors(?q,?l1)))],
+          terminates (quot(?n,?d,?q) & prime_factors(?q,?l1))),
+         terminates (sdiv(?n,s(s(0)),?d) & quot(?n,?d,?q) & prime_factors(?q,?l1))],
+        terminates (sdiv(?n,s(s(0)),?d) & quot(?n,?d,?q) & prime_factors(?q,?l1))),
+       terminates (s(s(0)) @=< ?n & sdiv(?n,s(s(0)),?d) & quot(?n,?d,?q) &
+                   prime_factors(?q,?l1))],
+      terminates (s(s(0)) @=< ?n & sdiv(?n,s(s(0)),?d) & quot(?n,?d,?q) &
+                  prime_factors(?q,?l1))),
+     all [d,l1,q]: ?l = [?d|?l1] =>
+      terminates (s(s(0)) @=< ?n & sdiv(?n,s(s(0)),?d) & quot(?n,?d,?q) &
+                  prime_factors(?q,?l1)),
+     terminates prime_factors(?n,?l) by completion],
+    terminates prime_factors(?n,?l)),
+   all [n,l]: succeeds ?n @< s(?m) => terminates prime_factors(?n,?l))])
+).
+
+:- theorem(prime_factors:termination,
+all [n,l]: succeeds nat(?n) => terminates prime_factors(?n,?l),
+assume(succeeds nat(?n),
+ [succeeds nat(s(?n)),
+  all [n1,l1]: succeeds ?n1 @< s(?n) => terminates prime_factors(?n1,?l1)
+   by lemma(prime_factors:termination:bound),
+  succeeds ?n @< s(?n) by lemma(less:one),
+  terminates prime_factors(?n,?l)],
+ terminates prime_factors(?n,?l))
+).
+
+:- lemma(prime_factors:existence:bound,
+all m: succeeds nat(?m) =>
+  (all n: succeeds nat(?n) & succeeds s(0) @=< ?n & succeeds ?n @< ?m =>
+    (ex l: succeeds prime_factors(?n,?l))),
+induction(
+ [all m: succeeds nat(?m) =>
+   (all n: succeeds nat(?n) & succeeds s(0) @=< ?n & succeeds ?n @< ?m =>
+     (ex l: succeeds prime_factors(?n,?l)))],
+ [step([], [],
+   assume(succeeds nat(?n) & succeeds s(0) @=< ?n & succeeds ?n @< 0,
+    [def succeeds ?n @< 0 by completion, ff],
+    ex l: succeeds prime_factors(?n,?l)),
+   all n: succeeds nat(?n) & succeeds s(0) @=< ?n & succeeds ?n @< 0 =>
+    (ex l: succeeds prime_factors(?n,?l))),
+  step([m],
+   [all n: succeeds nat(?n) & succeeds s(0) @=< ?n & succeeds ?n @< ?m =>
+     (ex l: succeeds prime_factors(?n,?l)),
+    succeeds nat(?m)],
+   assume(succeeds nat(?n) & succeeds s(0) @=< ?n & succeeds ?n @< s(?m),
+    [succeeds nat(0), succeeds nat(s(0)), succeeds nat(s(s(0))),
+     def succeeds nat(?n) by completion,
+     cases(
+      ?n = 0,
+      [succeeds s(0) @=< 0, def succeeds s(0) @=< 0 by completion, ff],
+      ex n0: ?n = s(?n0) & succeeds nat(?n0),
+      exist(n0, ?n = s(?n0) & succeeds nat(?n0),
+       [def succeeds nat(?n0) by completion,
+        cases(
+         ?n0 = 0,
+         [succeeds prime_factors(s(0),[]),
+          succeeds prime_factors(?n,[]),
+          ex l: succeeds prime_factors(?n,?l)],
+         ex n1: ?n0 = s(?n1) & succeeds nat(?n1),
+         exist(n1, ?n0 = s(?n1) & succeeds nat(?n1),
+          [succeeds 0 @=< ?n1,
+           succeeds s(0) @=< s(?n1),
+           succeeds s(s(0)) @=< s(s(?n1)),
+           succeeds s(s(0)) @=< ?n,
+           contra(?n = 0, [s(?n0) = 0, ff]),
+           ?n <> 0,
+           terminates sdiv(?n,s(s(0)),?e) & (ex e: succeeds sdiv(?n,s(s(0)),?e))
+            by lemma(sdiv:two),
+           exist(e, succeeds sdiv(?n,s(s(0)),?e),
+            [succeeds is_prime(?e) & div(?e,?n) &
+             (all x: succeeds s(s(0)) @=< ?x & succeeds ?x @< ?e => ~ div(?x,?n))
+              by lemma(sdiv:prime),
+             succeeds nat(?e) & succeeds nmod(?n,?e,0) & succeeds s(s(0)) @=< ?e &
+             (all x: succeeds s(s(0)) @=< ?x & succeeds ?x @< ?e => ~ div(?x,?n))
+              by lemma(sdiv:sound),
+             ex z: succeeds nat(?z) & ?e @* ?z = ?n by elimination(div,2),
+             exist(z, succeeds nat(?z) & ?e @* ?z = ?n,
+              [succeeds quot(?z @* ?e,?e,?z) by lemma(quot:existence),
+               ?z @* ?e = ?e @* ?z by theorem(times:commutative),
+               ?z @* ?e = ?n,
+               succeeds quot(?n,?e,?z),
+               succeeds ?z @< ?n by lemma(times:less:quotient),
+               succeeds ?z @< ?m by lemma(less:transitive:successor),
+               def succeeds nat(?z) by completion,
+               cases(
+                ?z = 0,
+                [0 @* ?e = 0 by corollary(times:zero),
+                 ?n = ?z @* ?e = 0 @* ?e = 0,
+                 ?n = 0,
+                 ff],
+                ex z0: ?z = s(?z0) & succeeds nat(?z0),
+                exist(z0, ?z = s(?z0) & succeeds nat(?z0),
+                 [succeeds 0 @=< ?z0,
+                  succeeds s(0) @=< s(?z0),
+                  succeeds s(0) @=< ?z],
+                 succeeds s(0) @=< ?z),
+                succeeds s(0) @=< ?z),
+               ex l: succeeds prime_factors(?z,?l),
+               exist(l1, succeeds prime_factors(?z,?l1),
+                [succeeds prime_factors(?n,[?e|?l1]),
+                 ex l: succeeds prime_factors(?n,?l)],
+                ex l: succeeds prime_factors(?n,?l))],
+              ex l: succeeds prime_factors(?n,?l))],
+            ex l: succeeds prime_factors(?n,?l))],
+          ex l: succeeds prime_factors(?n,?l)),
+         ex l: succeeds prime_factors(?n,?l))],
+       ex l: succeeds prime_factors(?n,?l)),
+      ex l: succeeds prime_factors(?n,?l))],
+    ex l: succeeds prime_factors(?n,?l)),
+   all n: succeeds nat(?n) & succeeds s(0) @=< ?n & succeeds ?n @< s(?m) =>
+    (ex l: succeeds prime_factors(?n,?l)))])
+).
+
+:- theorem(prime_factors:existence,
+all n: succeeds nat(?n) & succeeds s(0) @=< ?n => (ex l: succeeds prime_factors(?n,?l)),
+assume(succeeds nat(?n) & succeeds s(0) @=< ?n,
+ [succeeds nat(s(?n)),
+  all n1: succeeds nat(?n1) & succeeds s(0) @=< ?n1 & succeeds ?n1 @< s(?n) =>
+   (ex l: succeeds prime_factors(?n1,?l)) by lemma(prime_factors:existence:bound),
+  succeeds ?n @< s(?n) by lemma(less:one),
+  ex l: succeeds prime_factors(?n,?l)],
+ ex l: succeeds prime_factors(?n,?l))
+).
+
+:- theorem(prime_factors:uniqueness,
+all [n,l1,l2]: succeeds prime_factors(?n,?l1) & succeeds prime_factors(?n,?l2) =>
+  ?l1 = ?l2,
+[induction(
+  [all [n,l1]: succeeds prime_factors(?n,?l1) =>
+    (all l2: succeeds prime_factors(?n,?l2) => ?l1 = ?l2)],
+  [step([], [],
+    assume(succeeds prime_factors(s(0),?l2),
+     [def succeeds prime_factors(s(0),?l2) by completion,
+      cases(
+       ?l2 = [], [],
+       ex [d,l1,q]: ?l2 = [?d|?l1] & succeeds s(s(0)) @=< s(0) &
+        succeeds sdiv(s(0),s(s(0)),?d) & succeeds quot(s(0),?d,?q) &
+        succeeds prime_factors(?q,?l1),
+       exist([d,l1,q],
+        ?l2 = [?d|?l1] & succeeds s(s(0)) @=< s(0) &
+        succeeds sdiv(s(0),s(s(0)),?d) & succeeds quot(s(0),?d,?q) &
+        succeeds prime_factors(?q,?l1),
+        [def succeeds s(s(0)) @=< s(0) by completion,
+         def succeeds s(0) @=< 0 by completion,
+         ff],
+        [] = ?l2),
+       [] = ?l2)],
+     [] = ?l2),
+    all l2: succeeds prime_factors(s(0),?l2) => [] = ?l2),
+   step([n,d,l,q],
+    [all l2: succeeds prime_factors(?q,?l2) => ?l = ?l2,
+     succeeds s(s(0)) @=< ?n,
+     succeeds sdiv(?n,s(s(0)),?d),
+     succeeds quot(?n,?d,?q),
+     succeeds prime_factors(?q,?l)],
+    assume(succeeds prime_factors(?n,?l2),
+     [def succeeds prime_factors(?n,?l2) by completion,
+      cases(
+       ?n = s(0) & ?l2 = [],
+       [succeeds s(s(0)) @=< s(0),
+        def succeeds s(s(0)) @=< s(0) by completion,
+        def succeeds s(0) @=< 0 by completion,
+        ff],
+       ex [d1,l1,q1]: ?l2 = [?d1|?l1] & succeeds s(s(0)) @=< ?n &
+        succeeds sdiv(?n,s(s(0)),?d1) & succeeds quot(?n,?d1,?q1) &
+        succeeds prime_factors(?q1,?l1),
+       exist([d1,l1,q1],
+        ?l2 = [?d1|?l1] & succeeds s(s(0)) @=< ?n &
+        succeeds sdiv(?n,s(s(0)),?d1) & succeeds quot(?n,?d1,?q1) &
+        succeeds prime_factors(?q1,?l1),
+        [?d = ?d1 by lemma(sdiv:uniqueness),
+         succeeds nat(0), succeeds nat(s(0)), succeeds nat(s(s(0))),
+         succeeds nat(?d) & succeeds nmod(?n,?d,0) & succeeds s(s(0)) @=< ?d &
+         (all x: succeeds s(s(0)) @=< ?x & succeeds ?x @< ?d => ~ div(?x,?n))
+          by lemma(sdiv:sound),
+         contra(?d = 0,
+          [succeeds s(s(0)) @=< 0, def succeeds s(s(0)) @=< 0 by completion, ff]),
+         ?d <> 0,
+         succeeds quot(?n,?d,?q1),
+         ?q = ?q1 by lemma(quot:uniqueness),
+         succeeds prime_factors(?q,?l1),
+         ?l = ?l1],
+        [?d|?l] = ?l2),
+       [?d|?l] = ?l2)],
+     [?d|?l] = ?l2),
+    all l2: succeeds prime_factors(?n,?l2) => [?d|?l] = ?l2)]),
+ assume(succeeds prime_factors(?n,?l1) & succeeds prime_factors(?n,?l2),
+  [all l2: succeeds prime_factors(?n,?l2) => ?l1 = ?l2, ?l1 = ?l2],
+  ?l1 = ?l2)]
+).
+
+% Main correctness theorem.
+:- theorem(prime_factors:correctness,
+all [n,l]: succeeds prime_factors(?n,?l) =>
+  succeeds prod(?l,?n) & succeeds ascending(?l) &
+  (all x: succeeds member(?x,?l) => succeeds is_prime(?x)),
+assume(succeeds prime_factors(?n,?l),
+ [succeeds prod(?l,?n) by lemma(prime_factors:prod),
+  succeeds ascending(?l) by lemma(prime_factors:ascending),
+  all x: succeeds member(?x,?l) => succeeds is_prime(?x) & div(?x,?n)
+   by lemma(prime_factors:member),
+  assume(succeeds member(?x,?l),
+   [succeeds is_prime(?x) & div(?x,?n)],
+   succeeds is_prime(?x))],
+ succeeds prod(?l,?n) & succeeds ascending(?l) &
+ (all x: succeeds member(?x,?l) => succeeds is_prime(?x)))
+).
+
+:- bye(p35).
