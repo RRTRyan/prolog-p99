@@ -1,0 +1,197 @@
+/* p04.pr — Formal proofs for P04: Find the number of elements of a list */
+
+:- initialize.
+
+:- tex_file($(tmp)/p04).
+:- thm_file($(tmp)/p04).
+
+:- needs_gr($(tmp)/p04).
+:- needs_gr($(lib)/nat/nat).
+:- needs_thm($(lib)/nat/nat).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/list/list).
+
+% ============================================================
+% 1. Equivalence with the library predicate length/2
+% ============================================================
+
+:- lemma(my_length:length,
+all [l,n]: succeeds my_length(?l,?n) => succeeds length(?l,?n),
+induction(
+ [all [l,n]: succeeds my_length(?l,?n) => succeeds length(?l,?n)],
+ [step([],
+   [],
+   succeeds length([],0),
+   succeeds length([],0)),
+  step([x,l,n],
+   [succeeds length(?l,?n),
+    succeeds my_length(?l,?n)],
+   succeeds length([?x|?l],s(?n)),
+   succeeds length([?x|?l],s(?n)))])
+).
+
+:- lemma(length:my_length,
+all [l,n]: succeeds length(?l,?n) => succeeds my_length(?l,?n),
+induction(
+ [all [l,n]: succeeds length(?l,?n) => succeeds my_length(?l,?n)],
+ [step([],
+   [],
+   succeeds my_length([],0),
+   succeeds my_length([],0)),
+  step([x,l,n],
+   [succeeds my_length(?l,?n),
+    succeeds length(?l,?n)],
+   succeeds my_length([?x|?l],s(?n)),
+   succeeds my_length([?x|?l],s(?n)))])
+).
+
+:- theorem(my_length:equivalence,
+all [l,n]: succeeds my_length(?l,?n) <=> succeeds length(?l,?n),
+[assume(succeeds my_length(?l,?n),
+  succeeds length(?l,?n) by lemma(my_length:length),
+  succeeds length(?l,?n)),
+ assume(succeeds length(?l,?n),
+  succeeds my_length(?l,?n) by lemma(length:my_length),
+  succeeds my_length(?l,?n)),
+ succeeds my_length(?l,?n) <=> succeeds length(?l,?n)]
+).
+
+% ============================================================
+% 2. Types
+% ============================================================
+
+:- lemma(my_length:types,
+all [l,n]: succeeds my_length(?l,?n) => succeeds list(?l) & succeeds nat(?n),
+assume(succeeds my_length(?l,?n),
+ [succeeds length(?l,?n) by lemma(my_length:length),
+  succeeds list(?l) & succeeds nat(?n) by lemma(length:types)],
+ succeeds list(?l) & succeeds nat(?n))
+).
+
+% ============================================================
+% 3. Termination (on the list, and on the counter)
+% ============================================================
+
+:- lemma(my_length:termination:1,
+all [l,n]: succeeds list(?l) => terminates my_length(?l,?n),
+[induction(
+  [all l: succeeds list(?l) => (all n: terminates my_length(?l,?n))],
+  [step([],
+    [],
+    terminates my_length([],?n) by completion,
+    all n: terminates my_length([],?n)),
+   step([x,l],
+    [all n: terminates my_length(?l,?n),
+     succeeds list(?l)],
+    [all m: ?n = s(?m) => terminates my_length(?l,?m),
+     terminates my_length([?x|?l],?n) by completion],
+    all n: terminates my_length([?x|?l],?n))]),
+ assume(succeeds list(?l),
+  [all n: terminates my_length(?l,?n),
+   terminates my_length(?l,?n)],
+  terminates my_length(?l,?n))]
+).
+
+:- lemma(my_length:termination:2,
+all [l,n]: succeeds nat(?n) => terminates my_length(?l,?n),
+[induction(
+  [all n: succeeds nat(?n) => (all l: terminates my_length(?l,?n))],
+  [step([],
+    [],
+    terminates my_length(?l,0) by completion,
+    all l: terminates my_length(?l,0)),
+   step([n],
+    [all l: terminates my_length(?l,?n),
+     succeeds nat(?n)],
+    [all [x,l1]: ?l = [?x|?l1] => terminates my_length(?l1,?n),
+     terminates my_length(?l,s(?n)) by completion],
+    all l: terminates my_length(?l,s(?n)))]),
+ assume(succeeds nat(?n),
+  [all l: terminates my_length(?l,?n),
+   terminates my_length(?l,?n)],
+  terminates my_length(?l,?n))]
+).
+
+% ============================================================
+% 4. Groundness
+% ============================================================
+
+:- lemma(my_length:ground,
+all [l,n]: succeeds my_length(?l,?n) => gr(?n),
+assume(succeeds my_length(?l,?n),
+ [succeeds length(?l,?n) by lemma(my_length:length),
+  gr(?n) by lemma(length:ground)],
+ gr(?n))
+).
+
+% ============================================================
+% 5. Existence and uniqueness
+% ============================================================
+
+:- lemma(my_length:existence,
+all l: succeeds list(?l) => (ex n: succeeds my_length(?l,?n)),
+assume(succeeds list(?l),
+ [ex n: succeeds length(?l,?n) by lemma(length:existence),
+  exist(n,
+   succeeds length(?l,?n),
+   [succeeds my_length(?l,?n) by lemma(length:my_length),
+    ex n: succeeds my_length(?l,?n)],
+   ex n: succeeds my_length(?l,?n))],
+ ex n: succeeds my_length(?l,?n))
+).
+
+:- lemma(my_length:uniqueness,
+all [l,m,n]: succeeds my_length(?l,?m) & succeeds my_length(?l,?n) =>
+  ?m = ?n,
+assume(succeeds my_length(?l,?m) & succeeds my_length(?l,?n),
+ [succeeds length(?l,?m) by lemma(my_length:length),
+  succeeds length(?l,?n) by lemma(my_length:length),
+  ?m = ?n by lemma(length:uniqueness)],
+ ?m = ?n)
+).
+
+% ============================================================
+% 6. Link with the length function lh
+% ============================================================
+
+:- corollary(my_length:lh,
+all l: succeeds list(?l) => succeeds my_length(?l,lh(?l)),
+assume(succeeds list(?l),
+ [succeeds length(?l,lh(?l)) by existence(lh,1),
+  succeeds my_length(?l,lh(?l)) by lemma(length:my_length)],
+ succeeds my_length(?l,lh(?l)))
+).
+
+:- corollary(my_length:lh:equal,
+all [l,n]: succeeds my_length(?l,?n) => lh(?l) = ?n,
+assume(succeeds my_length(?l,?n),
+ [succeeds length(?l,?n) by lemma(my_length:length),
+  succeeds list(?l) & succeeds nat(?n) by lemma(length:types),
+  lh(?l) = ?n by uniqueness(lh,1)],
+ lh(?l) = ?n)
+).
+
+% ============================================================
+% 7. Length of a concatenation
+% ============================================================
+
+:- theorem(my_length:append,
+all [l1,l2,l3,n1,n2]: succeeds append(?l1,?l2,?l3) &
+  succeeds my_length(?l1,?n1) & succeeds my_length(?l2,?n2) =>
+  succeeds my_length(?l3,?n1 @+ ?n2),
+assume(succeeds append(?l1,?l2,?l3) &
+  succeeds my_length(?l1,?n1) & succeeds my_length(?l2,?n2),
+ [succeeds list(?l1) & succeeds nat(?n1) by lemma(my_length:types),
+  succeeds list(?l2) & succeeds nat(?n2) by lemma(my_length:types),
+  succeeds list(?l3) by lemma(append:types:2),
+  lh(?l1) @+ lh(?l2) = lh(?l3) by corollary(append:lh),
+  lh(?l1) = ?n1 by corollary(my_length:lh:equal),
+  lh(?l2) = ?n2 by corollary(my_length:lh:equal),
+  lh(?l3) = lh(?l1) @+ lh(?l2) = ?n1 @+ ?n2,
+  lh(?l3) = ?n1 @+ ?n2,
+  succeeds my_length(?l3,lh(?l3)) by corollary(my_length:lh),
+  succeeds my_length(?l3,?n1 @+ ?n2)],
+ succeeds my_length(?l3,?n1 @+ ?n2))
+).
+
+:- bye(p04).
