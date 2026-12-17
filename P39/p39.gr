@@ -1,0 +1,16 @@
+:- assert_clauses(n(prime_list,3),[
+ clause([n(prime_list,3),$(a),$(b),$(l)],
+  [&,[n(range,3),$(a),$(b),$(r)],[n(filter_primes,2),$(r),$(l)]],
+  [a,b,l,r]/0)
+]).
+
+:- assert_clauses(n(filter_primes,2),[
+ clause([n(filter_primes,2),[n([],0)],[n([],0)]],
+  [&],
+  []/0),
+ clause([n(filter_primes,2),[n('.',2),$(x),$(xs)],$(l)],
+  [&,[\/,[&,[n(is_prime,1),$(x)],[=,$(l),[n('.',2),$(x),$(l1)]]],
+         [&,[~,[n(is_prime,1),$(x)]],[=,$(l),$(l1)]]],
+     [n(filter_primes,2),$(xs),$(l1)]],
+  [x,xs,l,l1]/0)
+]).

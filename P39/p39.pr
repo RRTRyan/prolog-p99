@@ -1,0 +1,369 @@
+/* p39.pr — Formal proofs for P39: A list of prime numbers in a range */
+
+:- initialize.
+
+:- tex_file($(tmp)/p39).
+:- thm_file($(tmp)/p39).
+
+:- needs_gr($(tmp)/p39).
+:- needs_gr($(tmp)/p22).           % range/3
+:- needs_thm($(tmp)/p22).
+:- needs_gr($(tmp)/p31).           % is_prime/1
+:- needs_thm($(tmp)/p31).
+:- needs_gr($(tmp)/p19).
+:- needs_gr($(tmp)/p17).
+:- needs_gr($(tmp)/p04).
+:- needs_gr($(lib)/nat/nat).
+:- needs_thm($(lib)/nat/nat).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/list/list).
+:- needs_gr($(lib)/nat/gcd).
+:- needs_thm($(tmp)/gcd).
+
+% ============================================================
+% Part A. filter_primes/2
+% ============================================================
+
+:- lemma(filter_primes:types,
+all [r,l]: succeeds filter_primes(?r,?l) => succeeds list(?r) & succeeds list(?l),
+induction(
+ [all [r,l]: succeeds filter_primes(?r,?l) => succeeds list(?r) & succeeds list(?l)],
+ [step([], [], [], succeeds list([]) & succeeds list([])),
+  step([x,xs,l,l1],
+   [succeeds list(?xs) & succeeds list(?l1),
+    succeeds is_prime(?x) & ?l = [?x|?l1] \/ fails is_prime(?x) & ?l = ?l1,
+    succeeds filter_primes(?xs,?l1)],
+   [succeeds list([?x|?xs]),
+    cases(
+     succeeds is_prime(?x) & ?l = [?x|?l1], succeeds list(?l),
+     fails is_prime(?x) & ?l = ?l1, succeeds list(?l),
+     succeeds list(?l))],
+   succeeds list([?x|?xs]) & succeeds list(?l))])
+).
+
+:- lemma(filter_primes:ground,
+all [r,l]: succeeds filter_primes(?r,?l) & gr(?r) => gr(?l),
+[induction(
+  [all [r,l]: succeeds filter_primes(?r,?l) => gr(?r) => gr(?l)],
+  [step([], [], [], gr([]) => gr([])),
+   step([x,xs,l,l1],
+    [gr(?xs) => gr(?l1),
+     succeeds is_prime(?x) & ?l = [?x|?l1] \/ fails is_prime(?x) & ?l = ?l1,
+     succeeds filter_primes(?xs,?l1)],
+    assume(gr([?x|?xs]),
+     [gr(?l1),
+      cases(
+       succeeds is_prime(?x) & ?l = [?x|?l1], [gr(?x), gr([?x|?l1]), gr(?l)],
+       fails is_prime(?x) & ?l = ?l1, gr(?l),
+       gr(?l))],
+     gr(?l)),
+    gr([?x|?xs]) => gr(?l))]),
+ assume(succeeds filter_primes(?r,?l) & gr(?r), [gr(?r) => gr(?l), gr(?l)], gr(?l))]
+).
+
+% Characterisation: the members of L are exactly the primes in R.
+:- theorem(filter_primes:member,
+all [r,l,y]: succeeds filter_primes(?r,?l) =>
+  (succeeds member(?y,?l) <=> succeeds member(?y,?r) & succeeds is_prime(?y)),
+[induction(
+  [all [r,l]: succeeds filter_primes(?r,?l) =>
+    (all y: succeeds member(?y,?l) <=> succeeds member(?y,?r) & succeeds is_prime(?y))],
+  [step([], [],
+    [assume(succeeds member(?y,[]),
+      [def succeeds member(?y,[]) by completion, ff],
+      succeeds member(?y,[]) & succeeds is_prime(?y)),
+     assume(succeeds member(?y,[]) & succeeds is_prime(?y),
+      [def succeeds member(?y,[]) by completion, ff],
+      succeeds member(?y,[]))],
+    all y: succeeds member(?y,[]) <=> succeeds member(?y,[]) & succeeds is_prime(?y)),
+   step([x,xs,l,l1],
+    [all y: succeeds member(?y,?l1) <=> succeeds member(?y,?xs) & succeeds is_prime(?y),
+     succeeds is_prime(?x) & ?l = [?x|?l1] \/ fails is_prime(?x) & ?l = ?l1,
+     succeeds filter_primes(?xs,?l1)],
+    [assume(succeeds member(?y,?l),
+      cases(
+       succeeds is_prime(?x) & ?l = [?x|?l1],
+       [succeeds member(?y,[?x|?l1]),
+        def succeeds member(?y,[?x|?l1]) by completion,
+        cases(
+         ?y = ?x,
+         [succeeds member(?x,[?x|?xs]), succeeds member(?y,[?x|?xs])],
+         succeeds member(?y,?l1),
+         [succeeds member(?y,?l1) <=> succeeds member(?y,?xs) & succeeds is_prime(?y),
+          succeeds member(?y,?xs) & succeeds is_prime(?y),
+          succeeds member(?y,[?x|?xs])],
+         succeeds member(?y,[?x|?xs]) & succeeds is_prime(?y))],
+       fails is_prime(?x) & ?l = ?l1,
+       [succeeds member(?y,?l1),
+        succeeds member(?y,?l1) <=> succeeds member(?y,?xs) & succeeds is_prime(?y),
+        succeeds member(?y,?xs) & succeeds is_prime(?y),
+        succeeds member(?y,[?x|?xs])],
+       succeeds member(?y,[?x|?xs]) & succeeds is_prime(?y)),
+      succeeds member(?y,[?x|?xs]) & succeeds is_prime(?y)),
+     assume(succeeds member(?y,[?x|?xs]) & succeeds is_prime(?y),
+      [def succeeds member(?y,[?x|?xs]) by completion,
+       cases(
+        ?y = ?x,
+        cases(
+         succeeds is_prime(?x) & ?l = [?x|?l1],
+         [succeeds member(?x,[?x|?l1]), succeeds member(?y,?l)],
+         fails is_prime(?x) & ?l = ?l1,
+         [succeeds is_prime(?x), ff],
+         succeeds member(?y,?l)),
+        succeeds member(?y,?xs),
+        [succeeds member(?y,?l1) <=> succeeds member(?y,?xs) & succeeds is_prime(?y),
+         succeeds member(?y,?xs) & succeeds is_prime(?y),
+         succeeds member(?y,?l1),
+         cases(
+          succeeds is_prime(?x) & ?l = [?x|?l1],
+          [succeeds member(?y,[?x|?l1]), succeeds member(?y,?l)],
+          fails is_prime(?x) & ?l = ?l1,
+          succeeds member(?y,?l),
+          succeeds member(?y,?l))],
+        succeeds member(?y,?l))],
+      succeeds member(?y,?l))],
+    all y: succeeds member(?y,?l) <=> succeeds member(?y,[?x|?xs]) & succeeds is_prime(?y))]),
+ assume(succeeds filter_primes(?r,?l),
+  [all y: succeeds member(?y,?l) <=> succeeds member(?y,?r) & succeeds is_prime(?y),
+   succeeds member(?y,?l) <=> succeeds member(?y,?r) & succeeds is_prime(?y)],
+  succeeds member(?y,?l) <=> succeeds member(?y,?r) & succeeds is_prime(?y))]
+).
+
+:- lemma(filter_primes:termination,
+all [r,l]: succeeds list(?r) & (all x: succeeds member(?x,?r) => succeeds nat(?x)) =>
+  terminates filter_primes(?r,?l),
+[induction(
+  [all r: succeeds list(?r) => (all x: succeeds member(?x,?r) => succeeds nat(?x)) =>
+    (all l: terminates filter_primes(?r,?l))],
+  [step([], [],
+    assume(all x: succeeds member(?x,[]) => succeeds nat(?x),
+     terminates filter_primes([],?l) by completion,
+     all l: terminates filter_primes([],?l)),
+    (all x: succeeds member(?x,[]) => succeeds nat(?x)) =>
+    (all l: terminates filter_primes([],?l))),
+   step([x,xs],
+    [(all x: succeeds member(?x,?xs) => succeeds nat(?x)) =>
+     (all l: terminates filter_primes(?xs,?l)),
+     succeeds list(?xs)],
+    assume(all y: succeeds member(?y,[?x|?xs]) => succeeds nat(?y),
+     [succeeds member(?x,[?x|?xs]),
+      succeeds nat(?x),
+      assume(succeeds member(?y,?xs),
+       [succeeds member(?y,[?x|?xs]), succeeds nat(?y)],
+       succeeds nat(?y)),
+      all l: terminates filter_primes(?xs,?l),
+      terminates is_prime(?x) by lemma(is_prime:termination),
+      gr(?x) by lemma(nat:ground),
+      terminates (is_prime(?x) & ?l = [?x|?l1]),
+      terminates (~ is_prime(?x) & ?l = ?l1),
+      terminates filter_primes(?xs,?l1),
+      terminates ((is_prime(?x) & ?l = [?x|?l1] \/ ~ is_prime(?x) & ?l = ?l1) &
+                  filter_primes(?xs,?l1)),
+      all l1: terminates ((is_prime(?x) & ?l = [?x|?l1] \/ ~ is_prime(?x) & ?l = ?l1) &
+                  filter_primes(?xs,?l1)),
+      terminates filter_primes([?x|?xs],?l) by completion],
+     all l: terminates filter_primes([?x|?xs],?l)),
+    (all y: succeeds member(?y,[?x|?xs]) => succeeds nat(?y)) =>
+    (all l: terminates filter_primes([?x|?xs],?l)))]),
+ assume(succeeds list(?r) & (all x: succeeds member(?x,?r) => succeeds nat(?x)),
+  [(all x: succeeds member(?x,?r) => succeeds nat(?x)) =>
+   (all l: terminates filter_primes(?r,?l)),
+   terminates filter_primes(?r,?l)],
+  terminates filter_primes(?r,?l))]
+).
+
+:- lemma(filter_primes:existence,
+all r: succeeds list(?r) & (all x: succeeds member(?x,?r) => succeeds nat(?x)) =>
+  (ex l: succeeds filter_primes(?r,?l)),
+[induction(
+  [all r: succeeds list(?r) => (all x: succeeds member(?x,?r) => succeeds nat(?x)) =>
+    (ex l: succeeds filter_primes(?r,?l))],
+  [step([], [],
+    assume(all x: succeeds member(?x,[]) => succeeds nat(?x),
+     [succeeds filter_primes([],[]), ex l: succeeds filter_primes([],?l)],
+     ex l: succeeds filter_primes([],?l)),
+    (all x: succeeds member(?x,[]) => succeeds nat(?x)) =>
+    (ex l: succeeds filter_primes([],?l))),
+   step([x,xs],
+    [(all x: succeeds member(?x,?xs) => succeeds nat(?x)) =>
+     (ex l: succeeds filter_primes(?xs,?l)),
+     succeeds list(?xs)],
+    assume(all y: succeeds member(?y,[?x|?xs]) => succeeds nat(?y),
+     [succeeds member(?x,[?x|?xs]),
+      succeeds nat(?x),
+      assume(succeeds member(?y,?xs),
+       [succeeds member(?y,[?x|?xs]), succeeds nat(?y)],
+       succeeds nat(?y)),
+      ex l: succeeds filter_primes(?xs,?l),
+      exist(l1, succeeds filter_primes(?xs,?l1),
+       [terminates is_prime(?x) by lemma(is_prime:termination),
+        succeeds is_prime(?x) \/ fails is_prime(?x),
+        cases(
+         succeeds is_prime(?x),
+         [[?x|?l1] = [?x|?l1],
+          succeeds filter_primes([?x|?xs],[?x|?l1]) by sld,
+          ex l: succeeds filter_primes([?x|?xs],?l)],
+         fails is_prime(?x),
+         [?l1 = ?l1,
+          succeeds filter_primes([?x|?xs],?l1) by sld,
+          ex l: succeeds filter_primes([?x|?xs],?l)],
+         ex l: succeeds filter_primes([?x|?xs],?l))],
+       ex l: succeeds filter_primes([?x|?xs],?l))],
+     ex l: succeeds filter_primes([?x|?xs],?l)),
+    (all y: succeeds member(?y,[?x|?xs]) => succeeds nat(?y)) =>
+    (ex l: succeeds filter_primes([?x|?xs],?l)))]),
+ assume(succeeds list(?r) & (all x: succeeds member(?x,?r) => succeeds nat(?x)),
+  [(all x: succeeds member(?x,?r) => succeeds nat(?x)) =>
+   (ex l: succeeds filter_primes(?r,?l)),
+   ex l: succeeds filter_primes(?r,?l)],
+  ex l: succeeds filter_primes(?r,?l))]
+).
+
+:- lemma(filter_primes:uniqueness,
+all [r,l1,l2]: succeeds filter_primes(?r,?l1) & succeeds filter_primes(?r,?l2) =>
+  ?l1 = ?l2,
+[induction(
+  [all [r,l1]: succeeds filter_primes(?r,?l1) =>
+    (all l2: succeeds filter_primes(?r,?l2) => ?l1 = ?l2)],
+  [step([], [],
+    assume(succeeds filter_primes([],?l2),
+     [def succeeds filter_primes([],?l2) by completion], [] = ?l2),
+    all l2: succeeds filter_primes([],?l2) => [] = ?l2),
+   step([x,xs,l,l1],
+    [all l2: succeeds filter_primes(?xs,?l2) => ?l1 = ?l2,
+     succeeds is_prime(?x) & ?l = [?x|?l1] \/ fails is_prime(?x) & ?l = ?l1,
+     succeeds filter_primes(?xs,?l1)],
+    assume(succeeds filter_primes([?x|?xs],?l2),
+     [def succeeds filter_primes([?x|?xs],?l2) by completion,
+      exist(l3,
+       (succeeds is_prime(?x) & ?l2 = [?x|?l3] \/ fails is_prime(?x) & ?l2 = ?l3) &
+       succeeds filter_primes(?xs,?l3),
+       [?l1 = ?l3,
+        cases(
+         succeeds is_prime(?x) & ?l = [?x|?l1],
+         cases(
+          succeeds is_prime(?x) & ?l2 = [?x|?l3], ?l = ?l2,
+          fails is_prime(?x) & ?l2 = ?l3, [ff], ?l = ?l2),
+         fails is_prime(?x) & ?l = ?l1,
+         cases(
+          succeeds is_prime(?x) & ?l2 = [?x|?l3], [ff],
+          fails is_prime(?x) & ?l2 = ?l3, ?l = ?l2, ?l = ?l2),
+         ?l = ?l2)],
+       ?l = ?l2)],
+     ?l = ?l2),
+    all l2: succeeds filter_primes([?x|?xs],?l2) => ?l = ?l2)]),
+ assume(succeeds filter_primes(?r,?l1) & succeeds filter_primes(?r,?l2),
+  [all l2: succeeds filter_primes(?r,?l2) => ?l1 = ?l2, ?l1 = ?l2], ?l1 = ?l2)]
+).
+
+% ============================================================
+% Part B. prime_list/3
+% ============================================================
+
+:- lemma(range:nat,
+all [a,b,r]: succeeds range(?a,?b,?r) => (all x: succeeds member(?x,?r) => succeeds nat(?x)),
+assume(succeeds range(?a,?b,?r),
+ assume(succeeds member(?x,?r),
+  [succeeds member(?x,?r) <=> succeeds ?a @=< ?x & succeeds ?x @=< ?b
+    by theorem(range:member),
+   succeeds ?a @=< ?x & succeeds ?x @=< ?b,
+   succeeds nat(?x) by lemma(leq:types)],
+  succeeds nat(?x)),
+ all x: succeeds member(?x,?r) => succeeds nat(?x))
+).
+
+% Functional correctness: exactly the primes between A and B.
+:- theorem(prime_list:member,
+all [a,b,l,x]: succeeds prime_list(?a,?b,?l) =>
+  (succeeds member(?x,?l) <=>
+   succeeds ?a @=< ?x & succeeds ?x @=< ?b & succeeds is_prime(?x)),
+assume(succeeds prime_list(?a,?b,?l),
+ [def succeeds prime_list(?a,?b,?l) by completion,
+  exist(r, succeeds range(?a,?b,?r) & succeeds filter_primes(?r,?l),
+   [succeeds member(?x,?l) <=> succeeds member(?x,?r) & succeeds is_prime(?x)
+     by theorem(filter_primes:member),
+    succeeds member(?x,?r) <=> succeeds ?a @=< ?x & succeeds ?x @=< ?b
+     by theorem(range:member),
+    assume(succeeds member(?x,?l),
+     [succeeds member(?x,?r) & succeeds is_prime(?x),
+      succeeds ?a @=< ?x & succeeds ?x @=< ?b],
+     succeeds ?a @=< ?x & succeeds ?x @=< ?b & succeeds is_prime(?x)),
+    assume(succeeds ?a @=< ?x & succeeds ?x @=< ?b & succeeds is_prime(?x),
+     [succeeds ?a @=< ?x & succeeds ?x @=< ?b,
+      succeeds member(?x,?r),
+      succeeds member(?x,?r) & succeeds is_prime(?x),
+      succeeds member(?x,?l)],
+     succeeds member(?x,?l))],
+   succeeds member(?x,?l) <=>
+   succeeds ?a @=< ?x & succeeds ?x @=< ?b & succeeds is_prime(?x))],
+ succeeds member(?x,?l) <=>
+ succeeds ?a @=< ?x & succeeds ?x @=< ?b & succeeds is_prime(?x))
+).
+
+:- lemma(prime_list:types,
+all [a,b,l]: succeeds prime_list(?a,?b,?l) => succeeds list(?l),
+assume(succeeds prime_list(?a,?b,?l),
+ [def succeeds prime_list(?a,?b,?l) by completion,
+  exist(r, succeeds range(?a,?b,?r) & succeeds filter_primes(?r,?l),
+   succeeds list(?r) & succeeds list(?l) by lemma(filter_primes:types),
+   succeeds list(?l))],
+ succeeds list(?l))
+).
+
+:- lemma(prime_list:ground,
+all [a,b,l]: succeeds prime_list(?a,?b,?l) => gr(?l),
+assume(succeeds prime_list(?a,?b,?l),
+ [def succeeds prime_list(?a,?b,?l) by completion,
+  exist(r, succeeds range(?a,?b,?r) & succeeds filter_primes(?r,?l),
+   [gr(?r) by lemma(range:ground), gr(?l) by lemma(filter_primes:ground)],
+   gr(?l))],
+ gr(?l))
+).
+
+:- theorem(prime_list:termination,
+all [a,b,l]: succeeds nat(?a) & succeeds nat(?b) => terminates prime_list(?a,?b,?l),
+assume(succeeds nat(?a) & succeeds nat(?b),
+ [terminates range(?a,?b,?r) by lemma(range:termination),
+  assume(succeeds range(?a,?b,?r),
+   [succeeds nat(?a) & succeeds list(?r) & succeeds ?a @=< ?b by lemma(range:types),
+    all x: succeeds member(?x,?r) => succeeds nat(?x) by lemma(range:nat),
+    terminates filter_primes(?r,?l) by lemma(filter_primes:termination)],
+   terminates filter_primes(?r,?l)),
+  terminates (range(?a,?b,?r) & filter_primes(?r,?l)),
+  all r: terminates (range(?a,?b,?r) & filter_primes(?r,?l)),
+  terminates prime_list(?a,?b,?l) by completion],
+ terminates prime_list(?a,?b,?l))
+).
+
+:- theorem(prime_list:existence,
+all [a,b]: succeeds nat(?b) & succeeds ?a @=< ?b => (ex l: succeeds prime_list(?a,?b,?l)),
+assume(succeeds nat(?b) & succeeds ?a @=< ?b,
+ [ex r: succeeds range(?a,?b,?r) by theorem(range:existence),
+  exist(r, succeeds range(?a,?b,?r),
+   [succeeds nat(?a) & succeeds list(?r) & succeeds ?a @=< ?b by lemma(range:types),
+    all x: succeeds member(?x,?r) => succeeds nat(?x) by lemma(range:nat),
+    ex l: succeeds filter_primes(?r,?l) by lemma(filter_primes:existence),
+    exist(l, succeeds filter_primes(?r,?l),
+     [succeeds prime_list(?a,?b,?l), ex l: succeeds prime_list(?a,?b,?l)],
+     ex l: succeeds prime_list(?a,?b,?l))],
+   ex l: succeeds prime_list(?a,?b,?l))],
+ ex l: succeeds prime_list(?a,?b,?l))
+).
+
+:- theorem(prime_list:uniqueness,
+all [a,b,l1,l2]: succeeds prime_list(?a,?b,?l1) & succeeds prime_list(?a,?b,?l2) =>
+  ?l1 = ?l2,
+assume(succeeds prime_list(?a,?b,?l1) & succeeds prime_list(?a,?b,?l2),
+ [def succeeds prime_list(?a,?b,?l1) by completion,
+  def succeeds prime_list(?a,?b,?l2) by completion,
+  exist(r1, succeeds range(?a,?b,?r1) & succeeds filter_primes(?r1,?l1),
+   exist(r2, succeeds range(?a,?b,?r2) & succeeds filter_primes(?r2,?l2),
+    [?r1 = ?r2 by lemma(range:uniqueness),
+     succeeds filter_primes(?r1,?l2),
+     ?l1 = ?l2 by lemma(filter_primes:uniqueness)],
+    ?l1 = ?l2),
+   ?l1 = ?l2)],
+ ?l1 = ?l2)
+).
+
+:- bye(p39).
