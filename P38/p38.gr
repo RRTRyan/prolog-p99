@@ -1,0 +1,5 @@
+:- assert_clauses(n(phi_agree,2),[
+ clause([n(phi_agree,2),$(n),$(phi)],
+  [&,[n(totient_phi,2),$(n),$(phi)],[n(totient_phi_2,2),$(n),$(phi)]],
+  [n,phi]/0)
+]).

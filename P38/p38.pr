@@ -1,0 +1,72 @@
+/* p38.pr — Formal proofs for P38: Comparing the two totient methods */
+
+:- initialize.
+
+:- tex_file($(tmp)/p38).
+:- thm_file($(tmp)/p38).
+
+:- needs_gr($(tmp)/p38).
+:- needs_gr($(tmp)/p37).           % totient_phi_2/2
+:- needs_thm($(tmp)/p37).
+:- needs_gr($(tmp)/p36).
+:- needs_gr($(tmp)/p35).
+:- needs_gr($(tmp)/p34).           % totient_phi/2
+:- needs_thm($(tmp)/p34).
+:- needs_gr($(tmp)/p33).
+:- needs_gr($(tmp)/p31).
+:- needs_gr($(tmp)/p19).
+:- needs_gr($(tmp)/p17).
+:- needs_gr($(tmp)/p10).
+:- needs_gr($(tmp)/p09).
+:- needs_gr($(tmp)/p04).
+:- needs_gr($(lib)/nat/nat).
+:- needs_thm($(lib)/nat/nat).
+:- needs_gr($(lib)/list/list).
+:- needs_gr($(lib)/nat/gcd).
+
+% Both methods are functions on the positive naturals, so they agree on N
+% exactly when phi_agree(N,_) succeeds.
+:- theorem(phi_agree:characterisation,
+all [n,p1,p2]: succeeds totient_phi(?n,?p1) & succeeds totient_phi_2(?n,?p2) =>
+  (succeeds phi_agree(?n,?p1) <=> ?p1 = ?p2),
+assume(succeeds totient_phi(?n,?p1) & succeeds totient_phi_2(?n,?p2),
+ [assume(succeeds phi_agree(?n,?p1),
+   [def succeeds phi_agree(?n,?p1) by completion,
+    ?p1 = ?p2 by theorem(totient_phi_2:uniqueness)],
+   ?p1 = ?p2),
+  assume(?p1 = ?p2,
+   [succeeds totient_phi_2(?n,?p1), succeeds phi_agree(?n,?p1)],
+   succeeds phi_agree(?n,?p1))],
+ succeeds phi_agree(?n,?p1) <=> ?p1 = ?p2)
+).
+
+% The two methods agree on every prime: phi(p) = p - 1 (P34 and P37).
+:- theorem(phi_agree:prime,
+all p0: succeeds is_prime(s(?p0)) => succeeds phi_agree(s(?p0),?p0),
+assume(succeeds is_prime(s(?p0)),
+ [succeeds totient_phi(s(?p0),?p0) by theorem(totient_phi:prime),
+  succeeds totient_phi_2(s(?p0),?p0) by theorem(totient_phi_2:prime),
+  succeeds phi_agree(s(?p0),?p0)],
+ succeeds phi_agree(s(?p0),?p0))
+).
+
+:- lemma(phi_agree:termination,
+all [n,phi]: succeeds nat(?n) => terminates phi_agree(?n,?phi),
+assume(succeeds nat(?n),
+ [terminates totient_phi(?n,?phi) by lemma(totient_phi:termination),
+  terminates totient_phi_2(?n,?phi) by theorem(totient_phi_2:termination),
+  terminates (totient_phi(?n,?phi) & totient_phi_2(?n,?phi)),
+  terminates phi_agree(?n,?phi) by completion],
+ terminates phi_agree(?n,?phi))
+).
+
+:- lemma(phi_agree:uniqueness,
+all [n,p1,p2]: succeeds phi_agree(?n,?p1) & succeeds phi_agree(?n,?p2) => ?p1 = ?p2,
+assume(succeeds phi_agree(?n,?p1) & succeeds phi_agree(?n,?p2),
+ [def succeeds phi_agree(?n,?p1) by completion,
+  def succeeds phi_agree(?n,?p2) by completion,
+  ?p1 = ?p2 by lemma(totient_phi:uniqueness)],
+ ?p1 = ?p2)
+).
+
+:- bye(p38).
