@@ -1,0 +1,1 @@
+% P32 defines no new predicate: gcd/3 and gcd_leq/3 are in $(lib)/nat/gcd.gr.

@@ -1,0 +1,347 @@
+/* p32.pr — Formal proofs for P32: Greatest common divisor (library gcd/3) */
+
+:- initialize.
+
+:- tex_file($(tmp)/p32).
+:- thm_file($(tmp)/p32).
+
+:- needs_gr($(lib)/nat/nat).
+:- needs_thm($(lib)/nat/nat).
+:- needs_gr($(lib)/nat/gcd).       % gcd/3, gcd_leq/3, div/2
+:- needs_thm($(tmp)/gcd).          % generated from $(lib)/nat/gcd.pr
+
+% ============================================================
+% Part A. Divisibility is antisymmetric
+% ============================================================
+
+:- lemma(times:one:inverse,
+all [z,w]: succeeds nat(?z) & succeeds nat(?w) & ?z @* ?w = s(0) => ?z = s(0),
+assume(succeeds nat(?z) & succeeds nat(?w) & ?z @* ?w = s(0),
+ [def succeeds nat(?z) by completion,
+  cases(
+   ?z = 0,
+   [0 @* ?w = 0 by corollary(times:zero),
+    0 = 0 @* ?w = ?z @* ?w = s(0),
+    0 = s(0),
+    ff],
+   ex z0: ?z = s(?z0) & succeeds nat(?z0),
+   exist(z0, ?z = s(?z0) & succeeds nat(?z0),
+    [def succeeds nat(?w) by completion,
+     cases(
+      ?w = 0,
+      [?z @* 0 = 0 by lemma(times:zero),
+       0 = ?z @* 0 = ?z @* ?w = s(0),
+       0 = s(0),
+       ff],
+      ex w0: ?w = s(?w0) & succeeds nat(?w0),
+      exist(w0, ?w = s(?w0) & succeeds nat(?w0),
+       [s(?z0) @* ?w = ?w @+ ?z0 @* ?w by corollary(times:successor),
+        s(?w0) @+ ?z0 @* ?w = s(?w0 @+ ?z0 @* ?w) by corollary(plus:successor),
+        s(?w0 @+ ?z0 @* ?w) = s(?w0) @+ ?z0 @* ?w = ?w @+ ?z0 @* ?w =
+          s(?z0) @* ?w = ?z @* ?w = s(0),
+        s(?w0 @+ ?z0 @* ?w) = s(0),
+        ?w0 @+ ?z0 @* ?w = 0,
+        succeeds plus(?w0,?z0 @* ?w,?w0 @+ ?z0 @* ?w) by existence(@+,2),
+        succeeds plus(?w0,?z0 @* ?w,0),
+        def succeeds plus(?w0,?z0 @* ?w,0) by completion,
+        ?w0 = 0 & ?z0 @* ?w = 0,
+        ?w = s(0),
+        ?z0 @* s(0) = ?z0 by corollary(times:one),
+        ?z0 = ?z0 @* s(0) = ?z0 @* ?w = 0,
+        ?z0 = 0,
+        ?z = s(0)],
+       ?z = s(0)),
+      ?z = s(0))],
+    ?z = s(0)),
+   ?z = s(0))],
+ ?z = s(0))
+).
+
+:- lemma(times:cancel:one,
+all [a,u]: succeeds nat(?a) & ?a <> 0 & succeeds nat(?u) & ?a @* ?u = ?a => ?u = s(0),
+assume(succeeds nat(?a) & ?a <> 0 & succeeds nat(?u) & ?a @* ?u = ?a,
+ [succeeds nat(0), succeeds nat(s(0)),
+  ?a @* s(0) = ?a by corollary(times:one),
+  succeeds ?u @< s(0) \/ ?u = s(0) \/ succeeds s(0) @< ?u by theorem(less:totality),
+  cases([
+   case(succeeds ?u @< s(0),
+    [succeeds ?a @* ?u @< ?a @* s(0) by lemma(times:less:second),
+     succeeds ?a @< ?a @* s(0),
+     succeeds ?a @< ?a,
+     fails ?a @< ?a by lemma(less:failure),
+     ff]),
+   case(?u = s(0), []),
+   case(succeeds s(0) @< ?u,
+    [succeeds ?a @* s(0) @< ?a @* ?u by lemma(times:less:second),
+     succeeds ?a @< ?a @* ?u,
+     succeeds ?a @< ?a,
+     fails ?a @< ?a by lemma(less:failure),
+     ff])],
+   ?u = s(0))],
+ ?u = s(0))
+).
+
+:- theorem((div):antisymmetric,
+all [a,b]: succeeds nat(?a) & succeeds nat(?b) & div(?a,?b) & div(?b,?a) => ?a = ?b,
+assume(succeeds nat(?a) & succeeds nat(?b) & div(?a,?b) & div(?b,?a),
+ [ex z: succeeds nat(?z) & ?a @* ?z = ?b by elimination(div,2),
+  ex w: succeeds nat(?w) & ?b @* ?w = ?a by elimination(div,2),
+  exist(z, succeeds nat(?z) & ?a @* ?z = ?b,
+   exist(w, succeeds nat(?w) & ?b @* ?w = ?a,
+    [def succeeds nat(?a) by completion,
+     cases(
+      ?a = 0,
+      [0 @* ?z = 0 by corollary(times:zero),
+       ?b = ?a @* ?z = 0 @* ?z = 0,
+       ?b = 0,
+       ?a = ?b],
+      ex a0: ?a = s(?a0) & succeeds nat(?a0),
+      exist(a0, ?a = s(?a0) & succeeds nat(?a0),
+       [contra(?a = 0, [s(?a0) = 0, ff]),
+        ?a <> 0,
+        ?a @* ?z @* ?w = ?a @* (?z @* ?w) by theorem(times:associative),
+        ?a @* (?z @* ?w) = ?a @* ?z @* ?w = ?b @* ?w = ?a,
+        ?a @* (?z @* ?w) = ?a,
+        succeeds nat(?z @* ?w) by corollary(times:types),
+        ?z @* ?w = s(0) by lemma(times:cancel:one),
+        ?z = s(0) by lemma(times:one:inverse),
+        ?a @* s(0) = ?a by corollary(times:one),
+        ?b = ?a @* ?z = ?a @* s(0) = ?a,
+        ?a = ?b],
+       ?a = ?b),
+      ?a = ?b)],
+    ?a = ?b),
+   ?a = ?b)],
+ ?a = ?b)
+).
+
+:- lemma((div):reflexive,
+all d: succeeds nat(?d) => div(?d,?d),
+assume(succeeds nat(?d),
+ [?d @* s(0) = ?d by corollary(times:one),
+  succeeds nat(0), succeeds nat(s(0)),
+  succeeds nat(s(0)) & ?d @* s(0) = ?d,
+  ex z: succeeds nat(?z) & ?d @* ?z = ?d,
+  div(?d,?d) by introduction(div,2)],
+ div(?d,?d))
+).
+
+:- lemma((div):zero,
+all d: succeeds nat(?d) => div(?d,0),
+assume(succeeds nat(?d),
+ [?d @* 0 = 0 by lemma(times:zero),
+  succeeds nat(0),
+  succeeds nat(0) & ?d @* 0 = 0,
+  ex z: succeeds nat(?z) & ?d @* ?z = 0,
+  div(?d,0) by introduction(div,2)],
+ div(?d,0))
+).
+
+% ============================================================
+% Part B. Existence of the gcd
+% ============================================================
+
+:- lemma(gcd:existence:bound,
+all n: succeeds nat(?n) =>
+  (all [x,y]: succeeds nat(?x) & succeeds nat(?y) &
+    succeeds ?x @+ ?y @< ?n & succeeds ?x @=< ?y =>
+    (ex d: succeeds gcd_leq(?x,?y,?d))) &
+  (all [x,y]: succeeds nat(?x) & succeeds nat(?y) &
+    succeeds ?x @+ ?y @< ?n => (ex d: succeeds gcd(?x,?y,?d))),
+induction(
+ [all n: succeeds nat(?n) =>
+   (all [x,y]: succeeds nat(?x) & succeeds nat(?y) &
+     succeeds ?x @+ ?y @< ?n & succeeds ?x @=< ?y =>
+     (ex d: succeeds gcd_leq(?x,?y,?d))) &
+   (all [x,y]: succeeds nat(?x) & succeeds nat(?y) &
+     succeeds ?x @+ ?y @< ?n => (ex d: succeeds gcd(?x,?y,?d)))],
+ [step([], [],
+   [assume(succeeds nat(?x) & succeeds nat(?y) & succeeds ?x @+ ?y @< 0 &
+     succeeds ?x @=< ?y,
+     [def succeeds ?x @+ ?y @< 0 by completion, ff],
+     ex d: succeeds gcd_leq(?x,?y,?d)),
+    assume(succeeds nat(?x) & succeeds nat(?y) & succeeds ?x @+ ?y @< 0,
+     [def succeeds ?x @+ ?y @< 0 by completion, ff],
+     ex d: succeeds gcd(?x,?y,?d))],
+   (all [x,y]: succeeds nat(?x) & succeeds nat(?y) &
+     succeeds ?x @+ ?y @< 0 & succeeds ?x @=< ?y =>
+     (ex d: succeeds gcd_leq(?x,?y,?d))) &
+   (all [x,y]: succeeds nat(?x) & succeeds nat(?y) &
+     succeeds ?x @+ ?y @< 0 => (ex d: succeeds gcd(?x,?y,?d)))),
+  step([n],
+   [(all [x,y]: succeeds nat(?x) & succeeds nat(?y) &
+      succeeds ?x @+ ?y @< ?n & succeeds ?x @=< ?y =>
+      (ex d: succeeds gcd_leq(?x,?y,?d))) &
+    (all [x,y]: succeeds nat(?x) & succeeds nat(?y) &
+      succeeds ?x @+ ?y @< ?n => (ex d: succeeds gcd(?x,?y,?d))),
+    succeeds nat(?n)],
+   [assume(succeeds nat(?x) & succeeds nat(?y) & succeeds ?x @+ ?y @< s(?n) &
+     succeeds ?x @=< ?y,
+     [?x = 0 \/ ?x <> 0,
+      cases(
+       ?x = 0,
+       [0 = 0, ?y = ?y, succeeds gcd_leq(0,?y,?y) by sld,
+        succeeds gcd_leq(?x,?y,?y), ex d: succeeds gcd_leq(?x,?y,?d)],
+       ?x <> 0,
+       [ex z: succeeds plus(?x,?z,?y) by lemma(leq:plus),
+        exist(z, succeeds plus(?x,?z,?y),
+         [succeeds nat(?z) by lemma(plus:types:3),
+          succeeds 0 @< ?x by lemma(less:different:zero),
+          succeeds ?z @< ?x @+ ?z by corollary(less:plus:first),
+          ?x @+ ?z = ?y by uniqueness(@+,2),
+          succeeds ?z @< ?y,
+          succeeds ?x @+ ?z @< ?x @+ ?y by lemma(less:plus:second),
+          succeeds ?x @+ ?z @< ?n by lemma(less:transitive:successor),
+          ex d: succeeds gcd(?x,?z,?d),
+          exist(d, succeeds gcd(?x,?z,?d),
+           [succeeds gcd_leq(?x,?y,?d) by sld, ex d: succeeds gcd_leq(?x,?y,?d)],
+           ex d: succeeds gcd_leq(?x,?y,?d))],
+         ex d: succeeds gcd_leq(?x,?y,?d))],
+       ex d: succeeds gcd_leq(?x,?y,?d))],
+     ex d: succeeds gcd_leq(?x,?y,?d)),
+    all [x,y]: succeeds nat(?x) & succeeds nat(?y) &
+     succeeds ?x @+ ?y @< s(?n) & succeeds ?x @=< ?y =>
+     (ex d: succeeds gcd_leq(?x,?y,?d)),
+    assume(succeeds nat(?x) & succeeds nat(?y) & succeeds ?x @+ ?y @< s(?n),
+     [terminates ?x @=< ?y by lemma(leq:termination:1),
+      succeeds ?x @=< ?y \/ fails ?x @=< ?y,
+      cases(
+       succeeds ?x @=< ?y,
+       [ex d: succeeds gcd_leq(?x,?y,?d),
+        exist(d, succeeds gcd_leq(?x,?y,?d),
+         [succeeds gcd(?x,?y,?d) by sld, ex d: succeeds gcd(?x,?y,?d)],
+         ex d: succeeds gcd(?x,?y,?d))],
+       fails ?x @=< ?y,
+       [succeeds ?y @=< ?x by corollary(leq:failure),
+        ?x @+ ?y = ?y @+ ?x by theorem(plus:commutative),
+        succeeds ?y @+ ?x @< s(?n),
+        ex d: succeeds gcd_leq(?y,?x,?d),
+        exist(d, succeeds gcd_leq(?y,?x,?d),
+         [succeeds gcd(?x,?y,?d) by sld, ex d: succeeds gcd(?x,?y,?d)],
+         ex d: succeeds gcd(?x,?y,?d))],
+       ex d: succeeds gcd(?x,?y,?d))],
+     ex d: succeeds gcd(?x,?y,?d))],
+   (all [x,y]: succeeds nat(?x) & succeeds nat(?y) &
+     succeeds ?x @+ ?y @< s(?n) & succeeds ?x @=< ?y =>
+     (ex d: succeeds gcd_leq(?x,?y,?d))) &
+   (all [x,y]: succeeds nat(?x) & succeeds nat(?y) &
+     succeeds ?x @+ ?y @< s(?n) => (ex d: succeeds gcd(?x,?y,?d))))])
+).
+
+:- theorem(gcd:existence,
+all [x,y]: succeeds nat(?x) & succeeds nat(?y) => (ex d: succeeds gcd(?x,?y,?d)),
+assume(succeeds nat(?x) & succeeds nat(?y),
+ [succeeds nat(?x @+ ?y) by corollary(plus:types),
+  succeeds nat(s(?x @+ ?y)),
+  (all [x1,y1]: succeeds nat(?x1) & succeeds nat(?y1) &
+    succeeds ?x1 @+ ?y1 @< s(?x @+ ?y) & succeeds ?x1 @=< ?y1 =>
+    (ex d: succeeds gcd_leq(?x1,?y1,?d))) &
+  (all [x1,y1]: succeeds nat(?x1) & succeeds nat(?y1) &
+    succeeds ?x1 @+ ?y1 @< s(?x @+ ?y) => (ex d: succeeds gcd(?x1,?y1,?d)))
+    by lemma(gcd:existence:bound),
+  succeeds ?x @+ ?y @< s(?x @+ ?y) by lemma(less:one),
+  ex d: succeeds gcd(?x,?y,?d)],
+ ex d: succeeds gcd(?x,?y,?d))
+).
+
+% ============================================================
+% Part C. Uniqueness, characterisation and consequences
+% ============================================================
+
+:- theorem(gcd:uniqueness,
+all [x,y,d1,d2]: succeeds nat(?x) & succeeds nat(?y) & succeeds gcd(?x,?y,?d1) &
+  succeeds gcd(?x,?y,?d2) => ?d1 = ?d2,
+assume(succeeds nat(?x) & succeeds nat(?y) & succeeds gcd(?x,?y,?d1) &
+  succeeds gcd(?x,?y,?d2),
+ [succeeds nat(?d1) by corollary(gcd:types),
+  succeeds nat(?d2) by corollary(gcd:types),
+  div(?d1,?x) & div(?d1,?y) by theorem(gcd:(div)),
+  div(?d2,?x) & div(?d2,?y) by theorem(gcd:(div)),
+  div(?d1,?d2) by theorem(gcd:complete),
+  div(?d2,?d1) by theorem(gcd:complete),
+  ?d1 = ?d2 by theorem((div):antisymmetric)],
+ ?d1 = ?d2)
+).
+
+% The gcd is exactly the greatest common divisor in the divisibility order.
+:- theorem(gcd:characterisation,
+all [x,y,d]: succeeds nat(?x) & succeeds nat(?y) & succeeds nat(?d) =>
+  (succeeds gcd(?x,?y,?d) <=>
+   div(?d,?x) & div(?d,?y) &
+   (all e: succeeds nat(?e) & div(?e,?x) & div(?e,?y) => div(?e,?d))),
+assume(succeeds nat(?x) & succeeds nat(?y) & succeeds nat(?d),
+ [assume(succeeds gcd(?x,?y,?d),
+   [div(?d,?x) & div(?d,?y) by theorem(gcd:(div)),
+    assume(succeeds nat(?e) & div(?e,?x) & div(?e,?y),
+     div(?e,?d) by theorem(gcd:complete),
+     div(?e,?d))],
+   div(?d,?x) & div(?d,?y) &
+   (all e: succeeds nat(?e) & div(?e,?x) & div(?e,?y) => div(?e,?d))),
+  assume(div(?d,?x) & div(?d,?y) &
+    (all e: succeeds nat(?e) & div(?e,?x) & div(?e,?y) => div(?e,?d)),
+   [ex g: succeeds gcd(?x,?y,?g) by theorem(gcd:existence),
+    exist(g, succeeds gcd(?x,?y,?g),
+     [succeeds nat(?g) by corollary(gcd:types),
+      div(?g,?x) & div(?g,?y) by theorem(gcd:(div)),
+      div(?g,?d),
+      div(?d,?g) by theorem(gcd:complete),
+      ?d = ?g by theorem((div):antisymmetric),
+      succeeds gcd(?x,?y,?d)],
+     succeeds gcd(?x,?y,?d))],
+   succeeds gcd(?x,?y,?d))],
+ succeeds gcd(?x,?y,?d) <=>
+ div(?d,?x) & div(?d,?y) &
+ (all e: succeeds nat(?e) & div(?e,?x) & div(?e,?y) => div(?e,?d)))
+).
+
+:- corollary(gcd:commutative,
+all [x,y,d]: succeeds nat(?x) & succeeds nat(?y) & succeeds gcd(?x,?y,?d) =>
+  succeeds gcd(?y,?x,?d),
+assume(succeeds nat(?x) & succeeds nat(?y) & succeeds gcd(?x,?y,?d),
+ [succeeds nat(?d) by corollary(gcd:types),
+  div(?d,?x) & div(?d,?y) by theorem(gcd:(div)),
+  assume(succeeds nat(?e) & div(?e,?y) & div(?e,?x),
+   div(?e,?d) by theorem(gcd:complete),
+   div(?e,?d)),
+  succeeds gcd(?y,?x,?d) <=>
+   div(?d,?y) & div(?d,?x) &
+   (all e: succeeds nat(?e) & div(?e,?y) & div(?e,?x) => div(?e,?d))
+   by theorem(gcd:characterisation),
+  div(?d,?y) & div(?d,?x) &
+   (all e: succeeds nat(?e) & div(?e,?y) & div(?e,?x) => div(?e,?d)) =>
+   succeeds gcd(?y,?x,?d),
+  div(?d,?y) & div(?d,?x) &
+   (all e: succeeds nat(?e) & div(?e,?y) & div(?e,?x) => div(?e,?d)),
+  succeeds gcd(?y,?x,?d)],
+ succeeds gcd(?y,?x,?d))
+).
+
+:- corollary(gcd:zero,
+all x: succeeds nat(?x) => succeeds gcd(?x,0,?x),
+assume(succeeds nat(?x),
+ [succeeds nat(0),
+  div(?x,?x) by lemma((div):reflexive),
+  div(?x,0) by lemma((div):zero),
+  assume(succeeds nat(?e) & div(?e,?x) & div(?e,0), [], div(?e,?x)),
+  succeeds gcd(?x,0,?x) <=>
+   div(?x,?x) & div(?x,0) &
+   (all e: succeeds nat(?e) & div(?e,?x) & div(?e,0) => div(?e,?x))
+   by theorem(gcd:characterisation),
+  div(?x,?x) & div(?x,0) &
+   (all e: succeeds nat(?e) & div(?e,?x) & div(?e,0) => div(?e,?x)) =>
+   succeeds gcd(?x,0,?x),
+  div(?x,?x) & div(?x,0) &
+   (all e: succeeds nat(?e) & div(?e,?x) & div(?e,0) => div(?e,?x)),
+  succeeds gcd(?x,0,?x)],
+ succeeds gcd(?x,0,?x))
+).
+
+:- lemma(gcd:ground,
+all [x,y,d]: succeeds nat(?x) & succeeds nat(?y) & succeeds gcd(?x,?y,?d) => gr(?d),
+assume(succeeds nat(?x) & succeeds nat(?y) & succeeds gcd(?x,?y,?d),
+ [succeeds nat(?d) by corollary(gcd:types),
+  gr(?d) by lemma(nat:ground)],
+ gr(?d))
+).
+
+:- bye(p32).
