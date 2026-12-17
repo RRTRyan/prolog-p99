@@ -1,0 +1,374 @@
+/* p16.pr — Formal proofs for P16: Drop every N'th element from a list */
+
+:- initialize.
+
+:- tex_file($(tmp)/p16).
+:- thm_file($(tmp)/p16).
+
+:- needs_gr($(tmp)/p16).
+:- needs_gr($(lib)/nat/nat).
+:- needs_thm($(lib)/nat/nat).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/list/list).
+
+% ============================================================
+% Part A. drop_aux/4
+% ============================================================
+
+:- lemma(drop_aux:types,
+all [l,n,r,k]: succeeds drop_aux(?l,?n,?r,?k) => succeeds list(?l) & succeeds list(?r),
+induction(
+ [all [l,n,r,k]: succeeds drop_aux(?l,?n,?r,?k) =>
+   succeeds list(?l) & succeeds list(?r)],
+ [step([n,k], [], succeeds list([]), succeeds list([]) & succeeds list([])),
+  step([x,xs,n,ys],
+   [succeeds list(?xs) & succeeds list(?ys), succeeds drop_aux(?xs,?n,?ys,?n)],
+   [], succeeds list([?x|?xs]) & succeeds list(?ys)),
+  step([x,xs,n,ys,k],
+   [succeeds list(?xs) & succeeds list(?ys), succeeds drop_aux(?xs,?n,?ys,s(?k))],
+   [], succeeds list([?x|?xs]) & succeeds list([?x|?ys]))])
+).
+
+:- lemma(drop_aux:termination,
+all [l,n,r,k]: succeeds list(?l) => terminates drop_aux(?l,?n,?r,?k),
+[induction(
+  [all l: succeeds list(?l) => (all [n,r,k]: terminates drop_aux(?l,?n,?r,?k))],
+  [step([], [],
+    terminates drop_aux([],?n,?r,?k) by completion,
+    all [n,r,k]: terminates drop_aux([],?n,?r,?k)),
+   step([x,l],
+    [all [n,r,k]: terminates drop_aux(?l,?n,?r,?k), succeeds list(?l)],
+    terminates drop_aux([?x|?l],?n,?r,?k) by completion,
+    all [n,r,k]: terminates drop_aux([?x|?l],?n,?r,?k))]),
+ assume(succeeds list(?l),
+  [all [n,r,k]: terminates drop_aux(?l,?n,?r,?k),
+   terminates drop_aux(?l,?n,?r,?k)],
+  terminates drop_aux(?l,?n,?r,?k))]
+).
+
+:- lemma(drop_aux:ground,
+all [l,n,r,k]: succeeds drop_aux(?l,?n,?r,?k) & gr(?l) => gr(?r),
+[induction(
+  [all [l,n,r,k]: succeeds drop_aux(?l,?n,?r,?k) => gr(?l) => gr(?r)],
+  [step([n,k], [], assume(gr([]), [], gr([])), gr([]) => gr([])),
+   step([x,xs,n,ys],
+    [gr(?xs) => gr(?ys), succeeds drop_aux(?xs,?n,?ys,?n)],
+    assume(gr([?x|?xs]), [gr(?xs), gr(?ys)], gr(?ys)),
+    gr([?x|?xs]) => gr(?ys)),
+   step([x,xs,n,ys,k],
+    [gr(?xs) => gr(?ys), succeeds drop_aux(?xs,?n,?ys,s(?k))],
+    assume(gr([?x|?xs]), [gr(?x), gr(?xs), gr(?ys)], gr([?x|?ys])),
+    gr([?x|?xs]) => gr([?x|?ys]))]),
+ assume(succeeds drop_aux(?l,?n,?r,?k) & gr(?l),
+  [gr(?l) => gr(?r), gr(?r)],
+  gr(?r))]
+).
+
+:- lemma(drop_aux:uniqueness,
+all [l,n,r,k,w]: succeeds drop_aux(?l,?n,?r,?k) & succeeds drop_aux(?l,?n,?w,?k) =>
+  ?r = ?w,
+[induction(
+  [all [l,n,r,k]: succeeds drop_aux(?l,?n,?r,?k) =>
+    (all w: succeeds drop_aux(?l,?n,?w,?k) => ?r = ?w)],
+  [step([n,k], [],
+    assume(succeeds drop_aux([],?n,?w,?k),
+     [def succeeds drop_aux([],?n,?w,?k) by completion, [] = ?w],
+     [] = ?w),
+    all w: succeeds drop_aux([],?n,?w,?k) => [] = ?w),
+   step([x,xs,n,ys],
+    [all w: succeeds drop_aux(?xs,?n,?w,?n) => ?ys = ?w,
+     succeeds drop_aux(?xs,?n,?ys,?n)],
+    assume(succeeds drop_aux([?x|?xs],?n,?w,s(0)),
+     [def succeeds drop_aux([?x|?xs],?n,?w,s(0)) by completion,
+      succeeds drop_aux(?xs,?n,?w,?n),
+      ?ys = ?w],
+     ?ys = ?w),
+    all w: succeeds drop_aux([?x|?xs],?n,?w,s(0)) => ?ys = ?w),
+   step([x,xs,n,ys,k],
+    [all w: succeeds drop_aux(?xs,?n,?w,s(?k)) => ?ys = ?w,
+     succeeds drop_aux(?xs,?n,?ys,s(?k))],
+    assume(succeeds drop_aux([?x|?xs],?n,?w,s(s(?k))),
+     [def succeeds drop_aux([?x|?xs],?n,?w,s(s(?k))) by completion,
+      ex ys0: ?w = [?x|?ys0] & succeeds drop_aux(?xs,?n,?ys0,s(?k)),
+      exist(ys0,
+       ?w = [?x|?ys0] & succeeds drop_aux(?xs,?n,?ys0,s(?k)),
+       [?ys = ?ys0, [?x|?ys] = ?w],
+       [?x|?ys] = ?w)],
+     [?x|?ys] = ?w),
+    all w: succeeds drop_aux([?x|?xs],?n,?w,s(s(?k))) => [?x|?ys] = ?w)]),
+ assume(succeeds drop_aux(?l,?n,?r,?k) & succeeds drop_aux(?l,?n,?w,?k),
+  [all w: succeeds drop_aux(?l,?n,?w,?k) => ?r = ?w, ?r = ?w],
+  ?r = ?w)]
+).
+
+:- lemma(drop_aux:existence,
+all [l,m,j]: succeeds list(?l) & succeeds nat(?m) & succeeds nat(?j) =>
+  (ex r: succeeds drop_aux(?l,s(?m),?r,s(?j))),
+[induction(
+  [all l: succeeds list(?l) =>
+    (all [m,j]: succeeds nat(?m) & succeeds nat(?j) =>
+      (ex r: succeeds drop_aux(?l,s(?m),?r,s(?j))))],
+  [step([], [],
+    assume(succeeds nat(?m) & succeeds nat(?j),
+     [succeeds drop_aux([],s(?m),[],s(?j)),
+      ex r: succeeds drop_aux([],s(?m),?r,s(?j))],
+     ex r: succeeds drop_aux([],s(?m),?r,s(?j))),
+    all [m,j]: succeeds nat(?m) & succeeds nat(?j) =>
+      (ex r: succeeds drop_aux([],s(?m),?r,s(?j)))),
+   step([x,l],
+    [all [m,j]: succeeds nat(?m) & succeeds nat(?j) =>
+       (ex r: succeeds drop_aux(?l,s(?m),?r,s(?j))),
+     succeeds list(?l)],
+    assume(succeeds nat(?m) & succeeds nat(?j),
+     [def succeeds nat(?j) by completion,
+      cases(
+       ?j = 0,
+       [succeeds nat(?m) & succeeds nat(?m),
+        ex r: succeeds drop_aux(?l,s(?m),?r,s(?m)),
+        exist(r,
+         succeeds drop_aux(?l,s(?m),?r,s(?m)),
+         [succeeds drop_aux([?x|?l],s(?m),?r,s(0)),
+          succeeds drop_aux([?x|?l],s(?m),?r,s(?j)),
+          ex r: succeeds drop_aux([?x|?l],s(?m),?r,s(?j))],
+         ex r: succeeds drop_aux([?x|?l],s(?m),?r,s(?j)))],
+       ex j1: ?j = s(?j1) & succeeds nat(?j1),
+       [exist(j1,
+         ?j = s(?j1) & succeeds nat(?j1),
+         [succeeds nat(?m) & succeeds nat(?j1),
+          ex r: succeeds drop_aux(?l,s(?m),?r,s(?j1)),
+          exist(r,
+           succeeds drop_aux(?l,s(?m),?r,s(?j1)),
+           [succeeds drop_aux([?x|?l],s(?m),[?x|?r],s(s(?j1))),
+            succeeds drop_aux([?x|?l],s(?m),[?x|?r],s(?j)),
+            ex r: succeeds drop_aux([?x|?l],s(?m),?r,s(?j))],
+           ex r: succeeds drop_aux([?x|?l],s(?m),?r,s(?j)))],
+         ex r: succeeds drop_aux([?x|?l],s(?m),?r,s(?j)))],
+       ex r: succeeds drop_aux([?x|?l],s(?m),?r,s(?j)))],
+     ex r: succeeds drop_aux([?x|?l],s(?m),?r,s(?j))),
+    all [m,j]: succeeds nat(?m) & succeeds nat(?j) =>
+      (ex r: succeeds drop_aux([?x|?l],s(?m),?r,s(?j))))]),
+ assume(succeeds list(?l) & succeeds nat(?m) & succeeds nat(?j),
+  [all [m,j]: succeeds nat(?m) & succeeds nat(?j) =>
+     (ex r: succeeds drop_aux(?l,s(?m),?r,s(?j))),
+   ex r: succeeds drop_aux(?l,s(?m),?r,s(?j))],
+  ex r: succeeds drop_aux(?l,s(?m),?r,s(?j)))]
+).
+
+:- lemma(drop_aux:member,
+all [l,n,r,k,e]: succeeds drop_aux(?l,?n,?r,?k) & succeeds member(?e,?r) =>
+  succeeds member(?e,?l),
+[induction(
+  [all [l,n,r,k]: succeeds drop_aux(?l,?n,?r,?k) =>
+    (all e: succeeds member(?e,?r) => succeeds member(?e,?l))],
+  [step([n,k], [],
+    assume(succeeds member(?e,[]),
+     [def succeeds member(?e,[]) by completion, ff],
+     succeeds member(?e,[])),
+    all e: succeeds member(?e,[]) => succeeds member(?e,[])),
+   step([x,xs,n,ys],
+    [all e: succeeds member(?e,?ys) => succeeds member(?e,?xs),
+     succeeds drop_aux(?xs,?n,?ys,?n)],
+    assume(succeeds member(?e,?ys),
+     [succeeds member(?e,?xs), succeeds member(?e,[?x|?xs])],
+     succeeds member(?e,[?x|?xs])),
+    all e: succeeds member(?e,?ys) => succeeds member(?e,[?x|?xs])),
+   step([x,xs,n,ys,k],
+    [all e: succeeds member(?e,?ys) => succeeds member(?e,?xs),
+     succeeds drop_aux(?xs,?n,?ys,s(?k))],
+    assume(succeeds member(?e,[?x|?ys]),
+     [def succeeds member(?e,[?x|?ys]) by completion,
+      cases(?e = ?x, [succeeds member(?e,[?x|?xs])],
+            succeeds member(?e,?ys),
+            [succeeds member(?e,?xs), succeeds member(?e,[?x|?xs])],
+            succeeds member(?e,[?x|?xs]))],
+     succeeds member(?e,[?x|?xs])),
+    all e: succeeds member(?e,[?x|?ys]) => succeeds member(?e,[?x|?xs]))]),
+ assume(succeeds drop_aux(?l,?n,?r,?k) & succeeds member(?e,?r),
+  [all e: succeeds member(?e,?r) => succeeds member(?e,?l),
+   succeeds member(?e,?l)],
+  succeeds member(?e,?l))]
+).
+
+% Block: with counter s(lh(A)), the elements of A are kept and the next
+% one, X, is dropped; the counter is then reset to N.
+:- lemma(drop_aux:block,
+all [a,x,b,n,r1,l,r]: succeeds list(?a) &
+  succeeds append(?a,[?x|?b],?l) & succeeds append(?a,?r1,?r) &
+  succeeds drop_aux(?b,?n,?r1,?n) => succeeds drop_aux(?l,?n,?r,s(lh(?a))),
+[induction(
+  [all a: succeeds list(?a) =>
+    (all [x,b,n,r1,l,r]: succeeds append(?a,[?x|?b],?l) &
+      succeeds append(?a,?r1,?r) & succeeds drop_aux(?b,?n,?r1,?n) =>
+      succeeds drop_aux(?l,?n,?r,s(lh(?a))))],
+  [step([], [],
+    assume(succeeds append([],[?x|?b],?l) & succeeds append([],?r1,?r) &
+      succeeds drop_aux(?b,?n,?r1,?n),
+     [def succeeds append([],[?x|?b],?l) by completion,
+      ?l = [?x|?b],
+      def succeeds append([],?r1,?r) by completion,
+      ?r = ?r1,
+      succeeds drop_aux([?x|?b],?n,?r1,s(0)),
+      succeeds drop_aux(?l,?n,?r,s(0)),
+      lh([]) = 0 by corollary(lh:nil),
+      succeeds drop_aux(?l,?n,?r,s(lh([])))],
+     succeeds drop_aux(?l,?n,?r,s(lh([])))),
+    all [x,b,n,r1,l,r]: succeeds append([],[?x|?b],?l) &
+      succeeds append([],?r1,?r) & succeeds drop_aux(?b,?n,?r1,?n) =>
+      succeeds drop_aux(?l,?n,?r,s(lh([])))),
+   step([y,a],
+    [all [x,b,n,r1,l,r]: succeeds append(?a,[?x|?b],?l) &
+       succeeds append(?a,?r1,?r) & succeeds drop_aux(?b,?n,?r1,?n) =>
+       succeeds drop_aux(?l,?n,?r,s(lh(?a))),
+     succeeds list(?a)],
+    assume(succeeds append([?y|?a],[?x|?b],?l) & succeeds append([?y|?a],?r1,?r) &
+      succeeds drop_aux(?b,?n,?r1,?n),
+     [def succeeds append([?y|?a],[?x|?b],?l) by completion,
+      ex l1: ?l = [?y|?l1] & succeeds append(?a,[?x|?b],?l1),
+      def succeeds append([?y|?a],?r1,?r) by completion,
+      ex r2: ?r = [?y|?r2] & succeeds append(?a,?r1,?r2),
+      exist(l1,
+       ?l = [?y|?l1] & succeeds append(?a,[?x|?b],?l1),
+       [exist(r2,
+         ?r = [?y|?r2] & succeeds append(?a,?r1,?r2),
+         [succeeds append(?a,[?x|?b],?l1) & succeeds append(?a,?r1,?r2) &
+            succeeds drop_aux(?b,?n,?r1,?n),
+          succeeds drop_aux(?l1,?n,?r2,s(lh(?a))),
+          succeeds drop_aux([?y|?l1],?n,[?y|?r2],s(s(lh(?a)))),
+          lh([?y|?a]) = s(lh(?a)) by corollary(lh:cons),
+          succeeds drop_aux(?l,?n,?r,s(lh([?y|?a])))],
+         succeeds drop_aux(?l,?n,?r,s(lh([?y|?a]))))],
+       succeeds drop_aux(?l,?n,?r,s(lh([?y|?a]))))],
+     succeeds drop_aux(?l,?n,?r,s(lh([?y|?a])))),
+    all [x,b,n,r1,l,r]: succeeds append([?y|?a],[?x|?b],?l) &
+      succeeds append([?y|?a],?r1,?r) & succeeds drop_aux(?b,?n,?r1,?n) =>
+      succeeds drop_aux(?l,?n,?r,s(lh([?y|?a]))))]),
+ assume(succeeds list(?a) &
+   succeeds append(?a,[?x|?b],?l) & succeeds append(?a,?r1,?r) &
+   succeeds drop_aux(?b,?n,?r1,?n),
+  [all [x,b,n,r1,l,r]: succeeds append(?a,[?x|?b],?l) &
+     succeeds append(?a,?r1,?r) & succeeds drop_aux(?b,?n,?r1,?n) =>
+     succeeds drop_aux(?l,?n,?r,s(lh(?a))),
+   succeeds drop_aux(?l,?n,?r,s(lh(?a)))],
+  succeeds drop_aux(?l,?n,?r,s(lh(?a))))]
+).
+
+% Short tail: fewer elements than the counter, everything is kept.
+:- lemma(drop_aux:short,
+all [l,j,n]: succeeds list(?l) & succeeds lh(?l) @=< ?j =>
+  succeeds drop_aux(?l,?n,?l,s(?j)),
+[induction(
+  [all l: succeeds list(?l) =>
+    (all [j,n]: succeeds lh(?l) @=< ?j => succeeds drop_aux(?l,?n,?l,s(?j)))],
+  [step([], [],
+    assume(succeeds lh([]) @=< ?j,
+     succeeds drop_aux([],?n,[],s(?j)),
+     succeeds drop_aux([],?n,[],s(?j))),
+    all [j,n]: succeeds lh([]) @=< ?j => succeeds drop_aux([],?n,[],s(?j))),
+   step([y,l],
+    [all [j,n]: succeeds lh(?l) @=< ?j => succeeds drop_aux(?l,?n,?l,s(?j)),
+     succeeds list(?l)],
+    assume(succeeds lh([?y|?l]) @=< ?j,
+     [lh([?y|?l]) = s(lh(?l)) by corollary(lh:cons),
+      succeeds s(lh(?l)) @=< ?j,
+      def succeeds s(lh(?l)) @=< ?j by completion,
+      ex j1: ?j = s(?j1) & succeeds lh(?l) @=< ?j1,
+      exist(j1,
+       ?j = s(?j1) & succeeds lh(?l) @=< ?j1,
+       [succeeds drop_aux(?l,?n,?l,s(?j1)),
+        succeeds drop_aux([?y|?l],?n,[?y|?l],s(s(?j1))),
+        succeeds drop_aux([?y|?l],?n,[?y|?l],s(?j))],
+       succeeds drop_aux([?y|?l],?n,[?y|?l],s(?j)))],
+     succeeds drop_aux([?y|?l],?n,[?y|?l],s(?j))),
+    all [j,n]: succeeds lh([?y|?l]) @=< ?j =>
+      succeeds drop_aux([?y|?l],?n,[?y|?l],s(?j)))]),
+ assume(succeeds list(?l) & succeeds lh(?l) @=< ?j,
+  [all [j,n]: succeeds lh(?l) @=< ?j => succeeds drop_aux(?l,?n,?l,s(?j)),
+   succeeds drop_aux(?l,?n,?l,s(?j))],
+  succeeds drop_aux(?l,?n,?l,s(?j)))]
+).
+
+% ============================================================
+% Part B. drop/3
+% ============================================================
+
+:- lemma(drop:types,
+all [l,n,r]: succeeds drop(?l,?n,?r) => succeeds list(?l) & succeeds list(?r),
+assume(succeeds drop(?l,?n,?r),
+ [def succeeds drop(?l,?n,?r) by completion,
+  succeeds list(?l) & succeeds list(?r) by lemma(drop_aux:types)],
+ succeeds list(?l) & succeeds list(?r))
+).
+
+:- lemma(drop:termination,
+all [l,n,r]: succeeds list(?l) => terminates drop(?l,?n,?r),
+assume(succeeds list(?l),
+ [terminates drop_aux(?l,?n,?r,?n) by lemma(drop_aux:termination),
+  terminates drop(?l,?n,?r) by completion],
+ terminates drop(?l,?n,?r))
+).
+
+:- lemma(drop:ground,
+all [l,n,r]: succeeds drop(?l,?n,?r) & gr(?l) => gr(?r),
+assume(succeeds drop(?l,?n,?r) & gr(?l),
+ [def succeeds drop(?l,?n,?r) by completion,
+  gr(?r) by lemma(drop_aux:ground)],
+ gr(?r))
+).
+
+:- lemma(drop:uniqueness,
+all [l,n,r,w]: succeeds drop(?l,?n,?r) & succeeds drop(?l,?n,?w) => ?r = ?w,
+assume(succeeds drop(?l,?n,?r) & succeeds drop(?l,?n,?w),
+ [def succeeds drop(?l,?n,?r) by completion,
+  def succeeds drop(?l,?n,?w) by completion,
+  ?r = ?w by lemma(drop_aux:uniqueness)],
+ ?r = ?w)
+).
+
+:- theorem(drop:existence,
+all [l,m]: succeeds list(?l) & succeeds nat(?m) => (ex r: succeeds drop(?l,s(?m),?r)),
+assume(succeeds list(?l) & succeeds nat(?m),
+ [succeeds list(?l) & succeeds nat(?m) & succeeds nat(?m),
+  ex r: succeeds drop_aux(?l,s(?m),?r,s(?m)) by lemma(drop_aux:existence),
+  exist(r,
+   succeeds drop_aux(?l,s(?m),?r,s(?m)),
+   [succeeds drop(?l,s(?m),?r), ex r: succeeds drop(?l,s(?m),?r)],
+   ex r: succeeds drop(?l,s(?m),?r))],
+ ex r: succeeds drop(?l,s(?m),?r))
+).
+
+:- lemma(drop:member,
+all [l,n,r,e]: succeeds drop(?l,?n,?r) & succeeds member(?e,?r) =>
+  succeeds member(?e,?l),
+assume(succeeds drop(?l,?n,?r) & succeeds member(?e,?r),
+ [def succeeds drop(?l,?n,?r) by completion,
+  succeeds member(?e,?l) by lemma(drop_aux:member)],
+ succeeds member(?e,?l))
+).
+
+% Correctness: the first block of N = s(M) elements A ** [X] loses X,
+% and dropping continues on the rest B.
+:- theorem(drop:block,
+all [a,x,b,m,r1,l,r]: succeeds list(?a) & lh(?a) = ?m &
+  succeeds append(?a,[?x|?b],?l) & succeeds append(?a,?r1,?r) &
+  succeeds drop(?b,s(?m),?r1) => succeeds drop(?l,s(?m),?r),
+assume(succeeds list(?a) & lh(?a) = ?m &
+  succeeds append(?a,[?x|?b],?l) & succeeds append(?a,?r1,?r) &
+  succeeds drop(?b,s(?m),?r1),
+ [def succeeds drop(?b,s(?m),?r1) by completion,
+  succeeds drop_aux(?b,s(?m),?r1,s(?m)),
+  succeeds drop_aux(?l,s(?m),?r,s(lh(?a))) by lemma(drop_aux:block),
+  succeeds drop_aux(?l,s(?m),?r,s(?m)),
+  succeeds drop(?l,s(?m),?r)],
+ succeeds drop(?l,s(?m),?r))
+).
+
+% Correctness: a list shorter than N is left unchanged.
+:- theorem(drop:short,
+all [l,m]: succeeds list(?l) & succeeds lh(?l) @=< ?m => succeeds drop(?l,s(?m),?l),
+assume(succeeds list(?l) & succeeds lh(?l) @=< ?m,
+ [succeeds drop_aux(?l,s(?m),?l,s(?m)) by lemma(drop_aux:short),
+  succeeds drop(?l,s(?m),?l)],
+ succeeds drop(?l,s(?m),?l))
+).
+
+:- bye(p16).

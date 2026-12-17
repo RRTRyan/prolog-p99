@@ -1,0 +1,17 @@
+:- assert_clauses(n(drop_aux,4),[
+ clause([n(drop_aux,4),[n([],0)],$(n),[n([],0)],$(k)],
+  [&],
+  [n,k]/0),
+ clause([n(drop_aux,4),[n('.',2),$(x),$(xs)],$(n),$(ys),[n(s,1),[n(0,0)]]],
+  [n(drop_aux,4),$(xs),$(n),$(ys),$(n)],
+  [x,xs,n,ys]/0),
+ clause([n(drop_aux,4),[n('.',2),$(x),$(xs)],$(n),[n('.',2),$(x),$(ys)],[n(s,1),[n(s,1),$(k)]]],
+  [n(drop_aux,4),$(xs),$(n),$(ys),[n(s,1),$(k)]],
+  [x,xs,n,ys,k]/0)
+]).
+
+:- assert_clauses(n(drop,3),[
+ clause([n(drop,3),$(l),$(n),$(r)],
+  [n(drop_aux,4),$(l),$(n),$(r),$(n)],
+  [l,n,r]/0)
+]).
