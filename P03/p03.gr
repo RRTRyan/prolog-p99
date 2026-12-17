@@ -1,0 +1,8 @@
+:- assert_clauses(n(element_at,3),[
+ clause([n(element_at,3),$(x),[n('.',2),$(x),$(l)],[n(s,1),[n(0,0)]]],
+  [&],
+  [x,l]/0),
+ clause([n(element_at,3),$(x),[n('.',2),$(y),$(l)],[n(s,1),$(k)]],
+  [n(element_at,3),$(x),$(l),$(k)],
+  [x,y,l,k]/0)
+]).

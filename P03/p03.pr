@@ -1,0 +1,418 @@
+/* p03.pr — Formal proofs for P03: Find the K'th element of a list */
+
+:- initialize.
+
+:- tex_file($(tmp)/p03).
+:- thm_file($(tmp)/p03).
+
+:- needs_gr($(tmp)/p03).
+:- needs_gr($(tmp)/p01).          % my_last/2, for element_at:my_last
+:- needs_gr($(lib)/nat/nat).
+:- needs_thm($(lib)/nat/nat).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/list/list).
+
+% ============================================================
+% 1. Termination (on the list)
+% If L is a proper list, then element_at(X, L, K) terminates.
+% ============================================================
+
+:- lemma(element_at:termination:1,
+all [x,l,k]: succeeds list(?l) => terminates element_at(?x,?l,?k),
+[induction(
+  [all l: succeeds list(?l) =>
+    (all [x,k]: terminates element_at(?x,?l,?k))],
+  [step([],
+    [],
+    terminates element_at(?x,[],?k) by completion,
+    all [x,k]: terminates element_at(?x,[],?k)),
+   step([y,l],
+    [all [x,k]: terminates element_at(?x,?l,?k),
+     succeeds list(?l)],
+    [all k0: ?k = s(?k0) => terminates element_at(?x,?l,?k0),
+     terminates element_at(?x,[?y|?l],?k) by completion],
+    all [x,k]: terminates element_at(?x,[?y|?l],?k))]),
+ assume(succeeds list(?l),
+  [all [x,k]: terminates element_at(?x,?l,?k),
+   terminates element_at(?x,?l,?k)],
+  terminates element_at(?x,?l,?k))]
+).
+
+% ============================================================
+% 2. Termination (on the index)
+% If K is a natural number, then element_at(X, L, K) terminates.
+% ============================================================
+
+:- lemma(element_at:termination:2,
+all [x,l,k]: succeeds nat(?k) => terminates element_at(?x,?l,?k),
+[induction(
+  [all k: succeeds nat(?k) =>
+    (all [x,l]: terminates element_at(?x,?l,?k))],
+  [step([],
+    [],
+    terminates element_at(?x,?l,0) by completion,
+    all [x,l]: terminates element_at(?x,?l,0)),
+   step([k],
+    [all [x,l]: terminates element_at(?x,?l,?k),
+     succeeds nat(?k)],
+    [all [y,l1]: ?l = [?y|?l1] => terminates element_at(?x,?l1,?k),
+     terminates element_at(?x,?l,s(?k)) by completion],
+    all [x,l]: terminates element_at(?x,?l,s(?k)))]),
+ assume(succeeds nat(?k),
+  [all [x,l]: terminates element_at(?x,?l,?k),
+   terminates element_at(?x,?l,?k)],
+  terminates element_at(?x,?l,?k))]
+).
+
+% ============================================================
+% 3. Types
+% If element_at(X, L, K) succeeds, then K is a natural number.
+% (L is not constrained: its tail after position K is arbitrary.)
+% ============================================================
+
+:- lemma(element_at:types,
+all [x,l,k]: succeeds element_at(?x,?l,?k) => succeeds nat(?k),
+induction(
+ [all [x,l,k]: succeeds element_at(?x,?l,?k) => succeeds nat(?k)],
+ [step([x,l],
+   [],
+   [succeeds nat(0),
+    succeeds nat(s(0))],
+   succeeds nat(s(0))),
+  step([x,y,l,k],
+   [succeeds nat(?k),
+    succeeds element_at(?x,?l,?k)],
+   [],
+   succeeds nat(s(?k)))])
+).
+
+% ============================================================
+% 4. Groundness
+% If element_at(X, L, K) succeeds and L is ground, then X is ground.
+% ============================================================
+
+:- lemma(element_at:ground,
+all [x,l,k]: succeeds element_at(?x,?l,?k) & gr(?l) => gr(?x),
+[induction(
+  [all [x,l,k]: succeeds element_at(?x,?l,?k) => gr(?l) => gr(?x)],
+  [step([x,l],
+    [],
+    assume(gr([?x|?l]),
+     [],
+     gr(?x)),
+    gr([?x|?l]) => gr(?x)),
+   step([x,y,l,k],
+    [gr(?l) => gr(?x),
+     succeeds element_at(?x,?l,?k)],
+    assume(gr([?y|?l]),
+     [],
+     gr(?x)),
+    gr([?y|?l]) => gr(?x))]),
+ assume(succeeds element_at(?x,?l,?k) & gr(?l),
+  [gr(?l) => gr(?x),
+   gr(?x)],
+  gr(?x))]
+).
+
+% ============================================================
+% 5. Membership
+% If element_at(X, L, K) succeeds, then X is a member of L.
+% ============================================================
+
+:- lemma(element_at:member,
+all [x,l,k]: succeeds element_at(?x,?l,?k) => succeeds member(?x,?l),
+induction(
+ [all [x,l,k]: succeeds element_at(?x,?l,?k) => succeeds member(?x,?l)],
+ [step([x,l],
+   [],
+   succeeds member(?x,[?x|?l]),
+   succeeds member(?x,[?x|?l])),
+  step([x,y,l,k],
+   [succeeds member(?x,?l),
+    succeeds element_at(?x,?l,?k)],
+   [],
+   succeeds member(?x,[?y|?l]))])
+).
+
+% ============================================================
+% 6. Uniqueness
+% For fixed L and K, there is at most one X with element_at(X, L, K).
+% ============================================================
+
+:- lemma(element_at:uniqueness,
+all [x,l,k]: succeeds element_at(?x,?l,?k) =>
+  (all w: succeeds element_at(?w,?l,?k) => ?x = ?w),
+induction(
+ [all [x,l,k]: succeeds element_at(?x,?l,?k) =>
+   (all w: succeeds element_at(?w,?l,?k) => ?x = ?w)],
+ [step([x,l],
+   [],
+   assume(succeeds element_at(?w,[?x|?l],s(0)),
+    [def succeeds element_at(?w,[?x|?l],s(0)) by completion,
+     cases(
+       ?w = ?x,
+       [?x = ?w],
+       succeeds element_at(?w,?l,0),
+       [def succeeds element_at(?w,?l,0) by completion,
+        ff],
+       ?x = ?w)],
+    ?x = ?w),
+   all w: succeeds element_at(?w,[?x|?l],s(0)) => ?x = ?w),
+  step([x,y,l,k],
+   [all w: succeeds element_at(?w,?l,?k) => ?x = ?w,
+    succeeds element_at(?x,?l,?k)],
+   assume(succeeds element_at(?w,[?y|?l],s(?k)),
+    [def succeeds element_at(?w,[?y|?l],s(?k)) by completion,
+     cases(
+       ?w = ?y & ?k = 0,
+       [succeeds element_at(?x,?l,0),
+        def succeeds element_at(?x,?l,0) by completion,
+        ff],
+       succeeds element_at(?w,?l,?k),
+       [?x = ?w],
+       ?x = ?w)],
+    ?x = ?w),
+   all w: succeeds element_at(?w,[?y|?l],s(?k)) => ?x = ?w)])
+).
+
+% ============================================================
+% 7. Index bound
+% If element_at(X, L, K) succeeds and L has length N, then K =< N.
+% ============================================================
+
+:- lemma(element_at:bound,
+all [x,l,k,n]: succeeds element_at(?x,?l,?k) & succeeds length(?l,?n) =>
+  succeeds ?k @=< ?n,
+[induction(
+  [all [x,l,k]: succeeds element_at(?x,?l,?k) =>
+    (all n: succeeds length(?l,?n) => succeeds ?k @=< ?n)],
+  [step([x,l],
+    [],
+    assume(succeeds length([?x|?l],?n),
+     [def succeeds length([?x|?l],?n) by completion,
+      exist(m,
+       ?n = s(?m) & succeeds length(?l,?m),
+       [succeeds 0 @=< ?m,
+        succeeds s(0) @=< s(?m),
+        succeeds s(0) @=< ?n],
+       succeeds s(0) @=< ?n)],
+     succeeds s(0) @=< ?n),
+    all n: succeeds length([?x|?l],?n) => succeeds s(0) @=< ?n),
+   step([x,y,l,k],
+    [all n: succeeds length(?l,?n) => succeeds ?k @=< ?n,
+     succeeds element_at(?x,?l,?k)],
+    assume(succeeds length([?y|?l],?n),
+     [def succeeds length([?y|?l],?n) by completion,
+      exist(m,
+       ?n = s(?m) & succeeds length(?l,?m),
+       [succeeds ?k @=< ?m,
+        succeeds s(?k) @=< s(?m),
+        succeeds s(?k) @=< ?n],
+       succeeds s(?k) @=< ?n)],
+     succeeds s(?k) @=< ?n),
+    all n: succeeds length([?y|?l],?n) => succeeds s(?k) @=< ?n)]),
+ assume(succeeds element_at(?x,?l,?k) & succeeds length(?l,?n),
+  [all n: succeeds length(?l,?n) => succeeds ?k @=< ?n,
+   succeeds ?k @=< ?n],
+  succeeds ?k @=< ?n)]
+).
+
+% ============================================================
+% 8. Append characterization (forward)
+% If element_at(X, L, K) succeeds, then K = s(N) and
+% L = L1 ++ [X|L2] where L1 has length N.
+% ============================================================
+
+:- theorem(element_at:append,
+all [x,l,k]: succeeds element_at(?x,?l,?k) =>
+  (ex [n,l1,l2]: ?k = s(?n) & succeeds append(?l1,[?x|?l2],?l) &
+     succeeds length(?l1,?n)),
+induction(
+ [all [x,l,k]: succeeds element_at(?x,?l,?k) =>
+   (ex [n,l1,l2]: ?k = s(?n) & succeeds append(?l1,[?x|?l2],?l) &
+      succeeds length(?l1,?n))],
+ [step([x,l],
+   [],
+   [succeeds append([],[?x|?l],[?x|?l]),
+    succeeds length([],0),
+    s(0) = s(0) & succeeds append([],[?x|?l],[?x|?l]) &
+      succeeds length([],0),
+    ex [n,l1,l2]: s(0) = s(?n) & succeeds append(?l1,[?x|?l2],[?x|?l]) &
+      succeeds length(?l1,?n)],
+   ex [n,l1,l2]: s(0) = s(?n) & succeeds append(?l1,[?x|?l2],[?x|?l]) &
+     succeeds length(?l1,?n)),
+  step([x,y,l,k],
+   [ex [n,l1,l2]: ?k = s(?n) & succeeds append(?l1,[?x|?l2],?l) &
+      succeeds length(?l1,?n),
+    succeeds element_at(?x,?l,?k)],
+   exist([n,l1,l2],
+    ?k = s(?n) & succeeds append(?l1,[?x|?l2],?l) &
+      succeeds length(?l1,?n),
+    [succeeds append([?y|?l1],[?x|?l2],[?y|?l]),
+     succeeds length([?y|?l1],s(?n)),
+     s(?k) = s(s(?n)) & succeeds append([?y|?l1],[?x|?l2],[?y|?l]) &
+       succeeds length([?y|?l1],s(?n)),
+     ex [n,l1,l2]: s(?k) = s(?n) &
+       succeeds append(?l1,[?x|?l2],[?y|?l]) & succeeds length(?l1,?n)],
+    ex [n,l1,l2]: s(?k) = s(?n) &
+      succeeds append(?l1,[?x|?l2],[?y|?l]) & succeeds length(?l1,?n)),
+   ex [n,l1,l2]: s(?k) = s(?n) &
+     succeeds append(?l1,[?x|?l2],[?y|?l]) & succeeds length(?l1,?n))])
+).
+
+% ============================================================
+% 9. Append characterization (converse)
+% If L = L1 ++ [X|L2] and L1 has length N, then
+% element_at(X, L, s(N)) succeeds.
+% ============================================================
+
+:- theorem(element_at:append:converse,
+all [x,l,l1,l2,n]: succeeds append(?l1,[?x|?l2],?l) &
+  succeeds length(?l1,?n) => succeeds element_at(?x,?l,s(?n)),
+[induction(
+  [all [l1,n]: succeeds length(?l1,?n) =>
+    (all [x,l2,l]: succeeds append(?l1,[?x|?l2],?l) =>
+      succeeds element_at(?x,?l,s(?n)))],
+  [step([],
+    [],
+    assume(succeeds append([],[?x|?l2],?l),
+     [def succeeds append([],[?x|?l2],?l) by completion,
+      ?l = [?x|?l2],
+      succeeds element_at(?x,[?x|?l2],s(0)),
+      succeeds element_at(?x,?l,s(0))],
+     succeeds element_at(?x,?l,s(0))),
+    all [x,l2,l]: succeeds append([],[?x|?l2],?l) =>
+      succeeds element_at(?x,?l,s(0))),
+   step([z,l1,n],
+    [all [x,l2,l]: succeeds append(?l1,[?x|?l2],?l) =>
+      succeeds element_at(?x,?l,s(?n)),
+     succeeds length(?l1,?n)],
+    assume(succeeds append([?z|?l1],[?x|?l2],?l),
+     [def succeeds append([?z|?l1],[?x|?l2],?l) by completion,
+      ex l3: ?l = [?z|?l3] & succeeds append(?l1,[?x|?l2],?l3),
+      exist(l3,
+       ?l = [?z|?l3] & succeeds append(?l1,[?x|?l2],?l3),
+       [succeeds element_at(?x,?l3,s(?n)),
+        succeeds element_at(?x,[?z|?l3],s(s(?n))),
+        succeeds element_at(?x,?l,s(s(?n)))],
+       succeeds element_at(?x,?l,s(s(?n))))],
+     succeeds element_at(?x,?l,s(s(?n)))),
+    all [x,l2,l]: succeeds append([?z|?l1],[?x|?l2],?l) =>
+      succeeds element_at(?x,?l,s(s(?n))))]),
+ assume(succeeds append(?l1,[?x|?l2],?l) & succeeds length(?l1,?n),
+  [all [x,l2,l]: succeeds append(?l1,[?x|?l2],?l) =>
+    succeeds element_at(?x,?l,s(?n)),
+   succeeds element_at(?x,?l,s(?n))],
+  succeeds element_at(?x,?l,s(?n)))]
+).
+
+% ============================================================
+% 10. Existence (length form)
+% If L has length N and K < N, then element_at(X, L, s(K))
+% succeeds for some X.
+% ============================================================
+
+:- lemma(element_at:existence:length,
+all [l,n,k]: succeeds length(?l,?n) & succeeds ?k @< ?n =>
+  (ex x: succeeds element_at(?x,?l,s(?k))),
+[induction(
+  [all [l,n]: succeeds length(?l,?n) =>
+    (all k: succeeds ?k @< ?n => (ex x: succeeds element_at(?x,?l,s(?k))))],
+  [step([],
+    [],
+    assume(succeeds ?k @< 0,
+     [def succeeds ?k @< 0 by completion,
+      ff],
+     ex x: succeeds element_at(?x,[],s(?k))),
+    all k: succeeds ?k @< 0 => (ex x: succeeds element_at(?x,[],s(?k)))),
+   step([z,l,n],
+    [all k: succeeds ?k @< ?n => (ex x: succeeds element_at(?x,?l,s(?k))),
+     succeeds length(?l,?n)],
+    assume(succeeds ?k @< s(?n),
+     [def succeeds ?k @< s(?n) by completion,
+      cases(
+        ?k = 0,
+        [succeeds element_at(?z,[?z|?l],s(0)),
+         succeeds element_at(?z,[?z|?l],s(?k)),
+         ex x: succeeds element_at(?x,[?z|?l],s(?k))],
+        ex k0: ?k = s(?k0) & succeeds ?k0 @< ?n,
+        [exist(k0,
+          ?k = s(?k0) & succeeds ?k0 @< ?n,
+          [ex x: succeeds element_at(?x,?l,s(?k0)),
+           exist(x,
+            succeeds element_at(?x,?l,s(?k0)),
+            [succeeds element_at(?x,[?z|?l],s(s(?k0))),
+             succeeds element_at(?x,[?z|?l],s(?k)),
+             ex x: succeeds element_at(?x,[?z|?l],s(?k))],
+            ex x: succeeds element_at(?x,[?z|?l],s(?k)))],
+          ex x: succeeds element_at(?x,[?z|?l],s(?k)))],
+        ex x: succeeds element_at(?x,[?z|?l],s(?k)))],
+     ex x: succeeds element_at(?x,[?z|?l],s(?k))),
+    all k: succeeds ?k @< s(?n) =>
+      (ex x: succeeds element_at(?x,[?z|?l],s(?k))))]),
+ assume(succeeds length(?l,?n) & succeeds ?k @< ?n,
+  [all k: succeeds ?k @< ?n => (ex x: succeeds element_at(?x,?l,s(?k))),
+   ex x: succeeds element_at(?x,?l,s(?k))],
+  ex x: succeeds element_at(?x,?l,s(?k)))]
+).
+
+% ============================================================
+% 11. Existence (main)
+% If L is a proper list and K < lh(L), then element_at(X, L, s(K))
+% succeeds for some X.
+% ============================================================
+
+:- theorem(element_at:existence,
+all [l,k]: succeeds list(?l) & succeeds ?k @< lh(?l) =>
+  (ex x: succeeds element_at(?x,?l,s(?k))),
+assume(succeeds list(?l) & succeeds ?k @< lh(?l),
+ [succeeds length(?l,lh(?l)) by existence(lh,1),
+  ex x: succeeds element_at(?x,?l,s(?k))
+    by lemma(element_at:existence:length)],
+ ex x: succeeds element_at(?x,?l,s(?k)))
+).
+
+% ============================================================
+% 12. Link with P01
+% The last element of a list of length N is its N'th element.
+% ============================================================
+
+:- theorem(element_at:my_last,
+all [x,l,n]: succeeds my_last(?x,?l) & succeeds length(?l,?n) =>
+  succeeds element_at(?x,?l,?n),
+[induction(
+  [all [x,l]: succeeds my_last(?x,?l) =>
+    (all n: succeeds length(?l,?n) => succeeds element_at(?x,?l,?n))],
+  [step([x],
+    [],
+    assume(succeeds length([?x],?n),
+     [def succeeds length([?x],?n) by completion,
+      exist(m,
+       ?n = s(?m) & succeeds length([],?m),
+       [def succeeds length([],?m) by completion,
+        succeeds element_at(?x,[?x],s(0)),
+        succeeds element_at(?x,[?x],?n)],
+       succeeds element_at(?x,[?x],?n))],
+     succeeds element_at(?x,[?x],?n)),
+    all n: succeeds length([?x],?n) => succeeds element_at(?x,[?x],?n)),
+   step([x,y,l],
+    [all n: succeeds length(?l,?n) => succeeds element_at(?x,?l,?n),
+     succeeds my_last(?x,?l)],
+    assume(succeeds length([?y|?l],?n),
+     [def succeeds length([?y|?l],?n) by completion,
+      exist(m,
+       ?n = s(?m) & succeeds length(?l,?m),
+       [succeeds element_at(?x,?l,?m),
+        succeeds element_at(?x,[?y|?l],s(?m)),
+        succeeds element_at(?x,[?y|?l],?n)],
+       succeeds element_at(?x,[?y|?l],?n))],
+     succeeds element_at(?x,[?y|?l],?n)),
+    all n: succeeds length([?y|?l],?n) =>
+      succeeds element_at(?x,[?y|?l],?n))]),
+ assume(succeeds my_last(?x,?l) & succeeds length(?l,?n),
+  [all n: succeeds length(?l,?n) => succeeds element_at(?x,?l,?n),
+   succeeds element_at(?x,?l,?n)],
+  succeeds element_at(?x,?l,?n))]
+).
+
+:- bye(p03).
