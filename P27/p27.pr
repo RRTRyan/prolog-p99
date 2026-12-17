@@ -1,0 +1,553 @@
+/* p27.pr — Formal proofs for P27: Group the elements of a set into disjoint subsets */
+
+:- initialize.
+
+:- tex_file($(tmp)/p27).
+:- thm_file($(tmp)/p27).
+
+:- needs_gr($(tmp)/p27).
+:- needs_gr($(tmp)/p26).           % combination/3, el/3, subseq/2
+:- needs_thm($(tmp)/p26).
+:- needs_gr($(tmp)/p09).           % concat/2
+:- needs_gr($(tmp)/p04).           % my_length/2
+:- needs_thm($(tmp)/p04).
+:- needs_gr($(lib)/nat/nat).
+:- needs_thm($(lib)/nat/nat).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/list/list).
+:- needs_gr($(lib)/list/permutation).
+:- needs_thm($(lib)/list/permutation).
+
+% ============================================================
+% Part A. comb/4
+% ============================================================
+
+:- lemma(comb:types,
+all [k,l,c,r]: succeeds comb(?k,?l,?c,?r) =>
+  succeeds nat(?k) & succeeds list(?c) & lh(?c) = ?k,
+induction(
+ [all [k,l,c,r]: succeeds comb(?k,?l,?c,?r) =>
+   succeeds nat(?k) & succeeds list(?c) & lh(?c) = ?k],
+ [step([l], [],
+   [succeeds nat(0), succeeds list([]), lh([]) = 0 by corollary(lh:nil)],
+   succeeds nat(0) & succeeds list([]) & lh([]) = 0),
+  step([k,x,l,c,r],
+   [succeeds nat(?k) & succeeds list(?c) & lh(?c) = ?k, succeeds comb(?k,?l,?c,?r)],
+   [succeeds nat(s(?k)), succeeds list([?x|?c]),
+    lh([?x|?c]) = s(lh(?c)) by corollary(lh:cons),
+    lh([?x|?c]) = s(?k)],
+   succeeds nat(s(?k)) & succeeds list([?x|?c]) & lh([?x|?c]) = s(?k)),
+  step([k,x,l,c,r],
+   [succeeds nat(s(?k)) & succeeds list(?c) & lh(?c) = s(?k),
+    succeeds comb(s(?k),?l,?c,?r)],
+   [],
+   succeeds nat(s(?k)) & succeeds list(?c) & lh(?c) = s(?k))])
+).
+
+:- lemma(comb:list,
+all [k,l,c,r]: succeeds comb(?k,?l,?c,?r) & succeeds list(?l) => succeeds list(?r),
+[induction(
+  [all [k,l,c,r]: succeeds comb(?k,?l,?c,?r) => succeeds list(?l) => succeeds list(?r)],
+  [step([l], [], assume(succeeds list(?l), [], succeeds list(?l)),
+    succeeds list(?l) => succeeds list(?l)),
+   step([k,x,l,c,r],
+    [succeeds list(?l) => succeeds list(?r), succeeds comb(?k,?l,?c,?r)],
+    assume(succeeds list([?x|?l]),
+     [def succeeds list([?x|?l]) by completion, succeeds list(?r)],
+     succeeds list(?r)),
+    succeeds list([?x|?l]) => succeeds list(?r)),
+   step([k,x,l,c,r],
+    [succeeds list(?l) => succeeds list(?r), succeeds comb(s(?k),?l,?c,?r)],
+    assume(succeeds list([?x|?l]),
+     [def succeeds list([?x|?l]) by completion, succeeds list(?r),
+      succeeds list([?x|?r])],
+     succeeds list([?x|?r])),
+    succeeds list([?x|?l]) => succeeds list([?x|?r]))]),
+ assume(succeeds comb(?k,?l,?c,?r) & succeeds list(?l),
+  [succeeds list(?l) => succeeds list(?r), succeeds list(?r)],
+  succeeds list(?r))]
+).
+
+% Removing X from C ** [X|R] gives C ** R.
+:- lemma(append:delete,
+all [c,x,r,p1,p]: succeeds list(?c) & succeeds append(?c,[?x|?r],?p1) &
+  succeeds append(?c,?r,?p) => succeeds delete(?x,?p1,?p),
+[induction(
+  [all c: succeeds list(?c) =>
+    (all [x,r,p1,p]: succeeds append(?c,[?x|?r],?p1) & succeeds append(?c,?r,?p) =>
+       succeeds delete(?x,?p1,?p))],
+  [step([], [],
+    assume(succeeds append([],[?x|?r],?p1) & succeeds append([],?r,?p),
+     [def succeeds append([],[?x|?r],?p1) by completion,
+      def succeeds append([],?r,?p) by completion,
+      succeeds delete(?x,[?x|?r],?r),
+      succeeds delete(?x,?p1,?p)],
+     succeeds delete(?x,?p1,?p)),
+    all [x,r,p1,p]: succeeds append([],[?x|?r],?p1) & succeeds append([],?r,?p) =>
+      succeeds delete(?x,?p1,?p)),
+   step([y,c],
+    [all [x,r,p1,p]: succeeds append(?c,[?x|?r],?p1) & succeeds append(?c,?r,?p) =>
+       succeeds delete(?x,?p1,?p),
+     succeeds list(?c)],
+    assume(succeeds append([?y|?c],[?x|?r],?p1) & succeeds append([?y|?c],?r,?p),
+     [def succeeds append([?y|?c],[?x|?r],?p1) by completion,
+      def succeeds append([?y|?c],?r,?p) by completion,
+      ex q1: ?p1 = [?y|?q1] & succeeds append(?c,[?x|?r],?q1),
+      ex q: ?p = [?y|?q] & succeeds append(?c,?r,?q),
+      exist(q1, ?p1 = [?y|?q1] & succeeds append(?c,[?x|?r],?q1),
+       exist(q, ?p = [?y|?q] & succeeds append(?c,?r,?q),
+        [succeeds delete(?x,?q1,?q),
+         succeeds delete(?x,[?y|?q1],[?y|?q]),
+         succeeds delete(?x,?p1,?p)],
+        succeeds delete(?x,?p1,?p)),
+       succeeds delete(?x,?p1,?p))],
+     succeeds delete(?x,?p1,?p)),
+    all [x,r,p1,p]: succeeds append([?y|?c],[?x|?r],?p1) &
+      succeeds append([?y|?c],?r,?p) => succeeds delete(?x,?p1,?p))]),
+ assume(succeeds list(?c) & succeeds append(?c,[?x|?r],?p1) & succeeds append(?c,?r,?p),
+  [all [x,r,p1,p]: succeeds append(?c,[?x|?r],?p1) & succeeds append(?c,?r,?p) =>
+     succeeds delete(?x,?p1,?p),
+   succeeds delete(?x,?p1,?p)],
+  succeeds delete(?x,?p1,?p))]
+).
+
+% The combination followed by the rest is a permutation of L.
+:- theorem(comb:permutation,
+all [k,l,c,r]: succeeds comb(?k,?l,?c,?r) & succeeds list(?l) =>
+  (ex p: succeeds append(?c,?r,?p) & succeeds permutation(?l,?p)),
+[induction(
+  [all [k,l,c,r]: succeeds comb(?k,?l,?c,?r) =>
+    succeeds list(?l) => (ex p: succeeds append(?c,?r,?p) & succeeds permutation(?l,?p))],
+  [step([l], [],
+    assume(succeeds list(?l),
+     [succeeds append([],?l,?l),
+      succeeds permutation(?l,?l) by theorem(permutation:reflexive),
+      succeeds append([],?l,?l) & succeeds permutation(?l,?l),
+      ex p: succeeds append([],?l,?p) & succeeds permutation(?l,?p)],
+     ex p: succeeds append([],?l,?p) & succeeds permutation(?l,?p)),
+    succeeds list(?l) => (ex p: succeeds append([],?l,?p) & succeeds permutation(?l,?p))),
+   step([k,x,l,c,r],
+    [succeeds list(?l) => (ex p: succeeds append(?c,?r,?p) & succeeds permutation(?l,?p)),
+     succeeds comb(?k,?l,?c,?r)],
+    assume(succeeds list([?x|?l]),
+     [def succeeds list([?x|?l]) by completion,
+      ex p: succeeds append(?c,?r,?p) & succeeds permutation(?l,?p),
+      exist(p, succeeds append(?c,?r,?p) & succeeds permutation(?l,?p),
+       [succeeds append([?x|?c],?r,[?x|?p]),
+        succeeds delete(?x,[?x|?l],?l),
+        succeeds permutation([?x|?l],[?x|?p]),
+        succeeds append([?x|?c],?r,[?x|?p]) & succeeds permutation([?x|?l],[?x|?p]),
+        ex p: succeeds append([?x|?c],?r,?p) & succeeds permutation([?x|?l],?p)],
+       ex p: succeeds append([?x|?c],?r,?p) & succeeds permutation([?x|?l],?p))],
+     ex p: succeeds append([?x|?c],?r,?p) & succeeds permutation([?x|?l],?p)),
+    succeeds list([?x|?l]) =>
+      (ex p: succeeds append([?x|?c],?r,?p) & succeeds permutation([?x|?l],?p))),
+   step([k,x,l,c,r],
+    [succeeds list(?l) => (ex p: succeeds append(?c,?r,?p) & succeeds permutation(?l,?p)),
+     succeeds comb(s(?k),?l,?c,?r)],
+    assume(succeeds list([?x|?l]),
+     [def succeeds list([?x|?l]) by completion,
+      ex p: succeeds append(?c,?r,?p) & succeeds permutation(?l,?p),
+      exist(p, succeeds append(?c,?r,?p) & succeeds permutation(?l,?p),
+       [succeeds nat(s(?k)) & succeeds list(?c) & lh(?c) = s(?k) by lemma(comb:types),
+        ex p1: succeeds append(?c,[?x|?r],?p1) by lemma(append:existence),
+        exist(p1, succeeds append(?c,[?x|?r],?p1),
+         [succeeds delete(?x,?p1,?p) by lemma(append:delete),
+          succeeds permutation(?p,?l) by theorem(permutation:symmetric),
+          succeeds permutation(?p1,[?x|?l]),
+          succeeds permutation([?x|?l],?p1) by theorem(permutation:symmetric),
+          succeeds append(?c,[?x|?r],?p1) & succeeds permutation([?x|?l],?p1),
+          ex p: succeeds append(?c,[?x|?r],?p) & succeeds permutation([?x|?l],?p)],
+         ex p: succeeds append(?c,[?x|?r],?p) & succeeds permutation([?x|?l],?p))],
+       ex p: succeeds append(?c,[?x|?r],?p) & succeeds permutation([?x|?l],?p))],
+     ex p: succeeds append(?c,[?x|?r],?p) & succeeds permutation([?x|?l],?p)),
+    succeeds list([?x|?l]) =>
+      (ex p: succeeds append(?c,[?x|?r],?p) & succeeds permutation([?x|?l],?p)))]),
+ assume(succeeds comb(?k,?l,?c,?r) & succeeds list(?l),
+  [succeeds list(?l) => (ex p: succeeds append(?c,?r,?p) & succeeds permutation(?l,?p)),
+   ex p: succeeds append(?c,?r,?p) & succeeds permutation(?l,?p)],
+  ex p: succeeds append(?c,?r,?p) & succeeds permutation(?l,?p))]
+).
+
+% Link with P26: the chosen group is a combination (members keep their order).
+:- theorem(comb:combination,
+all [k,l,c,r]: succeeds comb(?k,?l,?c,?r) => succeeds combination(?k,?l,?c),
+induction(
+ [all [k,l,c,r]: succeeds comb(?k,?l,?c,?r) => succeeds combination(?k,?l,?c)],
+ [step([l], [], succeeds combination(0,?l,[]), succeeds combination(0,?l,[])),
+  step([k,x,l,c,r],
+   [succeeds combination(?k,?l,?c), succeeds comb(?k,?l,?c,?r)],
+   [succeeds el(?x,[?x|?l],?l), succeeds combination(s(?k),[?x|?l],[?x|?c])],
+   succeeds combination(s(?k),[?x|?l],[?x|?c])),
+  step([k,x,l,c,r],
+   [succeeds combination(s(?k),?l,?c), succeeds comb(s(?k),?l,?c,?r)],
+   succeeds combination(s(?k),[?x|?l],?c) by lemma(combination:cons),
+   succeeds combination(s(?k),[?x|?l],?c))])
+).
+
+:- lemma(comb:ground,
+all [k,l,c,r]: succeeds comb(?k,?l,?c,?r) & gr(?l) => gr(?c) & gr(?r),
+[induction(
+  [all [k,l,c,r]: succeeds comb(?k,?l,?c,?r) => gr(?l) => gr(?c) & gr(?r)],
+  [step([l], [], assume(gr(?l), gr([]), gr([]) & gr(?l)), gr(?l) => gr([]) & gr(?l)),
+   step([k,x,l,c,r],
+    [gr(?l) => gr(?c) & gr(?r), succeeds comb(?k,?l,?c,?r)],
+    assume(gr([?x|?l]), [gr(?l), gr(?c) & gr(?r), gr([?x|?c])], gr([?x|?c]) & gr(?r)),
+    gr([?x|?l]) => gr([?x|?c]) & gr(?r)),
+   step([k,x,l,c,r],
+    [gr(?l) => gr(?c) & gr(?r), succeeds comb(s(?k),?l,?c,?r)],
+    assume(gr([?x|?l]), [gr(?l), gr(?c) & gr(?r), gr([?x|?r])], gr(?c) & gr([?x|?r])),
+    gr([?x|?l]) => gr(?c) & gr([?x|?r]))]),
+ assume(succeeds comb(?k,?l,?c,?r) & gr(?l),
+  [gr(?l) => gr(?c) & gr(?r), gr(?c) & gr(?r)],
+  gr(?c) & gr(?r))]
+).
+
+:- lemma(comb:termination,
+all [k,l,c,r]: succeeds list(?l) => terminates comb(?k,?l,?c,?r),
+[induction(
+  [all l: succeeds list(?l) => (all [k,c,r]: terminates comb(?k,?l,?c,?r))],
+  [step([], [],
+    terminates comb(?k,[],?c,?r) by completion,
+    all [k,c,r]: terminates comb(?k,[],?c,?r)),
+   step([x,l],
+    [all [k,c,r]: terminates comb(?k,?l,?c,?r), succeeds list(?l)],
+    terminates comb(?k,[?x|?l],?c,?r) by completion,
+    all [k,c,r]: terminates comb(?k,[?x|?l],?c,?r))]),
+ assume(succeeds list(?l),
+  [all [k,c,r]: terminates comb(?k,?l,?c,?r), terminates comb(?k,?l,?c,?r)],
+  terminates comb(?k,?l,?c,?r))]
+).
+
+% Existence: K + M = lh(L) gives a combination of K elements, M remain.
+:- lemma(comb:existence,
+all [k,m,l]: succeeds list(?l) & succeeds plus(?k,?m,lh(?l)) =>
+  (ex [c,r]: succeeds comb(?k,?l,?c,?r) & lh(?r) = ?m),
+[induction(
+  [all l: succeeds list(?l) =>
+    (all [k,m]: succeeds plus(?k,?m,lh(?l)) =>
+      (ex [c,r]: succeeds comb(?k,?l,?c,?r) & lh(?r) = ?m))],
+  [step([], [],
+    assume(succeeds plus(?k,?m,lh([])),
+     [lh([]) = 0 by corollary(lh:nil),
+      succeeds plus(?k,?m,0),
+      def succeeds plus(?k,?m,0) by completion,
+      ?k = 0 & ?m = 0,
+      succeeds comb(0,[],[],[]),
+      succeeds comb(?k,[],[],[]) & lh([]) = ?m,
+      ex [c,r]: succeeds comb(?k,[],?c,?r) & lh(?r) = ?m],
+     ex [c,r]: succeeds comb(?k,[],?c,?r) & lh(?r) = ?m),
+    all [k,m]: succeeds plus(?k,?m,lh([])) =>
+      (ex [c,r]: succeeds comb(?k,[],?c,?r) & lh(?r) = ?m)),
+   step([x,l],
+    [all [k,m]: succeeds plus(?k,?m,lh(?l)) =>
+      (ex [c,r]: succeeds comb(?k,?l,?c,?r) & lh(?r) = ?m),
+     succeeds list(?l)],
+    assume(succeeds plus(?k,?m,lh([?x|?l])),
+     [lh([?x|?l]) = s(lh(?l)) by corollary(lh:cons),
+      succeeds nat(?k) by lemma(plus:types:1),
+      ?k @+ ?m = lh([?x|?l]) by uniqueness(@+,2),
+      def succeeds nat(?k) by completion,
+      cases(
+       ?k = 0,
+       [0 @+ ?m = ?m by corollary(plus:zero),
+        lh([?x|?l]) = ?k @+ ?m = 0 @+ ?m = ?m,
+        succeeds comb(0,[?x|?l],[],[?x|?l]),
+        succeeds comb(?k,[?x|?l],[],[?x|?l]) & lh([?x|?l]) = ?m,
+        ex [c,r]: succeeds comb(?k,[?x|?l],?c,?r) & lh(?r) = ?m],
+       ex k0: ?k = s(?k0) & succeeds nat(?k0),
+       exist(k0, ?k = s(?k0) & succeeds nat(?k0),
+        [s(?k0) @+ ?m = s(?k0 @+ ?m) by corollary(plus:successor),
+         s(?k0 @+ ?m) = s(?k0) @+ ?m = ?k @+ ?m = lh([?x|?l]) = s(lh(?l)),
+         s(?k0 @+ ?m) = s(lh(?l)),
+         ?k0 @+ ?m = lh(?l),
+         succeeds plus(?k0,?m,?k0 @+ ?m) by existence(@+,2),
+         succeeds plus(?k0,?m,lh(?l)),
+         ex [c,r]: succeeds comb(?k0,?l,?c,?r) & lh(?r) = ?m,
+         exist([c,r], succeeds comb(?k0,?l,?c,?r) & lh(?r) = ?m,
+          [succeeds comb(s(?k0),[?x|?l],[?x|?c],?r),
+           succeeds comb(?k,[?x|?l],[?x|?c],?r) & lh(?r) = ?m,
+           ex [c,r]: succeeds comb(?k,[?x|?l],?c,?r) & lh(?r) = ?m],
+          ex [c,r]: succeeds comb(?k,[?x|?l],?c,?r) & lh(?r) = ?m)],
+        ex [c,r]: succeeds comb(?k,[?x|?l],?c,?r) & lh(?r) = ?m),
+       ex [c,r]: succeeds comb(?k,[?x|?l],?c,?r) & lh(?r) = ?m)],
+     ex [c,r]: succeeds comb(?k,[?x|?l],?c,?r) & lh(?r) = ?m),
+    all [k,m]: succeeds plus(?k,?m,lh([?x|?l])) =>
+      (ex [c,r]: succeeds comb(?k,[?x|?l],?c,?r) & lh(?r) = ?m))]),
+ assume(succeeds list(?l) & succeeds plus(?k,?m,lh(?l)),
+  [all [k,m]: succeeds plus(?k,?m,lh(?l)) =>
+     (ex [c,r]: succeeds comb(?k,?l,?c,?r) & lh(?r) = ?m),
+   ex [c,r]: succeeds comb(?k,?l,?c,?r) & lh(?r) = ?m],
+  ex [c,r]: succeeds comb(?k,?l,?c,?r) & lh(?r) = ?m)]
+).
+
+% ============================================================
+% Part B. group/3
+% ============================================================
+
+% Main correctness: the concatenation of the groups is a permutation of L,
+% so the groups are disjoint and use every element exactly once.
+:- theorem(group:permutation,
+all [l,ns,gs]: succeeds group(?l,?ns,?gs) & succeeds list(?l) =>
+  (ex f: succeeds concat(?gs,?f) & succeeds permutation(?l,?f)),
+[induction(
+  [all [l,ns,gs]: succeeds group(?l,?ns,?gs) =>
+    succeeds list(?l) => (ex f: succeeds concat(?gs,?f) & succeeds permutation(?l,?f))],
+  [step([], [],
+    assume(succeeds list([]),
+     [succeeds concat([],[]), succeeds list([]),
+      succeeds permutation([],[]),
+      succeeds concat([],[]) & succeeds permutation([],[]),
+      ex f: succeeds concat([],?f) & succeeds permutation([],?f)],
+     ex f: succeeds concat([],?f) & succeeds permutation([],?f)),
+    succeeds list([]) => (ex f: succeeds concat([],?f) & succeeds permutation([],?f))),
+   step([l,n,ns,g,gs,r],
+    [succeeds list(?r) => (ex f: succeeds concat(?gs,?f) & succeeds permutation(?r,?f)),
+     succeeds comb(?n,?l,?g,?r),
+     succeeds group(?r,?ns,?gs)],
+    assume(succeeds list(?l),
+     [succeeds list(?r) by lemma(comb:list),
+      ex f: succeeds concat(?gs,?f) & succeeds permutation(?r,?f),
+      exist(f0, succeeds concat(?gs,?f0) & succeeds permutation(?r,?f0),
+       [ex p: succeeds append(?g,?r,?p) & succeeds permutation(?l,?p)
+          by theorem(comb:permutation),
+        exist(p, succeeds append(?g,?r,?p) & succeeds permutation(?l,?p),
+         [succeeds nat(?n) & succeeds list(?g) & lh(?g) = ?n by lemma(comb:types),
+          ?g ** ?r = ?p by uniqueness(**,2),
+          succeeds permutation(?l,?g ** ?r),
+          succeeds permutation(?g,?g) by theorem(permutation:reflexive),
+          succeeds permutation(?g ** ?r,?g ** ?f0) by theorem(permutation:app),
+          succeeds permutation(?l,?g ** ?f0) by theorem(permutation:transitive),
+          succeeds append(?g,?f0,?g ** ?f0) by existence(**,2),
+          succeeds concat([?g|?gs],?g ** ?f0),
+          succeeds concat([?g|?gs],?g ** ?f0) & succeeds permutation(?l,?g ** ?f0),
+          ex f: succeeds concat([?g|?gs],?f) & succeeds permutation(?l,?f)],
+         ex f: succeeds concat([?g|?gs],?f) & succeeds permutation(?l,?f))],
+       ex f: succeeds concat([?g|?gs],?f) & succeeds permutation(?l,?f))],
+     ex f: succeeds concat([?g|?gs],?f) & succeeds permutation(?l,?f)),
+    succeeds list(?l) =>
+      (ex f: succeeds concat([?g|?gs],?f) & succeeds permutation(?l,?f)))]),
+ assume(succeeds group(?l,?ns,?gs) & succeeds list(?l),
+  [succeeds list(?l) => (ex f: succeeds concat(?gs,?f) & succeeds permutation(?l,?f)),
+   ex f: succeeds concat(?gs,?f) & succeeds permutation(?l,?f)],
+  ex f: succeeds concat(?gs,?f) & succeeds permutation(?l,?f))]
+).
+
+% The groups have the requested sizes.
+:- theorem(group:sizes,
+all [l,ns,gs]: succeeds group(?l,?ns,?gs) => succeeds sizes(?gs,?ns),
+induction(
+ [all [l,ns,gs]: succeeds group(?l,?ns,?gs) => succeeds sizes(?gs,?ns)],
+ [step([], [], [], succeeds sizes([],[])),
+  step([l,n,ns,g,gs,r],
+   [succeeds sizes(?gs,?ns), succeeds comb(?n,?l,?g,?r), succeeds group(?r,?ns,?gs)],
+   [succeeds nat(?n) & succeeds list(?g) & lh(?g) = ?n by lemma(comb:types),
+    ex m: succeeds my_length(?g,?m) by lemma(my_length:existence),
+    exist(m, succeeds my_length(?g,?m),
+     [lh(?g) = ?m by corollary(my_length:lh:equal),
+      ?m = ?n,
+      succeeds my_length(?g,?n)],
+     succeeds my_length(?g,?n)),
+    succeeds sizes([?g|?gs],[?n|?ns])],
+   succeeds sizes([?g|?gs],[?n|?ns]))])
+).
+
+% Every group is a combination of the elements still available.
+:- corollary(group:combination,
+all [l,n,ns,g,gs]: succeeds group(?l,[?n|?ns],[?g|?gs]) =>
+  succeeds combination(?n,?l,?g),
+assume(succeeds group(?l,[?n|?ns],[?g|?gs]),
+ [def succeeds group(?l,[?n|?ns],[?g|?gs]) by completion,
+  ex r: succeeds comb(?n,?l,?g,?r) & succeeds group(?r,?ns,?gs),
+  exist(r, succeeds comb(?n,?l,?g,?r) & succeeds group(?r,?ns,?gs),
+   succeeds combination(?n,?l,?g) by theorem(comb:combination),
+   succeeds combination(?n,?l,?g))],
+ succeeds combination(?n,?l,?g))
+).
+
+:- lemma(group:ground,
+all [l,ns,gs]: succeeds group(?l,?ns,?gs) & gr(?l) => gr(?gs),
+[induction(
+  [all [l,ns,gs]: succeeds group(?l,?ns,?gs) => gr(?l) => gr(?gs)],
+  [step([], [], assume(gr([]), gr([]), gr([])), gr([]) => gr([])),
+   step([l,n,ns,g,gs,r],
+    [gr(?r) => gr(?gs), succeeds comb(?n,?l,?g,?r), succeeds group(?r,?ns,?gs)],
+    assume(gr(?l),
+     [gr(?g) & gr(?r) by lemma(comb:ground), gr(?gs), gr([?g|?gs])],
+     gr([?g|?gs])),
+    gr(?l) => gr([?g|?gs]))]),
+ assume(succeeds group(?l,?ns,?gs) & gr(?l),
+  [gr(?l) => gr(?gs), gr(?gs)],
+  gr(?gs))]
+).
+
+% Termination of the generator.
+:- lemma(group:termination,
+all [l,ns,gs]: succeeds list(?l) & succeeds list(?ns) => terminates group(?l,?ns,?gs),
+[induction(
+  [all ns: succeeds list(?ns) =>
+    (all [l,gs]: succeeds list(?l) => terminates group(?l,?ns,?gs))],
+  [step([], [],
+    assume(succeeds list(?l),
+     terminates group(?l,[],?gs) by completion,
+     terminates group(?l,[],?gs)),
+    all [l,gs]: succeeds list(?l) => terminates group(?l,[],?gs)),
+   step([n,ns],
+    [all [l,gs]: succeeds list(?l) => terminates group(?l,?ns,?gs),
+     succeeds list(?ns)],
+    assume(succeeds list(?l),
+     [terminates comb(?n,?l,?g,?r) by lemma(comb:termination),
+      assume(succeeds comb(?n,?l,?g,?r),
+       [succeeds list(?r) by lemma(comb:list),
+        terminates group(?r,?ns,?gs0)],
+       terminates group(?r,?ns,?gs0)),
+      terminates (comb(?n,?l,?g,?r) & group(?r,?ns,?gs0)),
+      all [g,r,gs0]: terminates (comb(?n,?l,?g,?r) & group(?r,?ns,?gs0)),
+      terminates group(?l,[?n|?ns],?gs) by completion],
+     terminates group(?l,[?n|?ns],?gs)),
+    all [l,gs]: succeeds list(?l) => terminates group(?l,[?n|?ns],?gs))]),
+ assume(succeeds list(?l) & succeeds list(?ns),
+  [all [l,gs]: succeeds list(?l) => terminates group(?l,?ns,?gs),
+   terminates group(?l,?ns,?gs)],
+  terminates group(?l,?ns,?gs))]
+).
+
+% Existence: there is a grouping whenever the sizes add up to lh(L).
+:- theorem(group:existence,
+all [l,ns]: succeeds list(?l) & succeeds nsum(?ns,lh(?l)) =>
+  (ex gs: succeeds group(?l,?ns,?gs)),
+[induction(
+  [all [ns,s]: succeeds nsum(?ns,?s) =>
+    (all l1: succeeds list(?l1) & lh(?l1) = ?s => (ex gs: succeeds group(?l1,?ns,?gs)))],
+  [step([], [],
+    assume(succeeds list(?l) & lh(?l) = 0,
+     [?l = [] by corollary(lh:zero),
+      succeeds group([],[],[]),
+      succeeds group(?l,[],[]),
+      ex gs: succeeds group(?l,[],?gs)],
+     ex gs: succeeds group(?l,[],?gs)),
+    all l: succeeds list(?l) & lh(?l) = 0 => (ex gs: succeeds group(?l,[],?gs))),
+   step([n,ns,s,s0],
+    [all l: succeeds list(?l) & lh(?l) = ?s0 => (ex gs: succeeds group(?l,?ns,?gs)),
+     succeeds nsum(?ns,?s0),
+     succeeds plus(?n,?s0,?s)],
+    assume(succeeds list(?l) & lh(?l) = ?s,
+     [succeeds plus(?n,?s0,lh(?l)),
+      ex [c,r]: succeeds comb(?n,?l,?c,?r) & lh(?r) = ?s0 by lemma(comb:existence),
+      exist([c,r], succeeds comb(?n,?l,?c,?r) & lh(?r) = ?s0,
+       [succeeds list(?r) by lemma(comb:list),
+        ex gs: succeeds group(?r,?ns,?gs),
+        exist(gs, succeeds group(?r,?ns,?gs),
+         [succeeds group(?l,[?n|?ns],[?c|?gs]),
+          ex gs: succeeds group(?l,[?n|?ns],?gs)],
+         ex gs: succeeds group(?l,[?n|?ns],?gs))],
+       ex gs: succeeds group(?l,[?n|?ns],?gs))],
+     ex gs: succeeds group(?l,[?n|?ns],?gs)),
+    all l: succeeds list(?l) & lh(?l) = ?s => (ex gs: succeeds group(?l,[?n|?ns],?gs)))]),
+ assume(succeeds list(?l) & succeeds nsum(?ns,lh(?l)),
+  [all l1: succeeds list(?l1) & lh(?l1) = lh(?l) => (ex gs: succeeds group(?l1,?ns,?gs)),
+   lh(?l) = lh(?l),
+   ex gs: succeeds group(?l,?ns,?gs)],
+  ex gs: succeeds group(?l,?ns,?gs))]
+).
+
+% ============================================================
+% Part C. group3/4
+% ============================================================
+
+:- lemma(group3:cases,
+all [l,g1,g2,g3]: succeeds group3(?l,?g1,?g2,?g3) =>
+  succeeds group(?l,[s(s(0)),s(s(s(0))),s(s(s(s(0))))],[?g1,?g2,?g3]),
+assume(succeeds group3(?l,?g1,?g2,?g3),
+ def succeeds group3(?l,?g1,?g2,?g3) by completion,
+ succeeds group(?l,[s(s(0)),s(s(s(0))),s(s(s(s(0))))],[?g1,?g2,?g3]))
+).
+
+:- theorem(group3:permutation,
+all [l,g1,g2,g3]: succeeds group3(?l,?g1,?g2,?g3) & succeeds list(?l) =>
+  (ex f: succeeds concat([?g1,?g2,?g3],?f) & succeeds permutation(?l,?f)),
+assume(succeeds group3(?l,?g1,?g2,?g3) & succeeds list(?l),
+ [succeeds group(?l,[s(s(0)),s(s(s(0))),s(s(s(s(0))))],[?g1,?g2,?g3]) by lemma(group3:cases),
+  ex f: succeeds concat([?g1,?g2,?g3],?f) & succeeds permutation(?l,?f)
+    by theorem(group:permutation)],
+ ex f: succeeds concat([?g1,?g2,?g3],?f) & succeeds permutation(?l,?f))
+).
+
+:- theorem(group3:sizes,
+all [l,g1,g2,g3]: succeeds group3(?l,?g1,?g2,?g3) =>
+  lh(?g1) = s(s(0)) & lh(?g2) = s(s(s(0))) & lh(?g3) = s(s(s(s(0)))),
+assume(succeeds group3(?l,?g1,?g2,?g3),
+ [succeeds group(?l,[s(s(0)),s(s(s(0))),s(s(s(s(0))))],[?g1,?g2,?g3]) by lemma(group3:cases),
+  succeeds sizes([?g1,?g2,?g3],[s(s(0)),s(s(s(0))),s(s(s(s(0))))]) by theorem(group:sizes),
+  def succeeds sizes([?g1,?g2,?g3],[s(s(0)),s(s(s(0))),s(s(s(s(0))))]) by completion,
+  succeeds my_length(?g1,s(s(0))) & succeeds sizes([?g2,?g3],[s(s(s(0))),s(s(s(s(0))))]),
+  def succeeds sizes([?g2,?g3],[s(s(s(0))),s(s(s(s(0))))]) by completion,
+  succeeds my_length(?g2,s(s(s(0)))) & succeeds sizes([?g3],[s(s(s(s(0))))]),
+  def succeeds sizes([?g3],[s(s(s(s(0))))]) by completion,
+  succeeds my_length(?g3,s(s(s(s(0))))) & succeeds sizes([],[]),
+  lh(?g1) = s(s(0)) by corollary(my_length:lh:equal),
+  lh(?g2) = s(s(s(0))) by corollary(my_length:lh:equal),
+  lh(?g3) = s(s(s(s(0)))) by corollary(my_length:lh:equal)],
+ lh(?g1) = s(s(0)) & lh(?g2) = s(s(s(0))) & lh(?g3) = s(s(s(s(0)))))
+).
+
+:- lemma(group3:termination,
+all [l,g1,g2,g3]: succeeds list(?l) => terminates group3(?l,?g1,?g2,?g3),
+assume(succeeds list(?l),
+ [succeeds list([]), succeeds list([s(s(s(s(0))))]), succeeds list([s(s(s(0))),s(s(s(s(0))))]), succeeds list([s(s(0)),s(s(s(0))),s(s(s(s(0))))]),
+  terminates group(?l,[s(s(0)),s(s(s(0))),s(s(s(s(0))))],[?g1,?g2,?g3]) by lemma(group:termination),
+  terminates group3(?l,?g1,?g2,?g3) by completion],
+ terminates group3(?l,?g1,?g2,?g3))
+).
+
+:- theorem(group3:existence,
+all l: succeeds list(?l) & lh(?l) = s(s(s(s(s(s(s(s(s(0))))))))) => (ex [g1,g2,g3]: succeeds group3(?l,?g1,?g2,?g3)),
+assume(succeeds list(?l) & lh(?l) = s(s(s(s(s(s(s(s(s(0))))))))),
+ [succeeds plus(0,0,0),
+  succeeds plus(s(0),0,s(0)),
+  succeeds plus(s(s(0)),0,s(s(0))),
+  succeeds plus(s(s(s(0))),0,s(s(s(0)))),
+  succeeds plus(s(s(s(s(0)))),0,s(s(s(s(0))))),
+  succeeds nsum([],0),
+  succeeds nsum([s(s(s(s(0))))],s(s(s(s(0))))),
+  succeeds plus(0,s(s(s(s(0)))),s(s(s(s(0))))),
+  succeeds plus(s(0),s(s(s(s(0)))),s(s(s(s(s(0)))))),
+  succeeds plus(s(s(0)),s(s(s(s(0)))),s(s(s(s(s(s(0))))))),
+  succeeds plus(s(s(s(0))),s(s(s(s(0)))),s(s(s(s(s(s(s(0)))))))),
+  succeeds nsum([s(s(s(0))),s(s(s(s(0))))],s(s(s(s(s(s(s(0)))))))),
+  succeeds plus(0,s(s(s(s(s(s(s(0))))))),s(s(s(s(s(s(s(0)))))))),
+  succeeds plus(s(0),s(s(s(s(s(s(s(0))))))),s(s(s(s(s(s(s(s(0))))))))),
+  succeeds plus(s(s(0)),s(s(s(s(s(s(s(0))))))),s(s(s(s(s(s(s(s(s(0)))))))))),
+  succeeds nsum([s(s(0)),s(s(s(0))),s(s(s(s(0))))],s(s(s(s(s(s(s(s(s(0)))))))))),
+  succeeds nsum([s(s(0)),s(s(s(0))),s(s(s(s(0))))],lh(?l)),
+  ex gs: succeeds group(?l,[s(s(0)),s(s(s(0))),s(s(s(s(0))))],?gs) by theorem(group:existence),
+  exist(gs, succeeds group(?l,[s(s(0)),s(s(s(0))),s(s(s(s(0))))],?gs),
+   [succeeds sizes(?gs,[s(s(0)),s(s(s(0))),s(s(s(s(0))))]) by theorem(group:sizes),
+    def succeeds sizes(?gs,[s(s(0)),s(s(s(0))),s(s(s(s(0))))]) by completion,
+    ex [g1,gs1]: ?gs = [?g1|?gs1] & succeeds my_length(?g1,s(s(0))) &
+      succeeds sizes(?gs1,[s(s(s(0))),s(s(s(s(0))))]),
+    exist([g1,gs1], ?gs = [?g1|?gs1] & succeeds my_length(?g1,s(s(0))) &
+      succeeds sizes(?gs1,[s(s(s(0))),s(s(s(s(0))))]),
+     [def succeeds sizes(?gs1,[s(s(s(0))),s(s(s(s(0))))]) by completion,
+      ex [g2,gs2]: ?gs1 = [?g2|?gs2] & succeeds my_length(?g2,s(s(s(0)))) &
+        succeeds sizes(?gs2,[s(s(s(s(0))))]),
+      exist([g2,gs2], ?gs1 = [?g2|?gs2] & succeeds my_length(?g2,s(s(s(0)))) &
+        succeeds sizes(?gs2,[s(s(s(s(0))))]),
+       [def succeeds sizes(?gs2,[s(s(s(s(0))))]) by completion,
+        ex [g3,gs3]: ?gs2 = [?g3|?gs3] & succeeds my_length(?g3,s(s(s(s(0))))) &
+          succeeds sizes(?gs3,[]),
+        exist([g3,gs3], ?gs2 = [?g3|?gs3] & succeeds my_length(?g3,s(s(s(s(0))))) &
+          succeeds sizes(?gs3,[]),
+         [def succeeds sizes(?gs3,[]) by completion,
+          ?gs3 = [],
+          succeeds group(?l,[s(s(0)),s(s(s(0))),s(s(s(s(0))))],[?g1,?g2,?g3]),
+          succeeds group3(?l,?g1,?g2,?g3),
+          ex [g1,g2,g3]: succeeds group3(?l,?g1,?g2,?g3)],
+         ex [g1,g2,g3]: succeeds group3(?l,?g1,?g2,?g3))],
+       ex [g1,g2,g3]: succeeds group3(?l,?g1,?g2,?g3))],
+     ex [g1,g2,g3]: succeeds group3(?l,?g1,?g2,?g3))],
+   ex [g1,g2,g3]: succeeds group3(?l,?g1,?g2,?g3))],
+ ex [g1,g2,g3]: succeeds group3(?l,?g1,?g2,?g3))
+).
+
+:- bye(p27).
