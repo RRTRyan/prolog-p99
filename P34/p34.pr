@@ -1,0 +1,402 @@
+/* p34.pr — Formal proofs for P34: Euler's totient function */
+
+:- initialize.
+
+:- tex_file($(tmp)/p34).
+:- thm_file($(tmp)/p34).
+
+:- needs_gr($(tmp)/p34).
+:- needs_gr($(tmp)/p33).           % coprime/2
+:- needs_thm($(tmp)/p33).
+:- needs_thm($(tmp)/p32).          % (div):reflexive
+:- needs_gr($(tmp)/p31).           % is_prime/1
+:- needs_thm($(tmp)/p31).
+:- needs_gr($(tmp)/p19).
+:- needs_gr($(tmp)/p17).
+:- needs_gr($(tmp)/p04).
+:- needs_gr($(lib)/nat/nat).
+:- needs_thm($(lib)/nat/nat).
+:- needs_gr($(lib)/list/list).
+:- needs_gr($(lib)/nat/gcd).
+:- needs_thm($(tmp)/gcd).
+
+% ============================================================
+% Part A. count_coprime/3
+% ============================================================
+
+:- lemma(count_coprime:types,
+all [k,m,c]: succeeds count_coprime(?k,?m,?c) => succeeds nat(?k) & succeeds nat(?c),
+induction(
+ [all [k,m,c]: succeeds count_coprime(?k,?m,?c) => succeeds nat(?k) & succeeds nat(?c)],
+ [step([m], [], [], succeeds nat(0) & succeeds nat(0)),
+  step([k,m,c,c0],
+   [succeeds nat(?k) & succeeds nat(?c0),
+    succeeds count_coprime(?k,?m,?c0),
+    succeeds coprime(s(?k),?m) & ?c = s(?c0) \/
+    fails coprime(s(?k),?m) & ?c = ?c0],
+   [cases(
+     succeeds coprime(s(?k),?m) & ?c = s(?c0),
+     succeeds nat(?c),
+     fails coprime(s(?k),?m) & ?c = ?c0,
+     succeeds nat(?c),
+     succeeds nat(?c))],
+   succeeds nat(s(?k)) & succeeds nat(?c))])
+).
+
+:- lemma(count_coprime:leq,
+all [k,m,c]: succeeds count_coprime(?k,?m,?c) => succeeds ?c @=< ?k,
+induction(
+ [all [k,m,c]: succeeds count_coprime(?k,?m,?c) => succeeds ?c @=< ?k],
+ [step([m], [], [], succeeds 0 @=< 0),
+  step([k,m,c,c0],
+   [succeeds ?c0 @=< ?k,
+    succeeds count_coprime(?k,?m,?c0),
+    succeeds coprime(s(?k),?m) & ?c = s(?c0) \/
+    fails coprime(s(?k),?m) & ?c = ?c0],
+   [succeeds nat(?k) & succeeds nat(?c0) by lemma(count_coprime:types),
+    cases(
+     succeeds coprime(s(?k),?m) & ?c = s(?c0),
+     [succeeds s(?c0) @=< s(?k), succeeds ?c @=< s(?k)],
+     fails coprime(s(?k),?m) & ?c = ?c0,
+     [succeeds ?k @=< s(?k) by lemma(leq:one:success),
+      succeeds ?c0 @=< s(?k) by theorem(leq:transitive),
+      succeeds ?c @=< s(?k)],
+     succeeds ?c @=< s(?k))],
+   succeeds ?c @=< s(?k))])
+).
+
+:- lemma(count_coprime:termination,
+all [k,m,c]: succeeds nat(?k) & succeeds nat(?m) => terminates count_coprime(?k,?m,?c),
+[induction(
+  [all k: succeeds nat(?k) => (all c: succeeds nat(?m) => terminates count_coprime(?k,?m,?c))],
+  [step([],[],
+    assume(succeeds nat(?m), terminates count_coprime(0,?m,?c) by completion,
+     terminates count_coprime(0,?m,?c)),
+    all c: succeeds nat(?m) => terminates count_coprime(0,?m,?c)),
+   step([k],
+    [all c: succeeds nat(?m) => terminates count_coprime(?k,?m,?c),
+     succeeds nat(?k)],
+    assume(succeeds nat(?m),
+     [terminates count_coprime(?k,?m,?c0),
+      assume(succeeds count_coprime(?k,?m,?c0),
+       [succeeds nat(s(?k)),
+        terminates coprime(s(?k),?m) by lemma(coprime:termination),
+        gr(s(?k)) by lemma(nat:ground),
+        gr(?m) by lemma(nat:ground),
+        terminates (coprime(s(?k),?m) & ?c = s(?c0)),
+        terminates (~ coprime(s(?k),?m) & ?c = ?c0)],
+       terminates (coprime(s(?k),?m) & ?c = s(?c0)) &
+       terminates (~ coprime(s(?k),?m) & ?c = ?c0)),
+      terminates (count_coprime(?k,?m,?c0) &
+                  (coprime(s(?k),?m) & ?c = s(?c0) \/
+                   ~ coprime(s(?k),?m) & ?c = ?c0)),
+      all c0: terminates (count_coprime(?k,?m,?c0) &
+                  (coprime(s(?k),?m) & ?c = s(?c0) \/
+                   ~ coprime(s(?k),?m) & ?c = ?c0)),
+      terminates count_coprime(s(?k),?m,?c) by completion],
+     terminates count_coprime(s(?k),?m,?c)),
+    all c: succeeds nat(?m) => terminates count_coprime(s(?k),?m,?c))]),
+ assume(succeeds nat(?k) & succeeds nat(?m),
+  [all c: succeeds nat(?m) => terminates count_coprime(?k,?m,?c),
+   terminates count_coprime(?k,?m,?c)],
+  terminates count_coprime(?k,?m,?c))]
+).
+
+:- lemma(count_coprime:existence,
+all [k,m]: succeeds nat(?k) & succeeds nat(?m) => (ex c: succeeds count_coprime(?k,?m,?c)),
+[induction(
+  [all k: succeeds nat(?k) => succeeds nat(?m) => (ex c: succeeds count_coprime(?k,?m,?c))],
+  [step([],[],
+    assume(succeeds nat(?m),
+     [succeeds count_coprime(0,?m,0) by sld, ex c: succeeds count_coprime(0,?m,?c)],
+     ex c: succeeds count_coprime(0,?m,?c)),
+    succeeds nat(?m) => (ex c: succeeds count_coprime(0,?m,?c))),
+   step([k],
+    [succeeds nat(?m) => (ex c: succeeds count_coprime(?k,?m,?c)),
+     succeeds nat(?k)],
+    assume(succeeds nat(?m),
+     [ex c: succeeds count_coprime(?k,?m,?c),
+      exist(c0, succeeds count_coprime(?k,?m,?c0),
+       [succeeds nat(s(?k)),
+        terminates coprime(s(?k),?m) by lemma(coprime:termination),
+        succeeds coprime(s(?k),?m) \/ fails coprime(s(?k),?m),
+        cases(
+         succeeds coprime(s(?k),?m),
+         [s(?c0) = s(?c0),
+          succeeds count_coprime(s(?k),?m,s(?c0)) by sld,
+          ex c: succeeds count_coprime(s(?k),?m,?c)],
+         fails coprime(s(?k),?m),
+         [?c0 = ?c0,
+          succeeds count_coprime(s(?k),?m,?c0) by sld,
+          ex c: succeeds count_coprime(s(?k),?m,?c)],
+         ex c: succeeds count_coprime(s(?k),?m,?c))],
+       ex c: succeeds count_coprime(s(?k),?m,?c))],
+     ex c: succeeds count_coprime(s(?k),?m,?c)),
+    succeeds nat(?m) => (ex c: succeeds count_coprime(s(?k),?m,?c)))]),
+ assume(succeeds nat(?k) & succeeds nat(?m),
+  [succeeds nat(?m) => (ex c: succeeds count_coprime(?k,?m,?c)),
+   ex c: succeeds count_coprime(?k,?m,?c)],
+  ex c: succeeds count_coprime(?k,?m,?c))]
+).
+
+:- lemma(count_coprime:uniqueness,
+all [k,m,c1,c2]: succeeds count_coprime(?k,?m,?c1) & succeeds count_coprime(?k,?m,?c2) =>
+  ?c1 = ?c2,
+[induction(
+  [all [k,m,c1]: succeeds count_coprime(?k,?m,?c1) =>
+    (all c2: succeeds count_coprime(?k,?m,?c2) => ?c1 = ?c2)],
+  [step([m], [],
+    assume(succeeds count_coprime(0,?m,?c2),
+     [def succeeds count_coprime(0,?m,?c2) by completion, 0 = ?c2],
+     0 = ?c2),
+    all c2: succeeds count_coprime(0,?m,?c2) => 0 = ?c2),
+   step([k,m,c,c0],
+    [all c2: succeeds count_coprime(?k,?m,?c2) => ?c0 = ?c2,
+     succeeds count_coprime(?k,?m,?c0),
+     succeeds coprime(s(?k),?m) & ?c = s(?c0) \/
+     fails coprime(s(?k),?m) & ?c = ?c0],
+    assume(succeeds count_coprime(s(?k),?m,?c2),
+     [def succeeds count_coprime(s(?k),?m,?c2) by completion,
+      exist(d0,
+       succeeds count_coprime(?k,?m,?d0) &
+       (succeeds coprime(s(?k),?m) & ?c2 = s(?d0) \/
+        fails coprime(s(?k),?m) & ?c2 = ?d0),
+       [?c0 = ?d0,
+        cases(
+         succeeds coprime(s(?k),?m) & ?c = s(?c0),
+         cases(
+          succeeds coprime(s(?k),?m) & ?c2 = s(?d0),
+          ?c = ?c2,
+          fails coprime(s(?k),?m) & ?c2 = ?d0,
+          [ff],
+          ?c = ?c2),
+         fails coprime(s(?k),?m) & ?c = ?c0,
+         cases(
+          succeeds coprime(s(?k),?m) & ?c2 = s(?d0),
+          [ff],
+          fails coprime(s(?k),?m) & ?c2 = ?d0,
+          ?c = ?c2,
+          ?c = ?c2),
+         ?c = ?c2)],
+       ?c = ?c2)],
+     ?c = ?c2),
+    all c2: succeeds count_coprime(s(?k),?m,?c2) => ?c = ?c2)]),
+ assume(succeeds count_coprime(?k,?m,?c1) & succeeds count_coprime(?k,?m,?c2),
+  [all c2: succeeds count_coprime(?k,?m,?c2) => ?c1 = ?c2, ?c1 = ?c2],
+  ?c1 = ?c2)]
+).
+
+% ============================================================
+% Part B. totient_phi/2
+% ============================================================
+
+:- lemma(totient_phi:types,
+all [m,phi]: succeeds totient_phi(?m,?phi) => succeeds nat(?m) & succeeds nat(?phi),
+assume(succeeds totient_phi(?m,?phi),
+ [def succeeds totient_phi(?m,?phi) by completion,
+  succeeds nat(?m) & succeeds nat(?phi) by lemma(count_coprime:types)],
+ succeeds nat(?m) & succeeds nat(?phi))
+).
+
+:- lemma(totient_phi:ground,
+all [m,phi]: succeeds totient_phi(?m,?phi) => gr(?phi),
+assume(succeeds totient_phi(?m,?phi),
+ [succeeds nat(?m) & succeeds nat(?phi) by lemma(totient_phi:types),
+  gr(?phi) by lemma(nat:ground)],
+ gr(?phi))
+).
+
+:- lemma(totient_phi:leq,
+all [m,phi]: succeeds totient_phi(?m,?phi) => succeeds ?phi @=< ?m,
+assume(succeeds totient_phi(?m,?phi),
+ [def succeeds totient_phi(?m,?phi) by completion,
+  succeeds ?phi @=< ?m by lemma(count_coprime:leq)],
+ succeeds ?phi @=< ?m)
+).
+
+:- lemma(totient_phi:termination,
+all [m,phi]: succeeds nat(?m) => terminates totient_phi(?m,?phi),
+assume(succeeds nat(?m),
+ [terminates count_coprime(?m,?m,?phi) by lemma(count_coprime:termination),
+  terminates totient_phi(?m,?phi) by completion],
+ terminates totient_phi(?m,?phi))
+).
+
+:- lemma(totient_phi:existence,
+all m: succeeds nat(?m) => (ex phi: succeeds totient_phi(?m,?phi)),
+assume(succeeds nat(?m),
+ [ex c: succeeds count_coprime(?m,?m,?c) by lemma(count_coprime:existence),
+  exist(c, succeeds count_coprime(?m,?m,?c),
+   [succeeds totient_phi(?m,?c), ex phi: succeeds totient_phi(?m,?phi)],
+   ex phi: succeeds totient_phi(?m,?phi))],
+ ex phi: succeeds totient_phi(?m,?phi))
+).
+
+:- lemma(totient_phi:uniqueness,
+all [m,p1,p2]: succeeds totient_phi(?m,?p1) & succeeds totient_phi(?m,?p2) => ?p1 = ?p2,
+assume(succeeds totient_phi(?m,?p1) & succeeds totient_phi(?m,?p2),
+ [def succeeds totient_phi(?m,?p1) by completion,
+  def succeeds totient_phi(?m,?p2) by completion,
+  ?p1 = ?p2 by lemma(count_coprime:uniqueness)],
+ ?p1 = ?p2)
+).
+
+% ============================================================
+% Part C. phi(p) = p - 1 for a prime p
+% ============================================================
+
+:- lemma((div):leq,
+all [e,r]: succeeds nat(?e) & div(?e,?r) & ?r <> 0 => succeeds ?e @=< ?r,
+assume(succeeds nat(?e) & div(?e,?r) & ?r <> 0,
+ [ex z: succeeds nat(?z) & ?e @* ?z = ?r by elimination(div,2),
+  exist(z, succeeds nat(?z) & ?e @* ?z = ?r,
+   [def succeeds nat(?z) by completion,
+    cases(
+     ?z = 0,
+     [?e @* 0 = 0 by lemma(times:zero),
+      ?r = ?e @* ?z = ?e @* 0 = 0,
+      ?r = 0,
+      ff],
+     ex z0: ?z = s(?z0) & succeeds nat(?z0),
+     exist(z0, ?z = s(?z0) & succeeds nat(?z0),
+      [?e @* ?z0 @+ ?e = ?e @* s(?z0) by lemma(times:successor),
+       succeeds nat(?e @* ?z0) by corollary(times:types),
+       ?e @+ ?e @* ?z0 = ?e @* ?z0 @+ ?e by theorem(plus:commutative),
+       succeeds plus(?e,?e @* ?z0,?e @+ ?e @* ?z0) by existence(@+,2),
+       ?e @+ ?e @* ?z0 = ?e @* ?z0 @+ ?e = ?e @* s(?z0) = ?e @* ?z = ?r,
+       ?e @+ ?e @* ?z0 = ?r,
+       succeeds plus(?e,?e @* ?z0,?r),
+       succeeds ?e @=< ?r by lemma(plus:leq:left)],
+      succeeds ?e @=< ?r),
+     succeeds ?e @=< ?r)],
+   succeeds ?e @=< ?r)],
+ succeeds ?e @=< ?r)
+).
+
+% Every R with 1 =< R < P is coprime to a prime P.
+:- lemma(coprime:prime,
+all [p,r]: succeeds is_prime(?p) & succeeds s(0) @=< ?r & succeeds ?r @< ?p =>
+  succeeds coprime(?r,?p),
+assume(succeeds is_prime(?p) & succeeds s(0) @=< ?r & succeeds ?r @< ?p,
+ [succeeds nat(?p) & succeeds s(s(0)) @=< ?p &
+  (all d: succeeds s(s(0)) @=< ?d & succeeds ?d @< ?p => ~ div(?d,?p))
+   by theorem(is_prime:sound),
+  succeeds nat(?r) by lemma(less:types),
+  contra(?r = 0,
+   [succeeds s(0) @=< 0, def succeeds s(0) @=< 0 by completion, ff]),
+  ?r <> 0,
+  assume(succeeds nat(?e) & div(?e,?r) & div(?e,?p),
+   [succeeds ?e @=< ?r by lemma((div):leq),
+    succeeds ?e @< ?p by theorem(leq:less:transitive),
+    def succeeds nat(?e) by completion,
+    cases(
+     ?e = 0,
+     [ex z: succeeds nat(?z) & ?e @* ?z = ?r by elimination(div,2),
+      exist(z, succeeds nat(?z) & ?e @* ?z = ?r,
+       [0 @* ?z = 0 by corollary(times:zero),
+        ?r = ?e @* ?z = 0 @* ?z = 0,
+        ?r = 0,
+        ff],
+       ff)],
+     ex e0: ?e = s(?e0) & succeeds nat(?e0),
+     exist(e0, ?e = s(?e0) & succeeds nat(?e0),
+      [def succeeds nat(?e0) by completion,
+       cases(
+        ?e0 = 0,
+        [],
+        ex e1: ?e0 = s(?e1) & succeeds nat(?e1),
+        exist(e1, ?e0 = s(?e1) & succeeds nat(?e1),
+         [succeeds 0 @=< ?e1,
+          succeeds s(0) @=< s(?e1),
+          succeeds s(s(0)) @=< s(s(?e1)),
+          succeeds s(s(0)) @=< ?e,
+          ~ div(?e,?p),
+          ff],
+         ?e = s(0)),
+        ?e = s(0))],
+      ?e = s(0)),
+     ?e = s(0))],
+   ?e = s(0)),
+  succeeds coprime(?r,?p) <=>
+   (all e: succeeds nat(?e) & div(?e,?r) & div(?e,?p) => ?e = s(0))
+   by theorem(coprime:characterisation),
+  (all e: succeeds nat(?e) & div(?e,?r) & div(?e,?p) => ?e = s(0)) =>
+   succeeds coprime(?r,?p),
+  succeeds coprime(?r,?p)],
+ succeeds coprime(?r,?p))
+).
+
+% A number P >= 2 is not coprime to itself.
+:- lemma(coprime:self,
+all p: succeeds nat(?p) & succeeds s(s(0)) @=< ?p => fails coprime(?p,?p),
+assume(succeeds nat(?p) & succeeds s(s(0)) @=< ?p,
+ [terminates coprime(?p,?p) by lemma(coprime:termination),
+  succeeds coprime(?p,?p) \/ fails coprime(?p,?p),
+  cases(
+   succeeds coprime(?p,?p),
+   [succeeds coprime(?p,?p) <=>
+     (all e: succeeds nat(?e) & div(?e,?p) & div(?e,?p) => ?e = s(0))
+     by theorem(coprime:characterisation),
+    all e: succeeds nat(?e) & div(?e,?p) & div(?e,?p) => ?e = s(0),
+    div(?p,?p) by lemma((div):reflexive),
+    ?p = s(0),
+    succeeds s(s(0)) @=< s(0),
+    def succeeds s(s(0)) @=< s(0) by completion,
+    def succeeds s(0) @=< 0 by completion,
+    fails coprime(?p,?p)],
+   fails coprime(?p,?p),
+   [],
+   fails coprime(?p,?p))],
+ fails coprime(?p,?p))
+).
+
+:- lemma(count_coprime:prime,
+all [p,k]: succeeds is_prime(?p) & succeeds nat(?k) & succeeds ?k @< ?p =>
+  succeeds count_coprime(?k,?p,?k),
+[induction(
+  [all k: succeeds nat(?k) =>
+    succeeds is_prime(?p) & succeeds ?k @< ?p => succeeds count_coprime(?k,?p,?k)],
+  [step([],[],
+    assume(succeeds is_prime(?p) & succeeds 0 @< ?p,
+     succeeds count_coprime(0,?p,0) by sld,
+     succeeds count_coprime(0,?p,0)),
+    succeeds is_prime(?p) & succeeds 0 @< ?p => succeeds count_coprime(0,?p,0)),
+   step([k],
+    [succeeds is_prime(?p) & succeeds ?k @< ?p => succeeds count_coprime(?k,?p,?k),
+     succeeds nat(?k)],
+    assume(succeeds is_prime(?p) & succeeds s(?k) @< ?p,
+     [succeeds ?k @< s(?k) by lemma(less:one),
+      succeeds ?k @< ?p by theorem(less:transitive),
+      succeeds count_coprime(?k,?p,?k),
+      succeeds 0 @=< ?k,
+      succeeds s(0) @=< s(?k),
+      succeeds coprime(s(?k),?p) by lemma(coprime:prime),
+      s(?k) = s(?k),
+      succeeds count_coprime(s(?k),?p,s(?k)) by sld],
+     succeeds count_coprime(s(?k),?p,s(?k))),
+    succeeds is_prime(?p) & succeeds s(?k) @< ?p =>
+     succeeds count_coprime(s(?k),?p,s(?k)))]),
+ assume(succeeds is_prime(?p) & succeeds nat(?k) & succeeds ?k @< ?p,
+  [succeeds is_prime(?p) & succeeds ?k @< ?p => succeeds count_coprime(?k,?p,?k),
+   succeeds count_coprime(?k,?p,?k)],
+  succeeds count_coprime(?k,?p,?k))]
+).
+
+% phi(p) = p - 1 for every prime p.
+:- theorem(totient_phi:prime,
+all p0: succeeds is_prime(s(?p0)) => succeeds totient_phi(s(?p0),?p0),
+assume(succeeds is_prime(s(?p0)),
+ [succeeds nat(s(?p0)) & succeeds s(s(0)) @=< s(?p0) &
+  (all d: succeeds s(s(0)) @=< ?d & succeeds ?d @< s(?p0) => ~ div(?d,s(?p0)))
+   by theorem(is_prime:sound),
+  def succeeds nat(s(?p0)) by completion,
+  succeeds ?p0 @< s(?p0) by lemma(less:one),
+  succeeds count_coprime(?p0,s(?p0),?p0) by lemma(count_coprime:prime),
+  fails coprime(s(?p0),s(?p0)) by lemma(coprime:self),
+  ?p0 = ?p0,
+  succeeds count_coprime(s(?p0),s(?p0),?p0) by sld,
+  succeeds totient_phi(s(?p0),?p0)],
+ succeeds totient_phi(s(?p0),?p0))
+).
+
+:- bye(p34).

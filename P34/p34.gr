@@ -1,0 +1,16 @@
+:- assert_clauses(n(totient_phi,2),[
+ clause([n(totient_phi,2),$(m),$(phi)],
+  [n(count_coprime,3),$(m),$(m),$(phi)],
+  [m,phi]/0)
+]).
+
+:- assert_clauses(n(count_coprime,3),[
+ clause([n(count_coprime,3),[n(0,0)],$(m),[n(0,0)]],
+  [&],
+  [m]/0),
+ clause([n(count_coprime,3),[n(s,1),$(k)],$(m),$(c)],
+  [&,[n(count_coprime,3),$(k),$(m),$(c0)],
+     [\/,[&,[n(coprime,2),[n(s,1),$(k)],$(m)],[=,$(c),[n(s,1),$(c0)]]],
+         [&,[~,[n(coprime,2),[n(s,1),$(k)],$(m)]],[=,$(c),$(c0)]]]],
+  [k,m,c,c0]/0)
+]).
