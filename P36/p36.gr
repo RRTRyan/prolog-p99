@@ -1,0 +1,24 @@
+:- assert_clauses(n(prime_factors_mult,2),[
+ clause([n(prime_factors_mult,2),$(n),$(l)],
+  [&,[n(prime_factors,2),$(n),$(f)],[n(encode,2),$(f),$(e)],[n(swap,2),$(e),$(l)]],
+  [n,l,f,e]/0)
+]).
+
+:- assert_clauses(n(swap,2),[
+ clause([n(swap,2),[n([],0)],[n([],0)]],
+  [&],
+  []/0),
+ clause([n(swap,2),[n('.',2),[n('.',2),$(m),[n('.',2),$(x),[n([],0)]]],$(e)],
+                   [n('.',2),[n('.',2),$(x),[n('.',2),$(m),[n([],0)]]],$(l)]],
+  [n(swap,2),$(e),$(l)],
+  [m,x,e,l]/0)
+]).
+
+:- assert_clauses(n(expand,2),[
+ clause([n(expand,2),[n([],0)],[n([],0)]],
+  [&],
+  []/0),
+ clause([n(expand,2),[n('.',2),[n('.',2),$(x),[n('.',2),$(m),[n([],0)]]],$(l)],$(f)],
+  [&,[n(replicate,3),$(m),$(x),$(p)],[n(expand,2),$(l),$(f1)],[n(append,3),$(p),$(f1),$(f)]],
+  [x,m,l,f,p,f1]/0)
+]).

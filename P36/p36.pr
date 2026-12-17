@@ -1,0 +1,406 @@
+/* p36.pr — Formal proofs for P36: Prime factors with multiplicities */
+
+:- initialize.
+
+:- tex_file($(tmp)/p36).
+:- thm_file($(tmp)/p36).
+
+:- needs_gr($(tmp)/p36).
+:- needs_gr($(tmp)/p35).           % prime_factors/2
+:- needs_thm($(tmp)/p35).
+:- needs_gr($(tmp)/p31).           % is_prime/1
+:- needs_thm($(tmp)/p31).
+:- needs_gr($(tmp)/p19).
+:- needs_gr($(tmp)/p17).
+:- needs_gr($(tmp)/p10).           % encode/2, transform/2, decode/2, replicate/3
+:- needs_thm($(tmp)/p10).
+:- needs_gr($(tmp)/p09).           % pack/2
+:- needs_gr($(tmp)/p04).           % my_length/2
+:- needs_gr($(lib)/nat/nat).
+:- needs_thm($(lib)/nat/nat).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/list/list).
+:- needs_gr($(lib)/nat/gcd).
+:- needs_thm($(tmp)/gcd).
+
+% ============================================================
+% Part A. Auxiliary list lemmas
+% ============================================================
+
+:- lemma(append:member:second,
+all [p,l1,l,x]: succeeds append(?p,?l1,?l) & succeeds member(?x,?l1) =>
+  succeeds member(?x,?l),
+[induction(
+  [all [p,l1,l]: succeeds append(?p,?l1,?l) =>
+    (all x: succeeds member(?x,?l1) => succeeds member(?x,?l))],
+  [step([l1], [],
+    assume(succeeds member(?x,?l1), [], succeeds member(?x,?l1)),
+    all x: succeeds member(?x,?l1) => succeeds member(?x,?l1)),
+   step([y,p,l1,l],
+    [all x: succeeds member(?x,?l1) => succeeds member(?x,?l),
+     succeeds append(?p,?l1,?l)],
+    assume(succeeds member(?x,?l1),
+     [succeeds member(?x,?l), succeeds member(?x,[?y|?l])],
+     succeeds member(?x,[?y|?l])),
+    all x: succeeds member(?x,?l1) => succeeds member(?x,[?y|?l]))]),
+ assume(succeeds append(?p,?l1,?l) & succeeds member(?x,?l1),
+  [all x: succeeds member(?x,?l1) => succeeds member(?x,?l),
+   succeeds member(?x,?l)],
+  succeeds member(?x,?l))]
+).
+
+% ============================================================
+% Part B. Run-length code (P10): counts are positive, decode members
+% ============================================================
+
+:- lemma(transform:positive,
+all [p,e]: succeeds transform(?p,?e) =>
+  (all [m,x]: succeeds member([?m,?x],?e) => (ex m0: ?m = s(?m0))),
+induction(
+ [all [p,e]: succeeds transform(?p,?e) =>
+   (all [m,x]: succeeds member([?m,?x],?e) => (ex m0: ?m = s(?m0)))],
+ [step([], [],
+   assume(succeeds member([?m,?x],[]),
+    [def succeeds member([?m,?x],[]) by completion, ff],
+    ex m0: ?m = s(?m0)),
+   all [m,x]: succeeds member([?m,?x],[]) => (ex m0: ?m = s(?m0))),
+  step([x,xs,ys,n,zs],
+   [all [m,x]: succeeds member([?m,?x],?zs) => (ex m0: ?m = s(?m0)),
+    succeeds my_length([?x|?xs],?n),
+    succeeds transform(?ys,?zs)],
+   assume(succeeds member([?m,?y],[[?n,?x]|?zs]),
+    [def succeeds member([?m,?y],[[?n,?x]|?zs]) by completion,
+     cases(
+      ?m = ?n & ?y = ?x,
+      [def succeeds my_length([?x|?xs],?n) by completion,
+       exist(n1, ?n = s(?n1) & succeeds my_length(?xs,?n1),
+        [?m = s(?n1), ex m0: ?m = s(?m0)],
+        ex m0: ?m = s(?m0))],
+      succeeds member([?m,?y],?zs),
+      ex m0: ?m = s(?m0),
+      ex m0: ?m = s(?m0))],
+    ex m0: ?m = s(?m0)),
+   all [m,y]: succeeds member([?m,?y],[[?n,?x]|?zs]) => (ex m0: ?m = s(?m0)))])
+).
+
+:- lemma(transform:swap,
+all [p,e]: succeeds transform(?p,?e) => (ex l: succeeds swap(?e,?l)),
+induction(
+ [all [p,e]: succeeds transform(?p,?e) => (ex l: succeeds swap(?e,?l))],
+ [step([], [], [succeeds swap([],[]), ex l: succeeds swap([],?l)],
+   ex l: succeeds swap([],?l)),
+  step([x,xs,ys,n,zs],
+   [ex l: succeeds swap(?zs,?l),
+    succeeds my_length([?x|?xs],?n),
+    succeeds transform(?ys,?zs)],
+   exist(l, succeeds swap(?zs,?l),
+    [succeeds swap([[?n,?x]|?zs],[[?x,?n]|?l]),
+     ex l: succeeds swap([[?n,?x]|?zs],?l)],
+    ex l: succeeds swap([[?n,?x]|?zs],?l)),
+   ex l: succeeds swap([[?n,?x]|?zs],?l))])
+).
+
+:- lemma(encode:positive,
+all [f,e,m,x]: succeeds encode(?f,?e) & succeeds member([?m,?x],?e) => (ex m0: ?m = s(?m0)),
+assume(succeeds encode(?f,?e) & succeeds member([?m,?x],?e),
+ [def succeeds encode(?f,?e) by completion,
+  exist(ps, succeeds pack(?f,?ps) & succeeds transform(?ps,?e),
+   [all [m,x]: succeeds member([?m,?x],?e) => (ex m0: ?m = s(?m0))
+     by lemma(transform:positive),
+    ex m0: ?m = s(?m0)],
+   ex m0: ?m = s(?m0))],
+ ex m0: ?m = s(?m0))
+).
+
+:- lemma(encode:swap,
+all [f,e]: succeeds encode(?f,?e) => (ex l: succeeds swap(?e,?l)),
+assume(succeeds encode(?f,?e),
+ [def succeeds encode(?f,?e) by completion,
+  exist(ps, succeeds pack(?f,?ps) & succeeds transform(?ps,?e),
+   ex l: succeeds swap(?e,?l) by lemma(transform:swap),
+   ex l: succeeds swap(?e,?l))],
+ ex l: succeeds swap(?e,?l))
+).
+
+:- lemma(decode:member,
+all [e,f,m0,x]: succeeds decode(?e,?f) & succeeds member([s(?m0),?x],?e) =>
+  succeeds member(?x,?f),
+[induction(
+  [all [e,f]: succeeds decode(?e,?f) =>
+    (all [m0,x]: succeeds member([s(?m0),?x],?e) => succeeds member(?x,?f))],
+  [step([], [],
+    assume(succeeds member([s(?m0),?x],[]),
+     [def succeeds member([s(?m0),?x],[]) by completion, ff],
+     succeeds member(?x,[])),
+    all [m0,x]: succeeds member([s(?m0),?x],[]) => succeeds member(?x,[])),
+   step([n,y,r,l,p,l1],
+    [all [m0,x]: succeeds member([s(?m0),?x],?r) => succeeds member(?x,?l1),
+     succeeds replicate(?n,?y,?p),
+     succeeds decode(?r,?l1),
+     succeeds append(?p,?l1,?l)],
+    assume(succeeds member([s(?m0),?x],[[?n,?y]|?r]),
+     [def succeeds member([s(?m0),?x],[[?n,?y]|?r]) by completion,
+      cases(
+       ?n = s(?m0) & ?x = ?y,
+       [succeeds replicate(s(?m0),?x,?p),
+        def succeeds replicate(s(?m0),?x,?p) by completion,
+        exist(p1, ?p = [?x|?p1] & succeeds replicate(?m0,?x,?p1),
+         [succeeds append([?x|?p1],?l1,?l),
+          def succeeds append([?x|?p1],?l1,?l) by completion,
+          exist(l3, ?l = [?x|?l3] & succeeds append(?p1,?l1,?l3),
+           succeeds member(?x,?l),
+           succeeds member(?x,?l))],
+         succeeds member(?x,?l))],
+       succeeds member([s(?m0),?x],?r),
+       [succeeds member(?x,?l1),
+        succeeds member(?x,?l) by lemma(append:member:second)],
+       succeeds member(?x,?l))],
+     succeeds member(?x,?l)),
+    all [m0,x]: succeeds member([s(?m0),?x],[[?n,?y]|?r]) => succeeds member(?x,?l))]),
+ assume(succeeds decode(?e,?f) & succeeds member([s(?m0),?x],?e),
+  [all [m0,x]: succeeds member([s(?m0),?x],?e) => succeeds member(?x,?f),
+   succeeds member(?x,?f)],
+  succeeds member(?x,?f))]
+).
+
+% ============================================================
+% Part C. swap/2
+% ============================================================
+
+:- lemma(swap:types,
+all [e,l]: succeeds swap(?e,?l) => succeeds list(?e) & succeeds list(?l),
+induction(
+ [all [e,l]: succeeds swap(?e,?l) => succeeds list(?e) & succeeds list(?l)],
+ [step([], [], [], succeeds list([]) & succeeds list([])),
+  step([m,x,e,l], [succeeds list(?e) & succeeds list(?l), succeeds swap(?e,?l)], [],
+   succeeds list([[?m,?x]|?e]) & succeeds list([[?x,?m]|?l]))])
+).
+
+:- lemma(swap:ground,
+all [e,l]: succeeds swap(?e,?l) & gr(?e) => gr(?l),
+[induction(
+  [all [e,l]: succeeds swap(?e,?l) => gr(?e) => gr(?l)],
+  [step([], [], [], gr([]) => gr([])),
+   step([m,x,e,l], [gr(?e) => gr(?l), succeeds swap(?e,?l)],
+    assume(gr([[?m,?x]|?e]), [gr(?e), gr(?l)], gr([[?x,?m]|?l])),
+    gr([[?m,?x]|?e]) => gr([[?x,?m]|?l]))]),
+ assume(succeeds swap(?e,?l) & gr(?e), [gr(?e) => gr(?l), gr(?l)], gr(?l))]
+).
+
+:- lemma(swap:termination,
+all [e,l]: succeeds list(?e) => terminates swap(?e,?l),
+[induction(
+  [all e: succeeds list(?e) => (all l: terminates swap(?e,?l))],
+  [step([], [], terminates swap([],?l) by completion, all l: terminates swap([],?l)),
+   step([y,e1],
+    [all l: terminates swap(?e1,?l), succeeds list(?e1)],
+    [all [m,x,l1]: ?y = [?m,?x] & ?l = [[?x,?m]|?l1] => terminates swap(?e1,?l1),
+     terminates swap([?y|?e1],?l) by completion],
+    all l: terminates swap([?y|?e1],?l))]),
+ assume(succeeds list(?e), [all l: terminates swap(?e,?l), terminates swap(?e,?l)],
+  terminates swap(?e,?l))]
+).
+
+:- lemma(swap:uniqueness,
+all [e,l1,l2]: succeeds swap(?e,?l1) & succeeds swap(?e,?l2) => ?l1 = ?l2,
+[induction(
+  [all [e,l1]: succeeds swap(?e,?l1) => (all l2: succeeds swap(?e,?l2) => ?l1 = ?l2)],
+  [step([], [],
+    assume(succeeds swap([],?l2), [def succeeds swap([],?l2) by completion], [] = ?l2),
+    all l2: succeeds swap([],?l2) => [] = ?l2),
+   step([m,x,e,l],
+    [all l2: succeeds swap(?e,?l2) => ?l = ?l2, succeeds swap(?e,?l)],
+    assume(succeeds swap([[?m,?x]|?e],?l2),
+     [def succeeds swap([[?m,?x]|?e],?l2) by completion,
+      exist(l3, ?l2 = [[?x,?m]|?l3] & succeeds swap(?e,?l3),
+       [?l = ?l3], [[?x,?m]|?l] = ?l2)],
+     [[?x,?m]|?l] = ?l2),
+    all l2: succeeds swap([[?m,?x]|?e],?l2) => [[?x,?m]|?l] = ?l2)]),
+ assume(succeeds swap(?e,?l1) & succeeds swap(?e,?l2),
+  [all l2: succeeds swap(?e,?l2) => ?l1 = ?l2, ?l1 = ?l2], ?l1 = ?l2)]
+).
+
+:- lemma(swap:member,
+all [e,l,x,m]: succeeds swap(?e,?l) & succeeds member([?x,?m],?l) =>
+  succeeds member([?m,?x],?e),
+[induction(
+  [all [e,l]: succeeds swap(?e,?l) =>
+    (all [x,m]: succeeds member([?x,?m],?l) => succeeds member([?m,?x],?e))],
+  [step([], [],
+    assume(succeeds member([?x,?m],[]),
+     [def succeeds member([?x,?m],[]) by completion, ff],
+     succeeds member([?m,?x],[])),
+    all [x,m]: succeeds member([?x,?m],[]) => succeeds member([?m,?x],[])),
+   step([m,x,e,l],
+    [all [x,m]: succeeds member([?x,?m],?l) => succeeds member([?m,?x],?e),
+     succeeds swap(?e,?l)],
+    assume(succeeds member([?y,?k],[[?x,?m]|?l]),
+     [def succeeds member([?y,?k],[[?x,?m]|?l]) by completion,
+      cases(
+       ?y = ?x & ?k = ?m,
+       succeeds member([?k,?y],[[?m,?x]|?e]),
+       succeeds member([?y,?k],?l),
+       [succeeds member([?k,?y],?e), succeeds member([?k,?y],[[?m,?x]|?e])],
+       succeeds member([?k,?y],[[?m,?x]|?e]))],
+     succeeds member([?k,?y],[[?m,?x]|?e])),
+    all [y,k]: succeeds member([?y,?k],[[?x,?m]|?l]) =>
+     succeeds member([?k,?y],[[?m,?x]|?e]))]),
+ assume(succeeds swap(?e,?l) & succeeds member([?x,?m],?l),
+  [all [x,m]: succeeds member([?x,?m],?l) => succeeds member([?m,?x],?e),
+   succeeds member([?m,?x],?e)],
+  succeeds member([?m,?x],?e))]
+).
+
+:- lemma(swap:expand,
+all [e,l,f]: succeeds swap(?e,?l) & succeeds decode(?e,?f) => succeeds expand(?l,?f),
+[induction(
+  [all [e,l]: succeeds swap(?e,?l) =>
+    (all f: succeeds decode(?e,?f) => succeeds expand(?l,?f))],
+  [step([], [],
+    assume(succeeds decode([],?f),
+     [def succeeds decode([],?f) by completion, succeeds expand([],[]), succeeds expand([],?f)],
+     succeeds expand([],?f)),
+    all f: succeeds decode([],?f) => succeeds expand([],?f)),
+   step([m,x,e,l],
+    [all f: succeeds decode(?e,?f) => succeeds expand(?l,?f),
+     succeeds swap(?e,?l)],
+    assume(succeeds decode([[?m,?x]|?e],?f),
+     [def succeeds decode([[?m,?x]|?e],?f) by completion,
+      exist([p,l1],
+       succeeds replicate(?m,?x,?p) & succeeds decode(?e,?l1) &
+       succeeds append(?p,?l1,?f),
+       [succeeds expand(?l,?l1), succeeds expand([[?x,?m]|?l],?f)],
+       succeeds expand([[?x,?m]|?l],?f))],
+     succeeds expand([[?x,?m]|?l],?f)),
+    all f: succeeds decode([[?m,?x]|?e],?f) => succeeds expand([[?x,?m]|?l],?f))]),
+ assume(succeeds swap(?e,?l) & succeeds decode(?e,?f),
+  [all f: succeeds decode(?e,?f) => succeeds expand(?l,?f), succeeds expand(?l,?f)],
+  succeeds expand(?l,?f))]
+).
+
+% ============================================================
+% Part D. prime_factors_mult/2
+% ============================================================
+
+% Functional correctness: expanding the pairs gives the prime factorization.
+:- theorem(prime_factors_mult:expand,
+all [n,l]: succeeds prime_factors_mult(?n,?l) =>
+  (ex f: succeeds prime_factors(?n,?f) & succeeds expand(?l,?f)),
+assume(succeeds prime_factors_mult(?n,?l),
+ [def succeeds prime_factors_mult(?n,?l) by completion,
+  exist([f,e],
+   succeeds prime_factors(?n,?f) & succeeds encode(?f,?e) & succeeds swap(?e,?l),
+   [succeeds decode(?e,?f) by theorem(encode:decode),
+    succeeds expand(?l,?f) by lemma(swap:expand),
+    ex f: succeeds prime_factors(?n,?f) & succeeds expand(?l,?f)],
+   ex f: succeeds prime_factors(?n,?f) & succeeds expand(?l,?f))],
+ ex f: succeeds prime_factors(?n,?f) & succeeds expand(?l,?f))
+).
+
+% Every pair [P,M] has a prime P and a positive multiplicity M.
+:- theorem(prime_factors_mult:member,
+all [n,l,x,m]: succeeds prime_factors_mult(?n,?l) & succeeds member([?x,?m],?l) =>
+  succeeds is_prime(?x) & (ex m0: ?m = s(?m0)),
+assume(succeeds prime_factors_mult(?n,?l) & succeeds member([?x,?m],?l),
+ [def succeeds prime_factors_mult(?n,?l) by completion,
+  exist([f,e],
+   succeeds prime_factors(?n,?f) & succeeds encode(?f,?e) & succeeds swap(?e,?l),
+   [succeeds member([?m,?x],?e) by lemma(swap:member),
+    ex m0: ?m = s(?m0) by lemma(encode:positive),
+    exist(m0, ?m = s(?m0),
+     [succeeds member([s(?m0),?x],?e),
+      succeeds decode(?e,?f) by theorem(encode:decode),
+      succeeds member(?x,?f) by lemma(decode:member),
+      succeeds prod(?f,?n) & succeeds ascending(?f) &
+      (all x: succeeds member(?x,?f) => succeeds is_prime(?x))
+       by theorem(prime_factors:correctness),
+      succeeds is_prime(?x)],
+     succeeds is_prime(?x)),
+    succeeds is_prime(?x) & (ex m0: ?m = s(?m0))],
+   succeeds is_prime(?x) & (ex m0: ?m = s(?m0)))],
+ succeeds is_prime(?x) & (ex m0: ?m = s(?m0)))
+).
+
+:- lemma(prime_factors_mult:types,
+all [n,l]: succeeds prime_factors_mult(?n,?l) => succeeds list(?l),
+assume(succeeds prime_factors_mult(?n,?l),
+ [def succeeds prime_factors_mult(?n,?l) by completion,
+  exist([f,e],
+   succeeds prime_factors(?n,?f) & succeeds encode(?f,?e) & succeeds swap(?e,?l),
+   succeeds list(?e) & succeeds list(?l) by lemma(swap:types),
+   succeeds list(?l))],
+ succeeds list(?l))
+).
+
+:- lemma(prime_factors_mult:ground,
+all [n,l]: succeeds prime_factors_mult(?n,?l) => gr(?l),
+assume(succeeds prime_factors_mult(?n,?l),
+ [def succeeds prime_factors_mult(?n,?l) by completion,
+  exist([f,e],
+   succeeds prime_factors(?n,?f) & succeeds encode(?f,?e) & succeeds swap(?e,?l),
+   [succeeds nat(?n) & succeeds nat_list(?f) & gr(?f) by lemma(prime_factors:types),
+    gr(?e) by lemma(encode:ground),
+    gr(?l) by lemma(swap:ground)],
+   gr(?l))],
+ gr(?l))
+).
+
+:- theorem(prime_factors_mult:termination,
+all [n,l]: succeeds nat(?n) => terminates prime_factors_mult(?n,?l),
+assume(succeeds nat(?n),
+ [terminates prime_factors(?n,?f) by theorem(prime_factors:termination),
+  assume(succeeds prime_factors(?n,?f),
+   [succeeds nat(?n) & succeeds nat_list(?f) & gr(?f) by lemma(prime_factors:types),
+    succeeds list(?f) by lemma(nat_list:list),
+    terminates encode(?f,?e) by lemma(encode:termination),
+    assume(succeeds encode(?f,?e),
+     [succeeds list(?f) & succeeds list(?e) by lemma(encode:types),
+      terminates swap(?e,?l) by lemma(swap:termination)],
+     terminates swap(?e,?l)),
+    terminates (encode(?f,?e) & swap(?e,?l))],
+   terminates (encode(?f,?e) & swap(?e,?l))),
+  terminates (prime_factors(?n,?f) & encode(?f,?e) & swap(?e,?l)),
+  all [f,e]: terminates (prime_factors(?n,?f) & encode(?f,?e) & swap(?e,?l)),
+  terminates prime_factors_mult(?n,?l) by completion],
+ terminates prime_factors_mult(?n,?l))
+).
+
+:- theorem(prime_factors_mult:existence,
+all n: succeeds nat(?n) & succeeds s(0) @=< ?n => (ex l: succeeds prime_factors_mult(?n,?l)),
+assume(succeeds nat(?n) & succeeds s(0) @=< ?n,
+ [ex f: succeeds prime_factors(?n,?f) by theorem(prime_factors:existence),
+  exist(f, succeeds prime_factors(?n,?f),
+   [succeeds nat(?n) & succeeds nat_list(?f) & gr(?f) by lemma(prime_factors:types),
+    succeeds list(?f) by lemma(nat_list:list),
+    ex e: succeeds encode(?f,?e) by theorem(encode:existence),
+    exist(e, succeeds encode(?f,?e),
+     [ex l: succeeds swap(?e,?l) by lemma(encode:swap),
+      exist(l, succeeds swap(?e,?l),
+       [succeeds prime_factors_mult(?n,?l), ex l: succeeds prime_factors_mult(?n,?l)],
+       ex l: succeeds prime_factors_mult(?n,?l))],
+     ex l: succeeds prime_factors_mult(?n,?l))],
+   ex l: succeeds prime_factors_mult(?n,?l))],
+ ex l: succeeds prime_factors_mult(?n,?l))
+).
+
+:- theorem(prime_factors_mult:uniqueness,
+all [n,l1,l2]: succeeds prime_factors_mult(?n,?l1) & succeeds prime_factors_mult(?n,?l2) =>
+  ?l1 = ?l2,
+assume(succeeds prime_factors_mult(?n,?l1) & succeeds prime_factors_mult(?n,?l2),
+ [def succeeds prime_factors_mult(?n,?l1) by completion,
+  def succeeds prime_factors_mult(?n,?l2) by completion,
+  exist([f1,e1],
+   succeeds prime_factors(?n,?f1) & succeeds encode(?f1,?e1) & succeeds swap(?e1,?l1),
+   exist([f2,e2],
+    succeeds prime_factors(?n,?f2) & succeeds encode(?f2,?e2) & succeeds swap(?e2,?l2),
+    [?f1 = ?f2 by theorem(prime_factors:uniqueness),
+     succeeds encode(?f1,?e2),
+     ?e1 = ?e2 by lemma(encode:uniqueness),
+     succeeds swap(?e1,?l2),
+     ?l1 = ?l2 by lemma(swap:uniqueness)],
+    ?l1 = ?l2),
+   ?l1 = ?l2)],
+ ?l1 = ?l2)
+).
+
+:- bye(p36).
