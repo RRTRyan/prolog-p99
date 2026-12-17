@@ -1,0 +1,19 @@
+:- assert_clauses(n(goldbach,2),[
+ clause([n(goldbach,2),$(n),$(l)],
+  [n(gb,3),$(n),[n(s,1),[n(s,1),[n(0,0)]]],$(l)],
+  [n,l]/0)
+]).
+
+:- assert_clauses(n(gb,3),[
+ clause([n(gb,3),$(n),$(p),$(l)],
+  [&,[n(plus,3),$(p),$(q),$(n)],
+     [\/,[&,[n(prime_pair,2),$(p),$(q)],[=,$(l),[n('.',2),$(p),[n('.',2),$(q),[n([],0)]]]]],
+         [&,[~,[n(prime_pair,2),$(p),$(q)]],[n(gb,3),$(n),[n(s,1),$(p)],$(l)]]]],
+  [n,p,l,q]/0)
+]).
+
+:- assert_clauses(n(prime_pair,2),[
+ clause([n(prime_pair,2),$(p),$(q)],
+  [&,[n(is_prime,1),$(p)],[n(is_prime,1),$(q)]],
+  [p,q]/0)
+]).

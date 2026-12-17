@@ -1,0 +1,465 @@
+/* p40.pr — Formal proofs for P40: Goldbach's conjecture */
+
+:- initialize.
+
+:- tex_file($(tmp)/p40).
+:- thm_file($(tmp)/p40).
+
+:- needs_gr($(tmp)/p40).
+:- needs_gr($(tmp)/p31).           % is_prime/1
+:- needs_thm($(tmp)/p31).
+:- needs_gr($(tmp)/p19).
+:- needs_thm($(tmp)/p19).          % plus:cancel
+:- needs_gr($(tmp)/p17).
+:- needs_gr($(tmp)/p04).
+:- needs_gr($(lib)/nat/nat).
+:- needs_thm($(lib)/nat/nat).
+:- needs_gr($(lib)/nat/gcd).
+:- needs_thm($(tmp)/gcd).
+
+% ============================================================
+% Part A. prime_pair/2 and gb/3
+% ============================================================
+
+:- lemma(prime_pair:termination,
+all [p,q]: succeeds nat(?p) & succeeds nat(?q) => terminates prime_pair(?p,?q),
+assume(succeeds nat(?p) & succeeds nat(?q),
+ [terminates is_prime(?p) by lemma(is_prime:termination),
+  terminates is_prime(?q) by lemma(is_prime:termination),
+  terminates (is_prime(?p) & is_prime(?q)),
+  terminates prime_pair(?p,?q) by completion],
+ terminates prime_pair(?p,?q))
+).
+
+% Soundness and minimality of the pair found by gb/3.
+:- lemma(gb:sound,
+all [n,p,l]: succeeds gb(?n,?p,?l) & succeeds nat(?p) =>
+  (ex [a,b]: ?l = [?a,?b] & succeeds plus(?a,?b,?n) & succeeds is_prime(?a) &
+   succeeds is_prime(?b) & succeeds ?p @=< ?a &
+   (all [c,d]: succeeds ?p @=< ?c & succeeds ?c @< ?a & succeeds plus(?c,?d,?n) =>
+     fails prime_pair(?c,?d))),
+[induction(
+  [all [n,p,l]: succeeds gb(?n,?p,?l) => succeeds nat(?p) =>
+    (ex [a,b]: ?l = [?a,?b] & succeeds plus(?a,?b,?n) & succeeds is_prime(?a) &
+     succeeds is_prime(?b) & succeeds ?p @=< ?a &
+     (all [c,d]: succeeds ?p @=< ?c & succeeds ?c @< ?a & succeeds plus(?c,?d,?n) =>
+       fails prime_pair(?c,?d)))],
+  [step([n,p,l,q],
+    [succeeds plus(?p,?q,?n), succeeds prime_pair(?p,?q), ?l = [?p,?q]],
+    assume(succeeds nat(?p),
+     [def succeeds prime_pair(?p,?q) by completion,
+      succeeds ?p @=< ?p by theorem(leq:reflexive),
+      assume(succeeds ?p @=< ?c & succeeds ?c @< ?p & succeeds plus(?c,?d,?n),
+       [succeeds ?p @< ?p by theorem(leq:less:transitive),
+        fails ?p @< ?p by lemma(less:failure),
+        ff],
+       fails prime_pair(?c,?d)),
+      ?l = [?p,?q] & succeeds plus(?p,?q,?n) & succeeds is_prime(?p) &
+      succeeds is_prime(?q) & succeeds ?p @=< ?p &
+      (all [c,d]: succeeds ?p @=< ?c & succeeds ?c @< ?p & succeeds plus(?c,?d,?n) =>
+        fails prime_pair(?c,?d))],
+     ex [a,b]: ?l = [?a,?b] & succeeds plus(?a,?b,?n) & succeeds is_prime(?a) &
+      succeeds is_prime(?b) & succeeds ?p @=< ?a &
+      (all [c,d]: succeeds ?p @=< ?c & succeeds ?c @< ?a & succeeds plus(?c,?d,?n) =>
+        fails prime_pair(?c,?d))),
+    succeeds nat(?p) =>
+     (ex [a,b]: ?l = [?a,?b] & succeeds plus(?a,?b,?n) & succeeds is_prime(?a) &
+      succeeds is_prime(?b) & succeeds ?p @=< ?a &
+      (all [c,d]: succeeds ?p @=< ?c & succeeds ?c @< ?a & succeeds plus(?c,?d,?n) =>
+        fails prime_pair(?c,?d)))),
+   step([n,p,l,q],
+    [succeeds nat(s(?p)) =>
+      (ex [a,b]: ?l = [?a,?b] & succeeds plus(?a,?b,?n) & succeeds is_prime(?a) &
+       succeeds is_prime(?b) & succeeds s(?p) @=< ?a &
+       (all [c,d]: succeeds s(?p) @=< ?c & succeeds ?c @< ?a & succeeds plus(?c,?d,?n) =>
+         fails prime_pair(?c,?d))),
+     succeeds plus(?p,?q,?n),
+     fails prime_pair(?p,?q),
+     succeeds gb(?n,s(?p),?l)],
+    assume(succeeds nat(?p),
+     [succeeds nat(s(?p)),
+      ex [a,b]: ?l = [?a,?b] & succeeds plus(?a,?b,?n) & succeeds is_prime(?a) &
+       succeeds is_prime(?b) & succeeds s(?p) @=< ?a &
+       (all [c,d]: succeeds s(?p) @=< ?c & succeeds ?c @< ?a & succeeds plus(?c,?d,?n) =>
+         fails prime_pair(?c,?d)),
+      exist([a,b],
+       ?l = [?a,?b] & succeeds plus(?a,?b,?n) & succeeds is_prime(?a) &
+       succeeds is_prime(?b) & succeeds s(?p) @=< ?a &
+       (all [c,d]: succeeds s(?p) @=< ?c & succeeds ?c @< ?a & succeeds plus(?c,?d,?n) =>
+         fails prime_pair(?c,?d)),
+       [succeeds ?p @=< s(?p) by lemma(leq:one:success),
+        succeeds ?p @=< ?a by theorem(leq:transitive),
+        assume(succeeds ?p @=< ?c & succeeds ?c @< ?a & succeeds plus(?c,?d,?n),
+         [succeeds nat(?c) by lemma(less:types),
+          succeeds ?p @< ?c \/ ?p = ?c by lemma(leq:less),
+          cases(
+           succeeds ?p @< ?c,
+           [succeeds s(?p) @=< ?c by lemma(less:succ:leq),
+            fails prime_pair(?c,?d)],
+           ?p = ?c,
+           [succeeds plus(?p,?d,?n),
+            ?q = ?d by lemma(plus:cancel),
+            fails prime_pair(?c,?d)],
+           fails prime_pair(?c,?d))],
+         fails prime_pair(?c,?d)),
+        ?l = [?a,?b] & succeeds plus(?a,?b,?n) & succeeds is_prime(?a) &
+        succeeds is_prime(?b) & succeeds ?p @=< ?a &
+        (all [c,d]: succeeds ?p @=< ?c & succeeds ?c @< ?a & succeeds plus(?c,?d,?n) =>
+          fails prime_pair(?c,?d))],
+       ex [a,b]: ?l = [?a,?b] & succeeds plus(?a,?b,?n) & succeeds is_prime(?a) &
+        succeeds is_prime(?b) & succeeds ?p @=< ?a &
+        (all [c,d]: succeeds ?p @=< ?c & succeeds ?c @< ?a & succeeds plus(?c,?d,?n) =>
+          fails prime_pair(?c,?d)))],
+     ex [a,b]: ?l = [?a,?b] & succeeds plus(?a,?b,?n) & succeeds is_prime(?a) &
+      succeeds is_prime(?b) & succeeds ?p @=< ?a &
+      (all [c,d]: succeeds ?p @=< ?c & succeeds ?c @< ?a & succeeds plus(?c,?d,?n) =>
+        fails prime_pair(?c,?d))),
+    succeeds nat(?p) =>
+     (ex [a,b]: ?l = [?a,?b] & succeeds plus(?a,?b,?n) & succeeds is_prime(?a) &
+      succeeds is_prime(?b) & succeeds ?p @=< ?a &
+      (all [c,d]: succeeds ?p @=< ?c & succeeds ?c @< ?a & succeeds plus(?c,?d,?n) =>
+        fails prime_pair(?c,?d))))]),
+ assume(succeeds gb(?n,?p,?l) & succeeds nat(?p),
+  [succeeds nat(?p) =>
+    (ex [a,b]: ?l = [?a,?b] & succeeds plus(?a,?b,?n) & succeeds is_prime(?a) &
+     succeeds is_prime(?b) & succeeds ?p @=< ?a &
+     (all [c,d]: succeeds ?p @=< ?c & succeeds ?c @< ?a & succeeds plus(?c,?d,?n) =>
+       fails prime_pair(?c,?d))),
+   ex [a,b]: ?l = [?a,?b] & succeeds plus(?a,?b,?n) & succeeds is_prime(?a) &
+    succeeds is_prime(?b) & succeeds ?p @=< ?a &
+    (all [c,d]: succeeds ?p @=< ?c & succeeds ?c @< ?a & succeeds plus(?c,?d,?n) =>
+      fails prime_pair(?c,?d))],
+  ex [a,b]: ?l = [?a,?b] & succeeds plus(?a,?b,?n) & succeeds is_prime(?a) &
+   succeeds is_prime(?b) & succeeds ?p @=< ?a &
+   (all [c,d]: succeeds ?p @=< ?c & succeeds ?c @< ?a & succeeds plus(?c,?d,?n) =>
+     fails prime_pair(?c,?d)))]
+).
+
+:- lemma(gb:uniqueness,
+all [n,p,l1,l2]: succeeds gb(?n,?p,?l1) & succeeds gb(?n,?p,?l2) => ?l1 = ?l2,
+[induction(
+  [all [n,p,l1]: succeeds gb(?n,?p,?l1) => (all l2: succeeds gb(?n,?p,?l2) => ?l1 = ?l2)],
+  [step([n,p,l,q],
+    [succeeds plus(?p,?q,?n), succeeds prime_pair(?p,?q), ?l = [?p,?q]],
+    assume(succeeds gb(?n,?p,?l2),
+     [def succeeds gb(?n,?p,?l2) by completion,
+      exist(q2,
+       succeeds plus(?p,?q2,?n) &
+       (succeeds prime_pair(?p,?q2) & ?l2 = [?p,?q2] \/
+        fails prime_pair(?p,?q2) & succeeds gb(?n,s(?p),?l2)),
+       [?q = ?q2 by lemma(plus:cancel),
+        cases(
+         succeeds prime_pair(?p,?q2) & ?l2 = [?p,?q2], ?l = ?l2,
+         fails prime_pair(?p,?q2) & succeeds gb(?n,s(?p),?l2),
+         [fails prime_pair(?p,?q), ff],
+         ?l = ?l2)],
+       ?l = ?l2)],
+     ?l = ?l2),
+    all l2: succeeds gb(?n,?p,?l2) => ?l = ?l2),
+   step([n,p,l,q],
+    [all l2: succeeds gb(?n,s(?p),?l2) => ?l = ?l2,
+     succeeds plus(?p,?q,?n),
+     fails prime_pair(?p,?q),
+     succeeds gb(?n,s(?p),?l)],
+    assume(succeeds gb(?n,?p,?l2),
+     [def succeeds gb(?n,?p,?l2) by completion,
+      exist(q2,
+       succeeds plus(?p,?q2,?n) &
+       (succeeds prime_pair(?p,?q2) & ?l2 = [?p,?q2] \/
+        fails prime_pair(?p,?q2) & succeeds gb(?n,s(?p),?l2)),
+       [?q = ?q2 by lemma(plus:cancel),
+        cases(
+         succeeds prime_pair(?p,?q2) & ?l2 = [?p,?q2],
+         [succeeds prime_pair(?p,?q), ff],
+         fails prime_pair(?p,?q2) & succeeds gb(?n,s(?p),?l2),
+         ?l = ?l2,
+         ?l = ?l2)],
+       ?l = ?l2)],
+     ?l = ?l2),
+    all l2: succeeds gb(?n,?p,?l2) => ?l = ?l2)]),
+ assume(succeeds gb(?n,?p,?l1) & succeeds gb(?n,?p,?l2),
+  [all l2: succeeds gb(?n,?p,?l2) => ?l1 = ?l2, ?l1 = ?l2], ?l1 = ?l2)]
+).
+
+% One unfolding: gb(n,p,_) terminates if gb(n,s(p),_) does.
+:- lemma(gb:termination:step,
+all [n,p,l]: succeeds nat(?n) & succeeds nat(?p) &
+  (all l1: terminates gb(?n,s(?p),?l1)) => terminates gb(?n,?p,?l),
+assume(succeeds nat(?n) & succeeds nat(?p) & (all l1: terminates gb(?n,s(?p),?l1)),
+ [terminates plus(?p,?q,?n) by lemma(plus:termination:1),
+  assume(succeeds plus(?p,?q,?n),
+   [succeeds nat(?q) by lemma(plus:types:3),
+    terminates prime_pair(?p,?q) by lemma(prime_pair:termination),
+    gr(?p) by lemma(nat:ground),
+    gr(?q) by lemma(nat:ground),
+    terminates gb(?n,s(?p),?l),
+    terminates (prime_pair(?p,?q) & ?l = [?p,?q]),
+    terminates (~ prime_pair(?p,?q) & gb(?n,s(?p),?l))],
+   terminates (prime_pair(?p,?q) & ?l = [?p,?q]) &
+   terminates (~ prime_pair(?p,?q) & gb(?n,s(?p),?l))),
+  terminates (plus(?p,?q,?n) &
+   (prime_pair(?p,?q) & ?l = [?p,?q] \/ ~ prime_pair(?p,?q) & gb(?n,s(?p),?l))),
+  all q: terminates (plus(?p,?q,?n) &
+   (prime_pair(?p,?q) & ?l = [?p,?q] \/ ~ prime_pair(?p,?q) & gb(?n,s(?p),?l))),
+  terminates gb(?n,?p,?l) by completion],
+ terminates gb(?n,?p,?l))
+).
+
+% If no Q satisfies plus(P,Q,N), then gb(N,P,_) terminates (and fails).
+:- lemma(gb:termination:none,
+all [n,p,l]: succeeds nat(?p) & (all q: succeeds plus(?p,?q,?n) => ff) =>
+  terminates gb(?n,?p,?l),
+assume(succeeds nat(?p) & (all q: succeeds plus(?p,?q,?n) => ff),
+ [terminates plus(?p,?q,?n) by lemma(plus:termination:1),
+  assume(succeeds plus(?p,?q,?n),
+   [ff],
+   terminates (prime_pair(?p,?q) & ?l = [?p,?q]) &
+   terminates (~ prime_pair(?p,?q) & gb(?n,s(?p),?l))),
+  terminates (plus(?p,?q,?n) &
+   (prime_pair(?p,?q) & ?l = [?p,?q] \/ ~ prime_pair(?p,?q) & gb(?n,s(?p),?l))),
+  all q: terminates (plus(?p,?q,?n) &
+   (prime_pair(?p,?q) & ?l = [?p,?q] \/ ~ prime_pair(?p,?q) & gb(?n,s(?p),?l))),
+  terminates gb(?n,?p,?l) by completion],
+ terminates gb(?n,?p,?l))
+).
+
+:- lemma(gb:termination:dist,
+all [k,p,n,l]: succeeds nat(?k) & succeeds nat(?p) & succeeds nat(?n) &
+  succeeds plus(?p,?k,?n) => terminates gb(?n,?p,?l),
+[induction(
+  [all k: succeeds nat(?k) =>
+    (all p: succeeds nat(?p) & succeeds nat(?n) & succeeds plus(?p,?k,?n) =>
+      (all l: terminates gb(?n,?p,?l)))],
+  [step([], [],
+    assume(succeeds nat(?p) & succeeds nat(?n) & succeeds plus(?p,0,?n),
+     [?p @+ 0 = ?n by uniqueness(@+,2),
+      ?p @+ 0 = ?p by lemma(plus:zero),
+      ?p = ?n,
+      succeeds nat(s(?p)),
+      assume(succeeds plus(s(?p),?q,?n),
+       [succeeds s(?p) @=< ?n by lemma(plus:leq:left),
+        succeeds ?p @< s(?p) by lemma(less:one),
+        succeeds ?p @< ?n by theorem(less:leq:transitive),
+        succeeds ?n @< ?n,
+        fails ?n @< ?n by lemma(less:failure),
+        ff],
+       ff),
+      all q: succeeds plus(s(?p),?q,?n) => ff,
+      terminates gb(?n,s(?p),?l1) by lemma(gb:termination:none),
+      all l1: terminates gb(?n,s(?p),?l1),
+      terminates gb(?n,?p,?l) by lemma(gb:termination:step)],
+     all l: terminates gb(?n,?p,?l)),
+    all p: succeeds nat(?p) & succeeds nat(?n) & succeeds plus(?p,0,?n) =>
+     (all l: terminates gb(?n,?p,?l))),
+   step([k],
+    [all p: succeeds nat(?p) & succeeds nat(?n) & succeeds plus(?p,?k,?n) =>
+      (all l: terminates gb(?n,?p,?l)),
+     succeeds nat(?k)],
+    assume(succeeds nat(?p) & succeeds nat(?n) & succeeds plus(?p,s(?k),?n),
+     [succeeds plus(s(?p),?k,?n) by lemma(plus:move),
+      succeeds nat(s(?p)),
+      all l1: terminates gb(?n,s(?p),?l1),
+      terminates gb(?n,?p,?l) by lemma(gb:termination:step)],
+     all l: terminates gb(?n,?p,?l)),
+    all p: succeeds nat(?p) & succeeds nat(?n) & succeeds plus(?p,s(?k),?n) =>
+     (all l: terminates gb(?n,?p,?l)))]),
+ assume(succeeds nat(?k) & succeeds nat(?p) & succeeds nat(?n) & succeeds plus(?p,?k,?n),
+  [all p: succeeds nat(?p) & succeeds nat(?n) & succeeds plus(?p,?k,?n) =>
+    (all l: terminates gb(?n,?p,?l)),
+   terminates gb(?n,?p,?l)],
+  terminates gb(?n,?p,?l))]
+).
+
+:- lemma(gb:termination,
+all [n,p,l]: succeeds nat(?n) & succeeds nat(?p) => terminates gb(?n,?p,?l),
+assume(succeeds nat(?n) & succeeds nat(?p),
+ [terminates ?p @=< ?n by lemma(leq:termination:1),
+  succeeds ?p @=< ?n \/ fails ?p @=< ?n,
+  cases(
+   succeeds ?p @=< ?n,
+   [ex k: succeeds plus(?p,?k,?n) by lemma(leq:plus),
+    exist(k, succeeds plus(?p,?k,?n),
+     [succeeds nat(?k) by lemma(plus:types:3),
+      terminates gb(?n,?p,?l) by lemma(gb:termination:dist)],
+     terminates gb(?n,?p,?l))],
+   fails ?p @=< ?n,
+   [assume(succeeds plus(?p,?q,?n),
+     [succeeds ?p @=< ?n by lemma(plus:leq:left), ff],
+     ff),
+    all q: succeeds plus(?p,?q,?n) => ff,
+    terminates gb(?n,?p,?l) by lemma(gb:termination:none)],
+   terminates gb(?n,?p,?l))],
+ terminates gb(?n,?p,?l))
+).
+
+% Completeness: if some prime pair (C,D) with C >= P sums to N, gb finds one.
+:- lemma(gb:complete,
+all [k,p,c,d,n]: succeeds nat(?k) & succeeds nat(?p) & succeeds nat(?n) &
+  succeeds plus(?p,?k,?c) & succeeds plus(?c,?d,?n) &
+  succeeds is_prime(?c) & succeeds is_prime(?d) => (ex l: succeeds gb(?n,?p,?l)),
+[induction(
+  [all k: succeeds nat(?k) =>
+    (all p: succeeds nat(?p) & succeeds nat(?n) & succeeds plus(?p,?k,?c) &
+      succeeds plus(?c,?d,?n) & succeeds is_prime(?c) & succeeds is_prime(?d) =>
+      (ex l: succeeds gb(?n,?p,?l)))],
+  [step([], [],
+    assume(succeeds nat(?p) & succeeds nat(?n) & succeeds plus(?p,0,?c) &
+      succeeds plus(?c,?d,?n) & succeeds is_prime(?c) & succeeds is_prime(?d),
+     [?p @+ 0 = ?c by uniqueness(@+,2),
+      ?p @+ 0 = ?p by lemma(plus:zero),
+      ?p = ?c,
+      succeeds prime_pair(?c,?d),
+      succeeds plus(?p,?d,?n),
+      succeeds prime_pair(?p,?d),
+      [?p,?d] = [?p,?d],
+      succeeds gb(?n,?p,[?p,?d]) by sld,
+      ex l: succeeds gb(?n,?p,?l)],
+     ex l: succeeds gb(?n,?p,?l)),
+    all p: succeeds nat(?p) & succeeds nat(?n) & succeeds plus(?p,0,?c) &
+     succeeds plus(?c,?d,?n) & succeeds is_prime(?c) & succeeds is_prime(?d) =>
+     (ex l: succeeds gb(?n,?p,?l))),
+   step([k],
+    [all p: succeeds nat(?p) & succeeds nat(?n) & succeeds plus(?p,?k,?c) &
+      succeeds plus(?c,?d,?n) & succeeds is_prime(?c) & succeeds is_prime(?d) =>
+      (ex l: succeeds gb(?n,?p,?l)),
+     succeeds nat(?k)],
+    assume(succeeds nat(?p) & succeeds nat(?n) & succeeds plus(?p,s(?k),?c) &
+      succeeds plus(?c,?d,?n) & succeeds is_prime(?c) & succeeds is_prime(?d),
+     [succeeds ?p @=< ?c by lemma(plus:leq:left),
+      succeeds ?c @=< ?n by lemma(plus:leq:left),
+      succeeds ?p @=< ?n by theorem(leq:transitive),
+      ex q: succeeds plus(?p,?q,?n) by lemma(leq:plus),
+      exist(q, succeeds plus(?p,?q,?n),
+       [succeeds nat(?q) by lemma(plus:types:3),
+        terminates prime_pair(?p,?q) by lemma(prime_pair:termination),
+        succeeds prime_pair(?p,?q) \/ fails prime_pair(?p,?q),
+        cases(
+         succeeds prime_pair(?p,?q),
+         [[?p,?q] = [?p,?q],
+          succeeds gb(?n,?p,[?p,?q]) by sld,
+          ex l: succeeds gb(?n,?p,?l)],
+         fails prime_pair(?p,?q),
+         [succeeds plus(s(?p),?k,?c) by lemma(plus:move),
+          succeeds nat(s(?p)),
+          ex l: succeeds gb(?n,s(?p),?l),
+          exist(l, succeeds gb(?n,s(?p),?l),
+           [succeeds gb(?n,?p,?l) by sld, ex l: succeeds gb(?n,?p,?l)],
+           ex l: succeeds gb(?n,?p,?l))],
+         ex l: succeeds gb(?n,?p,?l))],
+       ex l: succeeds gb(?n,?p,?l))],
+     ex l: succeeds gb(?n,?p,?l)),
+    all p: succeeds nat(?p) & succeeds nat(?n) & succeeds plus(?p,s(?k),?c) &
+     succeeds plus(?c,?d,?n) & succeeds is_prime(?c) & succeeds is_prime(?d) =>
+     (ex l: succeeds gb(?n,?p,?l)))]),
+ assume(succeeds nat(?k) & succeeds nat(?p) & succeeds nat(?n) &
+   succeeds plus(?p,?k,?c) & succeeds plus(?c,?d,?n) &
+   succeeds is_prime(?c) & succeeds is_prime(?d),
+  [all p: succeeds nat(?p) & succeeds nat(?n) & succeeds plus(?p,?k,?c) &
+    succeeds plus(?c,?d,?n) & succeeds is_prime(?c) & succeeds is_prime(?d) =>
+    (ex l: succeeds gb(?n,?p,?l)),
+   ex l: succeeds gb(?n,?p,?l)],
+  ex l: succeeds gb(?n,?p,?l))]
+).
+
+% ============================================================
+% Part B. goldbach/2
+% ============================================================
+
+:- theorem(goldbach:sound,
+all [n,l]: succeeds goldbach(?n,?l) =>
+  (ex [p,q]: ?l = [?p,?q] & succeeds plus(?p,?q,?n) &
+   succeeds is_prime(?p) & succeeds is_prime(?q) &
+   (all [c,d]: succeeds s(s(0)) @=< ?c & succeeds ?c @< ?p & succeeds plus(?c,?d,?n) =>
+     fails prime_pair(?c,?d))),
+assume(succeeds goldbach(?n,?l),
+ [def succeeds goldbach(?n,?l) by completion,
+  succeeds nat(0), succeeds nat(s(0)), succeeds nat(s(s(0))),
+  ex [a,b]: ?l = [?a,?b] & succeeds plus(?a,?b,?n) & succeeds is_prime(?a) &
+   succeeds is_prime(?b) & succeeds s(s(0)) @=< ?a &
+   (all [c,d]: succeeds s(s(0)) @=< ?c & succeeds ?c @< ?a & succeeds plus(?c,?d,?n) =>
+     fails prime_pair(?c,?d)) by lemma(gb:sound),
+  exist([a,b],
+   ?l = [?a,?b] & succeeds plus(?a,?b,?n) & succeeds is_prime(?a) &
+   succeeds is_prime(?b) & succeeds s(s(0)) @=< ?a &
+   (all [c,d]: succeeds s(s(0)) @=< ?c & succeeds ?c @< ?a & succeeds plus(?c,?d,?n) =>
+     fails prime_pair(?c,?d)),
+   [?l = [?a,?b] & succeeds plus(?a,?b,?n) & succeeds is_prime(?a) &
+    succeeds is_prime(?b) &
+    (all [c,d]: succeeds s(s(0)) @=< ?c & succeeds ?c @< ?a & succeeds plus(?c,?d,?n) =>
+      fails prime_pair(?c,?d))],
+   ex [p,q]: ?l = [?p,?q] & succeeds plus(?p,?q,?n) &
+    succeeds is_prime(?p) & succeeds is_prime(?q) &
+    (all [c,d]: succeeds s(s(0)) @=< ?c & succeeds ?c @< ?p & succeeds plus(?c,?d,?n) =>
+      fails prime_pair(?c,?d)))],
+ ex [p,q]: ?l = [?p,?q] & succeeds plus(?p,?q,?n) &
+  succeeds is_prime(?p) & succeeds is_prime(?q) &
+  (all [c,d]: succeeds s(s(0)) @=< ?c & succeeds ?c @< ?p & succeeds plus(?c,?d,?n) =>
+    fails prime_pair(?c,?d)))
+).
+
+% Existence holds exactly when Goldbach's conjecture holds for N:
+% if some pair of primes sums to N, goldbach/2 finds one.
+:- theorem(goldbach:complete,
+all [n,c,d]: succeeds nat(?n) & succeeds plus(?c,?d,?n) &
+  succeeds is_prime(?c) & succeeds is_prime(?d) => (ex l: succeeds goldbach(?n,?l)),
+assume(succeeds nat(?n) & succeeds plus(?c,?d,?n) &
+  succeeds is_prime(?c) & succeeds is_prime(?d),
+ [succeeds nat(?c) & succeeds s(s(0)) @=< ?c &
+  (all e: succeeds s(s(0)) @=< ?e & succeeds ?e @< ?c => ~ div(?e,?c))
+   by theorem(is_prime:sound),
+  ex k: succeeds plus(s(s(0)),?k,?c) by lemma(leq:plus),
+  exist(k, succeeds plus(s(s(0)),?k,?c),
+   [succeeds nat(?k) by lemma(plus:types:3),
+    succeeds nat(0), succeeds nat(s(0)), succeeds nat(s(s(0))),
+    ex l: succeeds gb(?n,s(s(0)),?l) by lemma(gb:complete),
+    exist(l, succeeds gb(?n,s(s(0)),?l),
+     [succeeds goldbach(?n,?l), ex l: succeeds goldbach(?n,?l)],
+     ex l: succeeds goldbach(?n,?l))],
+   ex l: succeeds goldbach(?n,?l))],
+ ex l: succeeds goldbach(?n,?l))
+).
+
+:- theorem(goldbach:termination,
+all [n,l]: succeeds nat(?n) => terminates goldbach(?n,?l),
+assume(succeeds nat(?n),
+ [succeeds nat(0), succeeds nat(s(0)), succeeds nat(s(s(0))),
+  terminates gb(?n,s(s(0)),?l) by lemma(gb:termination),
+  terminates goldbach(?n,?l) by completion],
+ terminates goldbach(?n,?l))
+).
+
+:- theorem(goldbach:uniqueness,
+all [n,l1,l2]: succeeds goldbach(?n,?l1) & succeeds goldbach(?n,?l2) => ?l1 = ?l2,
+assume(succeeds goldbach(?n,?l1) & succeeds goldbach(?n,?l2),
+ [def succeeds goldbach(?n,?l1) by completion,
+  def succeeds goldbach(?n,?l2) by completion,
+  ?l1 = ?l2 by lemma(gb:uniqueness)],
+ ?l1 = ?l2)
+).
+
+:- lemma(goldbach:ground,
+all [n,l]: succeeds goldbach(?n,?l) => gr(?l),
+assume(succeeds goldbach(?n,?l),
+ [ex [p,q]: ?l = [?p,?q] & succeeds plus(?p,?q,?n) &
+   succeeds is_prime(?p) & succeeds is_prime(?q) &
+   (all [c,d]: succeeds s(s(0)) @=< ?c & succeeds ?c @< ?p & succeeds plus(?c,?d,?n) =>
+     fails prime_pair(?c,?d)) by theorem(goldbach:sound),
+  exist([p,q],
+   ?l = [?p,?q] & succeeds plus(?p,?q,?n) &
+   succeeds is_prime(?p) & succeeds is_prime(?q) &
+   (all [c,d]: succeeds s(s(0)) @=< ?c & succeeds ?c @< ?p & succeeds plus(?c,?d,?n) =>
+     fails prime_pair(?c,?d)),
+   [succeeds nat(?p) & succeeds s(s(0)) @=< ?p &
+    (all e: succeeds s(s(0)) @=< ?e & succeeds ?e @< ?p => ~ div(?e,?p))
+     by theorem(is_prime:sound),
+    succeeds nat(?q) & succeeds s(s(0)) @=< ?q &
+    (all e: succeeds s(s(0)) @=< ?e & succeeds ?e @< ?q => ~ div(?e,?q))
+     by theorem(is_prime:sound),
+    gr(?p) by lemma(nat:ground),
+    gr(?q) by lemma(nat:ground),
+    gr([?p,?q])],
+   gr(?l))],
+ gr(?l))
+).
+
+:- bye(p40).
