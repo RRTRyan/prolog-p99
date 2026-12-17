@@ -1,0 +1,5 @@
+:- assert_clauses(n(insert_at,4),[
+ clause([n(insert_at,4),$(x),$(l),$(k),$(r)],
+  [n(remove_at,4),$(x),$(r),$(k),$(l)],
+  [x,l,k,r]/0)
+]).
