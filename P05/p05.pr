@@ -1,0 +1,300 @@
+/* p05.pr — Formal proofs for P05: Reverse a list */
+
+:- initialize.
+
+:- tex_file($(tmp)/p05).
+:- thm_file($(tmp)/p05).
+
+:- needs_gr($(tmp)/p05).
+:- needs_gr($(tmp)/p04).           % my_length/2, for my_reverse:my_length
+:- needs_thm($(tmp)/p04).
+:- needs_gr($(lib)/nat/nat).
+:- needs_thm($(lib)/nat/nat).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/list/list).
+:- needs_gr($(lib)/list/permutation).
+:- needs_thm($(lib)/list/permutation).
+:- needs_gr($(lib)/list/reverse).
+:- needs_thm($(lib)/list/reverse).
+
+% ============================================================
+% 1. Equivalence of rev_acc with the library a_reverse
+% ============================================================
+
+:- lemma(rev_acc:a_reverse,
+all [l1,a,l3]: succeeds rev_acc(?l1,?a,?l3) => succeeds a_reverse(?l1,?a,?l3),
+induction(
+ [all [l1,a,l3]: succeeds rev_acc(?l1,?a,?l3) =>
+   succeeds a_reverse(?l1,?a,?l3)],
+ [step([a],
+   [],
+   succeeds a_reverse([],?a,?a),
+   succeeds a_reverse([],?a,?a)),
+  step([x,l1,a,l3],
+   [succeeds a_reverse(?l1,[?x|?a],?l3),
+    succeeds rev_acc(?l1,[?x|?a],?l3)],
+   succeeds a_reverse([?x|?l1],?a,?l3),
+   succeeds a_reverse([?x|?l1],?a,?l3))])
+).
+
+:- lemma(a_reverse:rev_acc,
+all [l1,a,l3]: succeeds a_reverse(?l1,?a,?l3) => succeeds rev_acc(?l1,?a,?l3),
+induction(
+ [all [l1,a,l3]: succeeds a_reverse(?l1,?a,?l3) =>
+   succeeds rev_acc(?l1,?a,?l3)],
+ [step([l],
+   [],
+   succeeds rev_acc([],?l,?l),
+   succeeds rev_acc([],?l,?l)),
+  step([x,l1,l2,l3],
+   [succeeds rev_acc(?l1,[?x|?l2],?l3),
+    succeeds a_reverse(?l1,[?x|?l2],?l3)],
+   succeeds rev_acc([?x|?l1],?l2,?l3),
+   succeeds rev_acc([?x|?l1],?l2,?l3))])
+).
+
+% ============================================================
+% 2. Equivalence of my_reverse with the library reverse
+% ============================================================
+
+:- theorem(my_reverse:reverse,
+all [l1,l2]: succeeds my_reverse(?l1,?l2) <=> succeeds reverse(?l1,?l2),
+[assume(succeeds my_reverse(?l1,?l2),
+  [def succeeds my_reverse(?l1,?l2) by completion,
+   succeeds rev_acc(?l1,[],?l2),
+   succeeds a_reverse(?l1,[],?l2) by lemma(rev_acc:a_reverse),
+   succeeds reverse(?l1,?l2) by completion],
+  succeeds reverse(?l1,?l2)),
+ assume(succeeds reverse(?l1,?l2),
+  [def succeeds reverse(?l1,?l2) by completion,
+   succeeds a_reverse(?l1,[],?l2),
+   succeeds rev_acc(?l1,[],?l2) by lemma(a_reverse:rev_acc),
+   succeeds my_reverse(?l1,?l2) by completion],
+  succeeds my_reverse(?l1,?l2)),
+ succeeds my_reverse(?l1,?l2) <=> succeeds reverse(?l1,?l2)]
+).
+
+:- corollary(my_reverse:reverse:1,
+all [l1,l2]: succeeds my_reverse(?l1,?l2) => succeeds reverse(?l1,?l2),
+assume(succeeds my_reverse(?l1,?l2),
+ [succeeds my_reverse(?l1,?l2) <=> succeeds reverse(?l1,?l2)
+   by theorem(my_reverse:reverse),
+  succeeds reverse(?l1,?l2)],
+ succeeds reverse(?l1,?l2))
+).
+
+:- corollary(my_reverse:reverse:2,
+all [l1,l2]: succeeds reverse(?l1,?l2) => succeeds my_reverse(?l1,?l2),
+assume(succeeds reverse(?l1,?l2),
+ [succeeds my_reverse(?l1,?l2) <=> succeeds reverse(?l1,?l2)
+   by theorem(my_reverse:reverse),
+  succeeds my_reverse(?l1,?l2)],
+ succeeds my_reverse(?l1,?l2))
+).
+
+:- corollary(reverse:n_reverse:1,
+all [l1,l2]: succeeds reverse(?l1,?l2) => succeeds n_reverse(?l1,?l2),
+assume(succeeds reverse(?l1,?l2),
+ [succeeds reverse(?l1,?l2) <=> succeeds n_reverse(?l1,?l2)
+   by theorem(reverse:success),
+  succeeds n_reverse(?l1,?l2)],
+ succeeds n_reverse(?l1,?l2))
+).
+
+:- corollary(reverse:n_reverse:2,
+all [l1,l2]: succeeds n_reverse(?l1,?l2) => succeeds reverse(?l1,?l2),
+assume(succeeds n_reverse(?l1,?l2),
+ [succeeds reverse(?l1,?l2) <=> succeeds n_reverse(?l1,?l2)
+   by theorem(reverse:success),
+  succeeds reverse(?l1,?l2)],
+ succeeds reverse(?l1,?l2))
+).
+
+% ============================================================
+% 3. Link with the library function rev
+% ============================================================
+
+:- lemma(my_reverse:rev,
+all [l1,l2]: succeeds my_reverse(?l1,?l2) =>
+  succeeds list(?l1) & rev(?l1) = ?l2,
+assume(succeeds my_reverse(?l1,?l2),
+ [succeeds reverse(?l1,?l2) by corollary(my_reverse:reverse:1),
+  succeeds n_reverse(?l1,?l2) by corollary(reverse:n_reverse:1),
+  succeeds list(?l1) & succeeds list(?l2) by lemma(n_reverse:types),
+  rev(?l1) = ?l2 by uniqueness(rev,1)],
+ succeeds list(?l1) & rev(?l1) = ?l2)
+).
+
+:- lemma(my_reverse:existence,
+all l: succeeds list(?l) => succeeds my_reverse(?l,rev(?l)),
+assume(succeeds list(?l),
+ [succeeds n_reverse(?l,rev(?l)) by existence(rev,1),
+  succeeds reverse(?l,rev(?l)) by corollary(reverse:n_reverse:2),
+  succeeds my_reverse(?l,rev(?l)) by corollary(my_reverse:reverse:2)],
+ succeeds my_reverse(?l,rev(?l)))
+).
+
+% ============================================================
+% 4. Types
+% ============================================================
+
+:- lemma(my_reverse:types,
+all [l1,l2]: succeeds my_reverse(?l1,?l2) =>
+  succeeds list(?l1) & succeeds list(?l2),
+assume(succeeds my_reverse(?l1,?l2),
+ [succeeds reverse(?l1,?l2) by corollary(my_reverse:reverse:1),
+  succeeds n_reverse(?l1,?l2) by corollary(reverse:n_reverse:1),
+  succeeds list(?l1) & succeeds list(?l2) by lemma(n_reverse:types)],
+ succeeds list(?l1) & succeeds list(?l2))
+).
+
+% ============================================================
+% 5. Termination
+% ============================================================
+
+:- lemma(rev_acc:termination,
+all [l1,a,l3]: succeeds list(?l1) => terminates rev_acc(?l1,?a,?l3),
+[induction(
+  [all l1: succeeds list(?l1) => (all [a,l3]: terminates rev_acc(?l1,?a,?l3))],
+  [step([],
+    [],
+    terminates rev_acc([],?a,?l3) by completion,
+    all [a,l3]: terminates rev_acc([],?a,?l3)),
+   step([x,l1],
+    [all [a,l3]: terminates rev_acc(?l1,?a,?l3),
+     succeeds list(?l1)],
+    [terminates rev_acc(?l1,[?x|?a],?l3),
+     terminates rev_acc([?x|?l1],?a,?l3) by completion],
+    all [a,l3]: terminates rev_acc([?x|?l1],?a,?l3))]),
+ assume(succeeds list(?l1),
+  [all [a,l3]: terminates rev_acc(?l1,?a,?l3),
+   terminates rev_acc(?l1,?a,?l3)],
+  terminates rev_acc(?l1,?a,?l3))]
+).
+
+:- lemma(my_reverse:termination,
+all [l1,l2]: succeeds list(?l1) => terminates my_reverse(?l1,?l2),
+assume(succeeds list(?l1),
+ [terminates rev_acc(?l1,[],?l2) by lemma(rev_acc:termination),
+  terminates my_reverse(?l1,?l2) by completion],
+ terminates my_reverse(?l1,?l2))
+).
+
+% ============================================================
+% 6. Groundness
+% ============================================================
+
+:- lemma(rev_acc:ground,
+all [l1,a,l3]: succeeds rev_acc(?l1,?a,?l3) & gr(?l1) & gr(?a) => gr(?l3),
+[induction(
+  [all [l1,a,l3]: succeeds rev_acc(?l1,?a,?l3) =>
+    gr(?l1) & gr(?a) => gr(?l3)],
+  [step([a],
+    [],
+    assume(gr([]) & gr(?a),
+     [],
+     gr(?a)),
+    gr([]) & gr(?a) => gr(?a)),
+   step([x,l1,a,l3],
+    [gr(?l1) & gr([?x|?a]) => gr(?l3),
+     succeeds rev_acc(?l1,[?x|?a],?l3)],
+    assume(gr([?x|?l1]) & gr(?a),
+     [gr(?l1),
+      gr([?x|?a]),
+      gr(?l3)],
+     gr(?l3)),
+    gr([?x|?l1]) & gr(?a) => gr(?l3))]),
+ assume(succeeds rev_acc(?l1,?a,?l3) & gr(?l1) & gr(?a),
+  [gr(?l1) & gr(?a) => gr(?l3),
+   gr(?l3)],
+  gr(?l3))]
+).
+
+:- lemma(my_reverse:ground,
+all [l1,l2]: succeeds my_reverse(?l1,?l2) & gr(?l1) => gr(?l2),
+assume(succeeds my_reverse(?l1,?l2) & gr(?l1),
+ [def succeeds my_reverse(?l1,?l2) by completion,
+  succeeds rev_acc(?l1,[],?l2),
+  gr([]),
+  gr(?l2) by lemma(rev_acc:ground)],
+ gr(?l2))
+).
+
+% ============================================================
+% 7. Uniqueness
+% ============================================================
+
+:- lemma(my_reverse:uniqueness,
+all [l1,l2,l3]: succeeds my_reverse(?l1,?l2) & succeeds my_reverse(?l1,?l3) =>
+  ?l2 = ?l3,
+assume(succeeds my_reverse(?l1,?l2) & succeeds my_reverse(?l1,?l3),
+ [succeeds list(?l1) & rev(?l1) = ?l2 by lemma(my_reverse:rev),
+  succeeds list(?l1) & rev(?l1) = ?l3 by lemma(my_reverse:rev),
+  ?l2 = rev(?l1) = ?l3],
+ ?l2 = ?l3)
+).
+
+% ============================================================
+% 8. Involution (symmetry)
+% ============================================================
+
+:- theorem(my_reverse:involution,
+all [l1,l2]: succeeds my_reverse(?l1,?l2) => succeeds my_reverse(?l2,?l1),
+assume(succeeds my_reverse(?l1,?l2),
+ [succeeds reverse(?l1,?l2) by corollary(my_reverse:reverse:1),
+  succeeds n_reverse(?l1,?l2) by corollary(reverse:n_reverse:1),
+  succeeds n_reverse(?l2,?l1) by theorem(n_reverse:involution),
+  succeeds reverse(?l2,?l1) by corollary(reverse:n_reverse:2),
+  succeeds my_reverse(?l2,?l1) by corollary(my_reverse:reverse:2)],
+ succeeds my_reverse(?l2,?l1))
+).
+
+% ============================================================
+% 9. Permutation, membership and length
+% ============================================================
+
+:- theorem(my_reverse:permutation,
+all [l1,l2]: succeeds my_reverse(?l1,?l2) => succeeds permutation(?l1,?l2),
+assume(succeeds my_reverse(?l1,?l2),
+ [succeeds list(?l1) & rev(?l1) = ?l2 by lemma(my_reverse:rev),
+  succeeds permutation(?l1,rev(?l1)) by theorem(rev:permutation),
+  succeeds permutation(?l1,?l2)],
+ succeeds permutation(?l1,?l2))
+).
+
+:- corollary(my_reverse:member,
+all [x,l1,l2]: succeeds my_reverse(?l1,?l2) & succeeds member(?x,?l1) =>
+  succeeds member(?x,?l2),
+assume(succeeds my_reverse(?l1,?l2) & succeeds member(?x,?l1),
+ [succeeds permutation(?l1,?l2) by theorem(my_reverse:permutation),
+  succeeds member(?x,?l2) by theorem(permutation:member)],
+ succeeds member(?x,?l2))
+).
+
+:- corollary(my_reverse:lh,
+all [l1,l2]: succeeds my_reverse(?l1,?l2) => lh(?l1) = lh(?l2),
+assume(succeeds my_reverse(?l1,?l2),
+ [succeeds permutation(?l1,?l2) by theorem(my_reverse:permutation),
+  lh(?l1) = lh(?l2) by lemma(permutation:length)],
+ lh(?l1) = lh(?l2))
+).
+
+% ============================================================
+% 10. Link with P04
+% A list and its reverse have the same my_length.
+% ============================================================
+
+:- theorem(my_reverse:my_length,
+all [l1,l2,n]: succeeds my_reverse(?l1,?l2) & succeeds my_length(?l1,?n) =>
+  succeeds my_length(?l2,?n),
+assume(succeeds my_reverse(?l1,?l2) & succeeds my_length(?l1,?n),
+ [succeeds list(?l1) & succeeds list(?l2) by lemma(my_reverse:types),
+  lh(?l1) = lh(?l2) by corollary(my_reverse:lh),
+  lh(?l1) = ?n by corollary(my_length:lh:equal),
+  lh(?l2) = lh(?l1) = ?n,
+  succeeds my_length(?l2,lh(?l2)) by corollary(my_length:lh),
+  succeeds my_length(?l2,?n)],
+ succeeds my_length(?l2,?n))
+).
+
+:- bye(p05).

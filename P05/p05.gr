@@ -1,0 +1,14 @@
+:- assert_clauses(n(rev_acc,3),[
+ clause([n(rev_acc,3),[n([],0)],$(a),$(a)],
+  [&],
+  [a]/0),
+ clause([n(rev_acc,3),[n('.',2),$(x),$(l1)],$(a),$(l3)],
+  [n(rev_acc,3),$(l1),[n('.',2),$(x),$(a)],$(l3)],
+  [x,l1,a,l3]/0)
+]).
+
+:- assert_clauses(n(my_reverse,2),[
+ clause([n(my_reverse,2),$(l1),$(l2)],
+  [n(rev_acc,3),$(l1),[n([],0)],$(l2)],
+  [l1,l2]/0)
+]).
