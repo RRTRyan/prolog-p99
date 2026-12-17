@@ -4,11 +4,11 @@ What Claude Code needs to know to work with LPTP on this machine.
 
 ## 1. Installation
 
-- **LPTP location**: `/Users/fred/lptp`
-- **Binary**: `/Users/fred/lptp/bin/lptp` (Mach-O 64-bit, arm64)
-- **Built with**: GNU Prolog 1.5.0
+- **LPTP location**: `/home/TRyan/Documents/HEI/ALT/LPTP`
+- **Binary**: `/home/TRyan/Documents/HEI/ALT/LPTP/bin/lptp.qlf` (Mach-O 64-bit, arm64)
+- **Built with**: SWI-Prolog version 11.0.0 for x86_64-linux
 - **LPTP version**: 1.06 (July 21, 1999)
-- **SWI-Prolog** is also installed (`/Applications/SWI-Prolog.app/Contents/MacOS/swipl`, version 10.0.0) and is used for running Prolog programs, but LPTP itself runs through the GNU Prolog binary.
+- **SWI-Prolog** is also installed (`/usr/bin/swipl`, version 11.0.0) and is used for running Prolog programs, but LPTP itself runs through the binary.
 
 ## 2. Running LPTP
 
@@ -17,9 +17,15 @@ What Claude Code needs to know to work with LPTP on this machine.
 The command to verify a `.pr` file is:
 
 ```bash
-cd /Users/fred/lptp
-printf "io__exec_file('path/to/file.pr').\nhalt.\n" | /Users/fred/lptp/bin/lptp 2>&1
+cd /home/TRyan/Documents/HEI/ALT/LPTP
+printf "io__exec_file('tmp/file.pr').\nhalt.\n" | swipl --traditional bin/lptp.qlf 2>&1
 ```
+
+**`--traditional` is mandatory.** `lptp.qlf` is a SWI-Prolog compiled file.
+Without `--traditional`, SWI-Prolog 7+ treats `[]` as a reserved constant
+distinct from the atom `[]`, and every lemma that touches lists fails with
+`name/2: Type error: 'atomic' expected, found '[]' (an empty_list)`.
+The module is still reported as `o.k.` (see `src/prolog/swi.pl`).
 
 Do **not** use `consult/1` --- GNU Prolog will treat LPTP directives as unknown. Use `io__exec_file/1`, which is LPTP's own file loader.
 
@@ -33,19 +39,23 @@ A successful verification produces:
 
 Errors appear as `! LPTP-Error: ...` and warnings as `! LPTP-Warning: ...`. The file is still reported as "o.k." even if there are warnings; errors indicate proof failures.
 
+**The `o.k.` line is printed even when lemmas fail.** Always check that the
+output contains no `LPTP-Error` and no `ERROR:` line (for example
+`... 2>&1 | grep -E "LPTP-Error|ERROR"` must print nothing).
+
 ### Where to place files
 
 LPTP resolves paths using two variables:
 
-- `$(lib)` = `/Users/fred/lptp/lib`
-- `$(tmp)` = `/Users/fred/lptp/tmp`
+- `$(lib)` = `/home/TRyan/Documents/HEI/ALT/LPTP/lib`
+- `$(tmp)` = `/home/TRyan/Documents/HEI/ALT/LPTP/tmp`
 
-For user proof files, copy both the `.gr` and `.pr` files to `/Users/fred/lptp/tmp/` before running LPTP. In the `.pr` file, reference them as `$(tmp)/filename` (without extension).
+For user proof files, copy both the `.gr` and `.pr` files to `/home/TRyan/Documents/HEI/ALT/LPTP/tmp/` before running LPTP. In the `.pr` file, reference them as `$(tmp)/filename` (without extension).
 
 ## 3. Directory Structure
 
 ```
-/Users/fred/lptp/
+/home/TRyan/Documents/HEI/ALT/LPTP/
   bin/lptp              LPTP binary (GNU Prolog)
   src/                  Prolog source of LPTP itself (lptp.pl + modules)
   lib/                  Verified library
@@ -981,6 +991,36 @@ To reference another problem's theorems, use:
 All lemmas from the referenced module become available via
 `by lemma(split:types:1)`, etc.
 
+### Termination: state the clause side condition before `by completion`
+
+When the induction is on one argument but a clause head destructures
+*another* argument, state the completion's side condition explicitly
+(as the library's `length:termination` does), then close with
+`by completion`:
+
+```prolog
+% element_at(X,[Y|L],s(K)) :- element_at(X,L,K).
+% list induction (IH: all [x,k]: terminates element_at(?x,?l,?k)):
+all k0: ?k = s(?k0) => terminates element_at(?x,?l,?k0),
+terminates element_at(?x,[?y|?l],?k) by completion
+% nat induction (IH: all [x,l]: terminates element_at(?x,?l,?k)):
+all [y,l1]: ?l = [?y|?l1] => terminates element_at(?x,?l1,?k),
+terminates element_at(?x,?l,s(?k)) by completion
+```
+
+### Compound arguments: move them into the conclusion
+
+To prove something about `succeeds p(?x, s(?n))` by success induction,
+state it for a plain `?k` and put the shape in the conclusion:
+`succeeds p(?x,?k) => ex n: ?k = s(?n) & ...`. The induction formula then
+contains only variables in `p`, so LPTP can generate the schema (P03
+`element_at:append`).
+
+Prefer recursion heads that peel one constructor (`s(K)` → `K`) over
+`s(s(K))` → `s(K)`: an overlap with the base clause usually costs a
+single `def ... by completion` + `ff`, whereas the two-level head needs
+a strengthened IH.
+
 ### Proof file must end with `:- bye(modulename).`
 
 Omitting this causes LPTP to not finalize the module, and the `.thm` file may not be generated.
@@ -1276,7 +1316,7 @@ must be stated explicitly.
 1. Write the Prolog program (`foo.pl`).
 2. Create the ground representation file (`foo.gr`) encoding the clauses as variable-free terms.
 3. Create the proof file (`foo.pr`) with the standard header.
-4. Copy `.gr` and `.pr` to `/Users/fred/lptp/tmp/`.
-5. Run: `cd /Users/fred/lptp && printf "io__exec_file('tmp/foo.pr').\nhalt.\n" | bin/lptp 2>&1`
-6. Check for "o.k." message; fix any errors and re-run.
+4. Copy `.gr` and `.pr` to `/home/TRyan/Documents/HEI/ALT/LPTP/tmp/`.
+5. Run: `cd /home/TRyan/Documents/HEI/ALT/LPTP && printf "io__exec_file('tmp/foo.pr').\nhalt.\n" | swipl --traditional bin/lptp.qlf 2>&1`
+6. Check for the "o.k." message **and** the absence of `LPTP-Error` / `ERROR:` lines; fix any errors and re-run.
 7. Copy generated `.thm` and `.tex` back to the project directory if desired.

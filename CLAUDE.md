@@ -25,8 +25,8 @@ The problems are listed in `P-99.html`.  Each problem lives in a `Pxx/` director
 - Peano naturals: `0`, `s(0)`, `s(s(0))`, ... using the LPTP nat library.
 - Hierarchical lemma names: `predicate:property` or `predicate:property:variant`.
 - The predicates defined in `pXX.pl` and `pXX.gr` must correspond exactly.
-- Copy `.gr` and `.pr` to `/Users/fred/lptp/tmp/` before verification.
-- Command: `cd /Users/fred/lptp && printf "io__exec_file('tmp/pXX.pr').\nhalt.\n" | bin/lptp 2>&1`
+- Copy `.gr` and `.pr` to `/home/TRyan/Documents/HEI/ALT/LPTP/tmp` (where `$(tmp)` resolves) before verification.
+- Command: `cd /home/TRyan/Documents/HEI/ALT/LPTP && printf "io__exec_file('tmp/pXX.pr').\nhalt.\n" | swipl --traditional bin/lptp.qlf 2>&1` (`--traditional` is mandatory; success = `pXX o.k.` with no `LPTP-Error` / `ERROR:` lines).
 - If `pXX.pr` uses lemmas from another problem (e.g., P35 imports P31), declare the dependency via `:- needs_gr` / `:- needs_thm` and document it in the local `CLAUDE.md`.
 
 ## Testing
@@ -39,7 +39,7 @@ For each problem Pxx, create a test file `pXX_test.pl` that:
 - Tests each semantic property proved in `pXX.pr` (types, uniqueness, ordered, product, etc.) as a runtime check.
 - Prints `OK` or `FAIL` for each test case.
 - Ends with `:- halt.`
-- Run with: `/Applications/SWI-Prolog.app/Contents/MacOS/swipl pXX_test.pl`
+- Run with: `swipl pXX_test.pl`
 
 ## Properties to verify systematically
 
