@@ -1,0 +1,150 @@
+/* p25.pr — Formal proofs for P25: Generate a random permutation of a list */
+
+:- initialize.
+
+:- tex_file($(tmp)/p25).
+:- thm_file($(tmp)/p25).
+
+:- needs_gr($(tmp)/p25).
+:- needs_gr($(tmp)/p23).           % rnd_select/4
+:- needs_thm($(tmp)/p23).
+:- needs_gr($(tmp)/p04).           % my_length/2
+:- needs_thm($(tmp)/p04).
+:- needs_gr($(tmp)/p20).
+:- needs_gr($(tmp)/p19).
+:- needs_gr($(tmp)/p17).
+:- needs_gr($(tmp)/p03).
+:- needs_gr($(lib)/nat/nat).
+:- needs_thm($(lib)/nat/nat).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/list/list).
+:- needs_gr($(lib)/list/permutation).
+:- needs_thm($(lib)/list/permutation).
+
+:- lemma(rnd_permu:cases,
+all [l,cs,p]: succeeds rnd_permu(?l,?cs,?p) =>
+  (ex n: succeeds my_length(?l,?n) & succeeds rnd_select(?l,?n,?cs,?p)),
+assume(succeeds rnd_permu(?l,?cs,?p),
+ def succeeds rnd_permu(?l,?cs,?p) by completion,
+ ex n: succeeds my_length(?l,?n) & succeeds rnd_select(?l,?n,?cs,?p))
+).
+
+% Main correctness: the result is a permutation of the input.
+:- theorem(rnd_permu:permutation,
+all [l,cs,p]: succeeds rnd_permu(?l,?cs,?p) => succeeds permutation(?l,?p),
+assume(succeeds rnd_permu(?l,?cs,?p),
+ [ex n: succeeds my_length(?l,?n) & succeeds rnd_select(?l,?n,?cs,?p)
+    by lemma(rnd_permu:cases),
+  exist(n, succeeds my_length(?l,?n) & succeeds rnd_select(?l,?n,?cs,?p),
+   [succeeds list(?l) & succeeds nat(?n) by lemma(my_length:types),
+    lh(?l) = ?n by corollary(my_length:lh:equal),
+    succeeds nat(?n) & succeeds list(?p) & lh(?p) = ?n by lemma(rnd_select:types),
+    ex [rest,q]: succeeds append(?p,?rest,?q) & succeeds permutation(?l,?q)
+      by theorem(rnd_select:permutation),
+    exist([rest,q],
+     succeeds append(?p,?rest,?q) & succeeds permutation(?l,?q),
+     [succeeds list(?l) & succeeds list(?q) by lemma(permutation:types),
+      lh(?l) = lh(?q) by lemma(permutation:length),
+      succeeds list(?p) & succeeds list(?rest) by lemma(append:types:4),
+      lh(?p) @+ lh(?rest) = lh(?q) by corollary(append:lh),
+      ?n @+ lh(?rest) = lh(?p) @+ lh(?rest) = lh(?q) = lh(?l) = ?n,
+      ?n @+ lh(?rest) = ?n,
+      ?n @+ 0 = ?n by lemma(plus:zero),
+      ?n @+ lh(?rest) = ?n @+ 0,
+      lh(?rest) = 0 by lemma(plus:injective:second),
+      ?rest = [] by corollary(lh:zero),
+      succeeds append(?p,[],?q),
+      ?p ** [] = ?q by uniqueness(**,2),
+      ?p ** [] = ?p by lemma(app:nil),
+      ?q = ?p,
+      succeeds permutation(?l,?p)],
+     succeeds permutation(?l,?p))],
+   succeeds permutation(?l,?p))],
+ succeeds permutation(?l,?p))
+).
+
+:- lemma(rnd_permu:types,
+all [l,cs,p]: succeeds rnd_permu(?l,?cs,?p) =>
+  succeeds list(?p) & lh(?p) = lh(?l),
+assume(succeeds rnd_permu(?l,?cs,?p),
+ [succeeds permutation(?l,?p) by theorem(rnd_permu:permutation),
+  succeeds list(?l) & succeeds list(?p) by lemma(permutation:types),
+  lh(?l) = lh(?p) by lemma(permutation:length)],
+ succeeds list(?p) & lh(?p) = lh(?l))
+).
+
+% Same elements, in both directions.
+:- corollary(rnd_permu:member,
+all [l,cs,p,x]: succeeds rnd_permu(?l,?cs,?p) =>
+  (succeeds member(?x,?l) <=> succeeds member(?x,?p)),
+assume(succeeds rnd_permu(?l,?cs,?p),
+ [succeeds permutation(?l,?p) by theorem(rnd_permu:permutation),
+  succeeds permutation(?p,?l) by theorem(permutation:symmetric),
+  assume(succeeds member(?x,?l),
+   succeeds member(?x,?p) by theorem(permutation:member),
+   succeeds member(?x,?p)),
+  assume(succeeds member(?x,?p),
+   succeeds member(?x,?l) by theorem(permutation:member),
+   succeeds member(?x,?l))],
+ succeeds member(?x,?l) <=> succeeds member(?x,?p))
+).
+
+:- lemma(rnd_permu:ground,
+all [l,cs,p]: succeeds rnd_permu(?l,?cs,?p) & gr(?l) => gr(?p),
+assume(succeeds rnd_permu(?l,?cs,?p) & gr(?l),
+ [succeeds permutation(?l,?p) by theorem(rnd_permu:permutation),
+  gr(?p) by lemma(permutation:ground)],
+ gr(?p))
+).
+
+:- lemma(rnd_permu:uniqueness,
+all [l,cs,p1,p2]: succeeds rnd_permu(?l,?cs,?p1) & succeeds rnd_permu(?l,?cs,?p2) =>
+  ?p1 = ?p2,
+assume(succeeds rnd_permu(?l,?cs,?p1) & succeeds rnd_permu(?l,?cs,?p2),
+ [ex n: succeeds my_length(?l,?n) & succeeds rnd_select(?l,?n,?cs,?p1)
+    by lemma(rnd_permu:cases),
+  ex n: succeeds my_length(?l,?n) & succeeds rnd_select(?l,?n,?cs,?p2)
+    by lemma(rnd_permu:cases),
+  exist(n1, succeeds my_length(?l,?n1) & succeeds rnd_select(?l,?n1,?cs,?p1),
+   exist(n2, succeeds my_length(?l,?n2) & succeeds rnd_select(?l,?n2,?cs,?p2),
+    [?n1 = ?n2 by lemma(my_length:uniqueness),
+     succeeds rnd_select(?l,?n1,?cs,?p2),
+     ?p1 = ?p2 by lemma(rnd_select:uniqueness)],
+    ?p1 = ?p2),
+   ?p1 = ?p2)],
+ ?p1 = ?p2)
+).
+
+:- lemma(rnd_permu:termination,
+all [l,cs,p]: succeeds list(?l) & succeeds nat_list(?cs) =>
+  terminates rnd_permu(?l,?cs,?p),
+assume(succeeds list(?l) & succeeds nat_list(?cs),
+ [terminates my_length(?l,?n) by lemma(my_length:termination:1),
+  terminates rnd_select(?l,?n,?cs,?p) by lemma(rnd_select:termination),
+  terminates (my_length(?l,?n) & rnd_select(?l,?n,?cs,?p)),
+  all n: terminates (my_length(?l,?n) & rnd_select(?l,?n,?cs,?p)),
+  terminates rnd_permu(?l,?cs,?p) by completion],
+ terminates rnd_permu(?l,?cs,?p))
+).
+
+% Existence: at least as many random numbers as elements.
+:- theorem(rnd_permu:existence,
+all [l,cs]: succeeds list(?l) & succeeds nat_list(?cs) &
+  succeeds lh(?l) @=< lh(?cs) => (ex p: succeeds rnd_permu(?l,?cs,?p)),
+assume(succeeds list(?l) & succeeds nat_list(?cs) & succeeds lh(?l) @=< lh(?cs),
+ [ex n: succeeds my_length(?l,?n) by lemma(my_length:existence),
+  exist(n, succeeds my_length(?l,?n),
+   [lh(?l) = ?n by corollary(my_length:lh:equal),
+    succeeds nat(lh(?l)) by corollary(lh:types),
+    succeeds lh(?l) @=< lh(?l) by theorem(leq:reflexive),
+    succeeds ?n @=< lh(?l),
+    succeeds ?n @=< lh(?cs),
+    ex p: succeeds rnd_select(?l,?n,?cs,?p) by theorem(rnd_select:existence),
+    exist(p, succeeds rnd_select(?l,?n,?cs,?p),
+     [succeeds rnd_permu(?l,?cs,?p), ex p: succeeds rnd_permu(?l,?cs,?p)],
+     ex p: succeeds rnd_permu(?l,?cs,?p))],
+   ex p: succeeds rnd_permu(?l,?cs,?p))],
+ ex p: succeeds rnd_permu(?l,?cs,?p))
+).
+
+:- bye(p25).

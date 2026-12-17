@@ -1,0 +1,5 @@
+:- assert_clauses(n(rnd_permu,3),[
+ clause([n(rnd_permu,3),$(l),$(cs),$(p)],
+  [&,[n(my_length,2),$(l),$(n)],[n(rnd_select,4),$(l),$(n),$(cs),$(p)]],
+  [l,cs,p,n]/0)
+]).
