@@ -1,0 +1,231 @@
+/* p17.pr — Formal proofs for P17: Split a list into two parts */
+
+:- initialize.
+
+:- tex_file($(tmp)/p17).
+:- thm_file($(tmp)/p17).
+
+:- needs_gr($(tmp)/p17).
+:- needs_gr($(lib)/nat/nat).
+:- needs_thm($(lib)/nat/nat).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/list/list).
+
+:- lemma(split:types,
+all [l,n,l1,l2]: succeeds split(?l,?n,?l1,?l2) =>
+  succeeds nat(?n) & succeeds list(?l1),
+induction(
+ [all [l,n,l1,l2]: succeeds split(?l,?n,?l1,?l2) =>
+   succeeds nat(?n) & succeeds list(?l1)],
+ [step([l], [], [succeeds nat(0), succeeds list([])],
+   succeeds nat(0) & succeeds list([])),
+  step([x,xs,n,ys,zs],
+   [succeeds nat(?n) & succeeds list(?ys), succeeds split(?xs,?n,?ys,?zs)],
+   [succeeds nat(s(?n)), succeeds list([?x|?ys])],
+   succeeds nat(s(?n)) & succeeds list([?x|?ys]))])
+).
+
+% Functional correctness: L1 ** L2 = L and lh(L1) = N.
+:- theorem(split:append,
+all [l,n,l1,l2]: succeeds split(?l,?n,?l1,?l2) => succeeds append(?l1,?l2,?l),
+induction(
+ [all [l,n,l1,l2]: succeeds split(?l,?n,?l1,?l2) => succeeds append(?l1,?l2,?l)],
+ [step([l], [], succeeds append([],?l,?l), succeeds append([],?l,?l)),
+  step([x,xs,n,ys,zs],
+   [succeeds append(?ys,?zs,?xs), succeeds split(?xs,?n,?ys,?zs)],
+   succeeds append([?x|?ys],?zs,[?x|?xs]),
+   succeeds append([?x|?ys],?zs,[?x|?xs]))])
+).
+
+:- theorem(split:lh,
+all [l,n,l1,l2]: succeeds split(?l,?n,?l1,?l2) => lh(?l1) = ?n,
+induction(
+ [all [l,n,l1,l2]: succeeds split(?l,?n,?l1,?l2) => lh(?l1) = ?n],
+ [step([l], [], lh([]) = 0 by corollary(lh:nil), lh([]) = 0),
+  step([x,xs,n,ys,zs],
+   [lh(?ys) = ?n, succeeds split(?xs,?n,?ys,?zs)],
+   [succeeds nat(?n) & succeeds list(?ys) by lemma(split:types),
+    lh([?x|?ys]) = s(lh(?ys)) by corollary(lh:cons),
+    lh([?x|?ys]) = s(lh(?ys)) = s(?n)],
+   lh([?x|?ys]) = s(?n))])
+).
+
+:- lemma(split:list,
+all [l,n,l1,l2]: succeeds split(?l,?n,?l1,?l2) & succeeds list(?l) =>
+  succeeds list(?l2),
+assume(succeeds split(?l,?n,?l1,?l2) & succeeds list(?l),
+ [succeeds append(?l1,?l2,?l) by theorem(split:append),
+  succeeds list(?l2) by lemma(append:types:3)],
+ succeeds list(?l2))
+).
+
+:- lemma(split:termination:1,
+all [l,n,l1,l2]: succeeds nat(?n) => terminates split(?l,?n,?l1,?l2),
+[induction(
+  [all n: succeeds nat(?n) => (all [l,l1,l2]: terminates split(?l,?n,?l1,?l2))],
+  [step([], [],
+    terminates split(?l,0,?l1,?l2) by completion,
+    all [l,l1,l2]: terminates split(?l,0,?l1,?l2)),
+   step([n],
+    [all [l,l1,l2]: terminates split(?l,?n,?l1,?l2), succeeds nat(?n)],
+    terminates split(?l,s(?n),?l1,?l2) by completion,
+    all [l,l1,l2]: terminates split(?l,s(?n),?l1,?l2))]),
+ assume(succeeds nat(?n),
+  [all [l,l1,l2]: terminates split(?l,?n,?l1,?l2),
+   terminates split(?l,?n,?l1,?l2)],
+  terminates split(?l,?n,?l1,?l2))]
+).
+
+:- lemma(split:termination:2,
+all [l,n,l1,l2]: succeeds list(?l) => terminates split(?l,?n,?l1,?l2),
+[induction(
+  [all l: succeeds list(?l) => (all [n,l1,l2]: terminates split(?l,?n,?l1,?l2))],
+  [step([], [],
+    terminates split([],?n,?l1,?l2) by completion,
+    all [n,l1,l2]: terminates split([],?n,?l1,?l2)),
+   step([x,l],
+    [all [n,l1,l2]: terminates split(?l,?n,?l1,?l2), succeeds list(?l)],
+    terminates split([?x|?l],?n,?l1,?l2) by completion,
+    all [n,l1,l2]: terminates split([?x|?l],?n,?l1,?l2))]),
+ assume(succeeds list(?l),
+  [all [n,l1,l2]: terminates split(?l,?n,?l1,?l2),
+   terminates split(?l,?n,?l1,?l2)],
+  terminates split(?l,?n,?l1,?l2))]
+).
+
+:- lemma(split:ground,
+all [l,n,l1,l2]: succeeds split(?l,?n,?l1,?l2) & gr(?l) => gr(?l1) & gr(?l2),
+assume(succeeds split(?l,?n,?l1,?l2) & gr(?l),
+ [succeeds append(?l1,?l2,?l) by theorem(split:append),
+  gr(?l1) & gr(?l2) by lemma(append:ground:2)],
+ gr(?l1) & gr(?l2))
+).
+
+:- lemma(split:uniqueness,
+all [l,n,l1,l2,l3,l4]: succeeds split(?l,?n,?l1,?l2) &
+  succeeds split(?l,?n,?l3,?l4) => ?l1 = ?l3 & ?l2 = ?l4,
+[induction(
+  [all [l,n,l1,l2]: succeeds split(?l,?n,?l1,?l2) =>
+    (all [l3,l4]: succeeds split(?l,?n,?l3,?l4) => ?l1 = ?l3 & ?l2 = ?l4)],
+  [step([l], [],
+    assume(succeeds split(?l,0,?l3,?l4),
+     [def succeeds split(?l,0,?l3,?l4) by completion,
+      ?l3 = [] & ?l4 = ?l,
+      [] = ?l3 & ?l = ?l4],
+     [] = ?l3 & ?l = ?l4),
+    all [l3,l4]: succeeds split(?l,0,?l3,?l4) => [] = ?l3 & ?l = ?l4),
+   step([x,xs,n,ys,zs],
+    [all [l3,l4]: succeeds split(?xs,?n,?l3,?l4) => ?ys = ?l3 & ?zs = ?l4,
+     succeeds split(?xs,?n,?ys,?zs)],
+    assume(succeeds split([?x|?xs],s(?n),?l3,?l4),
+     [def succeeds split([?x|?xs],s(?n),?l3,?l4) by completion,
+      ex ys0: ?l3 = [?x|?ys0] & succeeds split(?xs,?n,?ys0,?l4),
+      exist(ys0,
+       ?l3 = [?x|?ys0] & succeeds split(?xs,?n,?ys0,?l4),
+       [?ys = ?ys0 & ?zs = ?l4,
+        [?x|?ys] = ?l3 & ?zs = ?l4],
+       [?x|?ys] = ?l3 & ?zs = ?l4)],
+     [?x|?ys] = ?l3 & ?zs = ?l4),
+    all [l3,l4]: succeeds split([?x|?xs],s(?n),?l3,?l4) =>
+      [?x|?ys] = ?l3 & ?zs = ?l4)]),
+ assume(succeeds split(?l,?n,?l1,?l2) & succeeds split(?l,?n,?l3,?l4),
+  [all [l3,l4]: succeeds split(?l,?n,?l3,?l4) => ?l1 = ?l3 & ?l2 = ?l4,
+   ?l1 = ?l3 & ?l2 = ?l4],
+  ?l1 = ?l3 & ?l2 = ?l4)]
+).
+
+:- theorem(split:existence,
+all [l,n]: succeeds list(?l) & succeeds nat(?n) & succeeds ?n @=< lh(?l) =>
+  (ex [l1,l2]: succeeds split(?l,?n,?l1,?l2)),
+[induction(
+  [all l: succeeds list(?l) =>
+    (all n: succeeds nat(?n) & succeeds ?n @=< lh(?l) =>
+      (ex [l1,l2]: succeeds split(?l,?n,?l1,?l2)))],
+  [step([], [],
+    assume(succeeds nat(?n) & succeeds ?n @=< lh([]),
+     [lh([]) = 0 by corollary(lh:nil),
+      succeeds ?n @=< 0,
+      def succeeds ?n @=< 0 by completion,
+      ?n = 0,
+      succeeds split([],0,[],[]),
+      succeeds split([],?n,[],[]),
+      ex [l1,l2]: succeeds split([],?n,?l1,?l2)],
+     ex [l1,l2]: succeeds split([],?n,?l1,?l2)),
+    all n: succeeds nat(?n) & succeeds ?n @=< lh([]) =>
+      (ex [l1,l2]: succeeds split([],?n,?l1,?l2))),
+   step([x,l],
+    [all n: succeeds nat(?n) & succeeds ?n @=< lh(?l) =>
+       (ex [l1,l2]: succeeds split(?l,?n,?l1,?l2)),
+     succeeds list(?l)],
+    assume(succeeds nat(?n) & succeeds ?n @=< lh([?x|?l]),
+     [def succeeds nat(?n) by completion,
+      cases(
+       ?n = 0,
+       [succeeds split([?x|?l],0,[],[?x|?l]),
+        succeeds split([?x|?l],?n,[],[?x|?l]),
+        ex [l1,l2]: succeeds split([?x|?l],?n,?l1,?l2)],
+       ex n1: ?n = s(?n1) & succeeds nat(?n1),
+       [exist(n1,
+         ?n = s(?n1) & succeeds nat(?n1),
+         [lh([?x|?l]) = s(lh(?l)) by corollary(lh:cons),
+          succeeds s(?n1) @=< s(lh(?l)),
+          def succeeds s(?n1) @=< s(lh(?l)) by completion,
+          succeeds ?n1 @=< lh(?l),
+          ex [l1,l2]: succeeds split(?l,?n1,?l1,?l2),
+          exist([l1,l2],
+           succeeds split(?l,?n1,?l1,?l2),
+           [succeeds split([?x|?l],s(?n1),[?x|?l1],?l2),
+            succeeds split([?x|?l],?n,[?x|?l1],?l2),
+            ex [l1,l2]: succeeds split([?x|?l],?n,?l1,?l2)],
+           ex [l1,l2]: succeeds split([?x|?l],?n,?l1,?l2))],
+         ex [l1,l2]: succeeds split([?x|?l],?n,?l1,?l2))],
+       ex [l1,l2]: succeeds split([?x|?l],?n,?l1,?l2))],
+     ex [l1,l2]: succeeds split([?x|?l],?n,?l1,?l2)),
+    all n: succeeds nat(?n) & succeeds ?n @=< lh([?x|?l]) =>
+      (ex [l1,l2]: succeeds split([?x|?l],?n,?l1,?l2)))]),
+ assume(succeeds list(?l) & succeeds nat(?n) & succeeds ?n @=< lh(?l),
+  [all n: succeeds nat(?n) & succeeds ?n @=< lh(?l) =>
+     (ex [l1,l2]: succeeds split(?l,?n,?l1,?l2)),
+   ex [l1,l2]: succeeds split(?l,?n,?l1,?l2)],
+  ex [l1,l2]: succeeds split(?l,?n,?l1,?l2))]
+).
+
+% Converse of split:append + split:lh.
+:- theorem(split:append:converse,
+all [l1,l2,l]: succeeds list(?l1) & succeeds append(?l1,?l2,?l) =>
+  succeeds split(?l,lh(?l1),?l1,?l2),
+[induction(
+  [all l1: succeeds list(?l1) =>
+    (all [l2,l]: succeeds append(?l1,?l2,?l) => succeeds split(?l,lh(?l1),?l1,?l2))],
+  [step([], [],
+    assume(succeeds append([],?l2,?l),
+     [def succeeds append([],?l2,?l) by completion,
+      ?l = ?l2,
+      succeeds split(?l2,0,[],?l2),
+      lh([]) = 0 by corollary(lh:nil),
+      succeeds split(?l,lh([]),[],?l2)],
+     succeeds split(?l,lh([]),[],?l2)),
+    all [l2,l]: succeeds append([],?l2,?l) => succeeds split(?l,lh([]),[],?l2)),
+   step([x,a],
+    [all [l2,l]: succeeds append(?a,?l2,?l) => succeeds split(?l,lh(?a),?a,?l2),
+     succeeds list(?a)],
+    assume(succeeds append([?x|?a],?l2,?l),
+     [def succeeds append([?x|?a],?l2,?l) by completion,
+      ex l3: ?l = [?x|?l3] & succeeds append(?a,?l2,?l3),
+      exist(l3,
+       ?l = [?x|?l3] & succeeds append(?a,?l2,?l3),
+       [succeeds split(?l3,lh(?a),?a,?l2),
+        succeeds split([?x|?l3],s(lh(?a)),[?x|?a],?l2),
+        lh([?x|?a]) = s(lh(?a)) by corollary(lh:cons),
+        succeeds split(?l,lh([?x|?a]),[?x|?a],?l2)],
+       succeeds split(?l,lh([?x|?a]),[?x|?a],?l2))],
+     succeeds split(?l,lh([?x|?a]),[?x|?a],?l2)),
+    all [l2,l]: succeeds append([?x|?a],?l2,?l) =>
+      succeeds split(?l,lh([?x|?a]),[?x|?a],?l2))]),
+ assume(succeeds list(?l1) & succeeds append(?l1,?l2,?l),
+  [all [l2,l]: succeeds append(?l1,?l2,?l) => succeeds split(?l,lh(?l1),?l1,?l2),
+   succeeds split(?l,lh(?l1),?l1,?l2)],
+  succeeds split(?l,lh(?l1),?l1,?l2))]
+).
+
+:- bye(p17).

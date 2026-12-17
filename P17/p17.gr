@@ -1,0 +1,8 @@
+:- assert_clauses(n(split,4),[
+ clause([n(split,4),$(l),[n(0,0)],[n([],0)],$(l)],
+  [&],
+  [l]/0),
+ clause([n(split,4),[n('.',2),$(x),$(xs)],[n(s,1),$(n)],[n('.',2),$(x),$(ys)],$(zs)],
+  [n(split,4),$(xs),$(n),$(ys),$(zs)],
+  [x,xs,n,ys,zs]/0)
+]).
