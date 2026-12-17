@@ -1,0 +1,11 @@
+:- assert_clauses(n(rnd_select,4),[
+ clause([n(rnd_select,4),$(l),[n(0,0)],$(cs),[n([],0)]],
+  [&],
+  [l,cs]/0),
+ clause([n(rnd_select,4),[n('.',2),$(y),$(ys)],[n(s,1),$(n)],[n('.',2),$(c),$(cs)],[n('.',2),$(x),$(r)]],
+  [&,[n(my_length,2),[n('.',2),$(y),$(ys)],$(len)],
+     [n(nmod,3),$(c),$(len),$(k)],
+     [n(remove_at,4),$(x),[n('.',2),$(y),$(ys)],[n(s,1),$(k)],$(l1)],
+     [n(rnd_select,4),$(l1),$(n),$(cs),$(r)]],
+  [y,ys,n,c,cs,x,r,len,k,l1]/0)
+]).
