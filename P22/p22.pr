@@ -1,0 +1,407 @@
+/* p22.pr — Formal proofs for P22: Create a list containing all integers within a given range */
+
+:- initialize.
+
+:- tex_file($(tmp)/p22).
+:- thm_file($(tmp)/p22).
+
+:- needs_gr($(tmp)/p22).
+:- needs_gr($(lib)/nat/nat).
+:- needs_thm($(lib)/nat/nat).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/list/list).
+
+% ============================================================
+% Part A. Arithmetic helpers
+% ============================================================
+
+:- lemma(less:successor:leq,
+all [x,y]: succeeds ?x @< ?y => succeeds s(?x) @=< ?y,
+induction(
+ [all [x,y]: succeeds ?x @< ?y => succeeds s(?x) @=< ?y],
+ [step([y], [], [succeeds 0 @=< ?y], succeeds s(0) @=< s(?y)),
+  step([x,y], [succeeds s(?x) @=< ?y, succeeds ?x @< ?y], [],
+   succeeds s(s(?x)) @=< s(?y))])
+).
+
+:- lemma(plus:leq,
+all [x,y,z]: succeeds plus(?x,?y,?z) => succeeds ?x @=< ?z,
+induction(
+ [all [x,y,z]: succeeds plus(?x,?y,?z) => succeeds ?x @=< ?z],
+ [step([y], [], [], succeeds 0 @=< ?y),
+  step([x,y,z], [succeeds ?x @=< ?z, succeeds plus(?x,?y,?z)], [],
+   succeeds s(?x) @=< s(?z))])
+).
+
+% plus(I,s(N),K) gives plus(s(I),N,K).
+:- lemma(plus:shift,
+all [i,n,k]: succeeds nat(?i) & succeeds nat(?n) & succeeds plus(?i,s(?n),?k) =>
+  succeeds plus(s(?i),?n,?k),
+assume(succeeds nat(?i) & succeeds nat(?n) & succeeds plus(?i,s(?n),?k),
+ [?i @+ s(?n) = ?k by uniqueness(@+,2),
+  ?i @+ s(?n) = s(?i) @+ ?n by lemma(plus:successor),
+  succeeds nat(s(?i)),
+  succeeds plus(s(?i),?n,s(?i) @+ ?n) by existence(@+,2),
+  s(?i) @+ ?n = ?k,
+  succeeds plus(s(?i),?n,?k)],
+ succeeds plus(s(?i),?n,?k))
+).
+
+% ============================================================
+% Part B. seq/3
+% ============================================================
+
+:- lemma(seq:types,
+all [i,n,l]: succeeds seq(?i,?n,?l) =>
+  succeeds nat(?n) & succeeds list(?l) & lh(?l) = s(?n),
+induction(
+ [all [i,n,l]: succeeds seq(?i,?n,?l) =>
+   succeeds nat(?n) & succeeds list(?l) & lh(?l) = s(?n)],
+ [step([i], [],
+   [succeeds nat(0), succeeds list([]), succeeds list([?i]),
+    lh([]) = 0 by corollary(lh:nil),
+    lh([?i]) = s(lh([])) by corollary(lh:cons),
+    lh([?i]) = s(0)],
+   succeeds nat(0) & succeeds list([?i]) & lh([?i]) = s(0)),
+  step([i,n,l],
+   [succeeds nat(?n) & succeeds list(?l) & lh(?l) = s(?n),
+    succeeds seq(s(?i),?n,?l)],
+   [succeeds nat(s(?n)), succeeds list([?i|?l]),
+    lh([?i|?l]) = s(lh(?l)) by corollary(lh:cons),
+    lh([?i|?l]) = s(s(?n))],
+   succeeds nat(s(?n)) & succeeds list([?i|?l]) & lh([?i|?l]) = s(s(?n)))])
+).
+
+:- lemma(seq:ground,
+all [i,n,l]: succeeds seq(?i,?n,?l) & gr(?i) => gr(?l),
+[induction(
+  [all [i,n,l]: succeeds seq(?i,?n,?l) => gr(?i) => gr(?l)],
+  [step([i], [], assume(gr(?i), gr([?i]), gr([?i])), gr(?i) => gr([?i])),
+   step([i,n,l],
+    [gr(s(?i)) => gr(?l), succeeds seq(s(?i),?n,?l)],
+    assume(gr(?i), [gr(s(?i)), gr(?l), gr([?i|?l])], gr([?i|?l])),
+    gr(?i) => gr([?i|?l]))]),
+ assume(succeeds seq(?i,?n,?l) & gr(?i),
+  [gr(?i) => gr(?l), gr(?l)],
+  gr(?l))]
+).
+
+:- lemma(seq:termination:1,
+all [i,n,l]: succeeds nat(?n) => terminates seq(?i,?n,?l),
+[induction(
+  [all n: succeeds nat(?n) => (all [i,l]: terminates seq(?i,?n,?l))],
+  [step([], [],
+    terminates seq(?i,0,?l) by completion,
+    all [i,l]: terminates seq(?i,0,?l)),
+   step([n],
+    [all [i,l]: terminates seq(?i,?n,?l), succeeds nat(?n)],
+    [terminates seq(s(?i),?n,?l0),
+     all l0: terminates seq(s(?i),?n,?l0),
+     terminates seq(?i,s(?n),?l) by completion],
+    all [i,l]: terminates seq(?i,s(?n),?l))]),
+ assume(succeeds nat(?n),
+  [all [i,l]: terminates seq(?i,?n,?l), terminates seq(?i,?n,?l)],
+  terminates seq(?i,?n,?l))]
+).
+
+:- lemma(seq:termination:2,
+all [i,n,l]: succeeds list(?l) => terminates seq(?i,?n,?l),
+[induction(
+  [all l: succeeds list(?l) => (all [i,n]: terminates seq(?i,?n,?l))],
+  [step([], [],
+    terminates seq(?i,?n,[]) by completion,
+    all [i,n]: terminates seq(?i,?n,[])),
+   step([x,l],
+    [all [i,n]: terminates seq(?i,?n,?l), succeeds list(?l)],
+    [terminates seq(s(?i),?n0,?l),
+     all n0: terminates seq(s(?i),?n0,?l),
+     terminates seq(?i,?n,[?x|?l]) by completion],
+    all [i,n]: terminates seq(?i,?n,[?x|?l]))]),
+ assume(succeeds list(?l),
+  [all [i,n]: terminates seq(?i,?n,?l), terminates seq(?i,?n,?l)],
+  terminates seq(?i,?n,?l))]
+).
+
+:- lemma(seq:uniqueness,
+all [i,n,l1,l2]: succeeds seq(?i,?n,?l1) & succeeds seq(?i,?n,?l2) => ?l1 = ?l2,
+[induction(
+  [all [i,n,l1]: succeeds seq(?i,?n,?l1) =>
+    (all l2: succeeds seq(?i,?n,?l2) => ?l1 = ?l2)],
+  [step([i], [],
+    assume(succeeds seq(?i,0,?l2),
+     [def succeeds seq(?i,0,?l2) by completion, [?i] = ?l2],
+     [?i] = ?l2),
+    all l2: succeeds seq(?i,0,?l2) => [?i] = ?l2),
+   step([i,n,l],
+    [all l2: succeeds seq(s(?i),?n,?l2) => ?l = ?l2,
+     succeeds seq(s(?i),?n,?l)],
+    assume(succeeds seq(?i,s(?n),?l2),
+     [def succeeds seq(?i,s(?n),?l2) by completion,
+      ex l3: ?l2 = [?i|?l3] & succeeds seq(s(?i),?n,?l3),
+      exist(l3, ?l2 = [?i|?l3] & succeeds seq(s(?i),?n,?l3),
+       [?l = ?l3, [?i|?l] = ?l2],
+       [?i|?l] = ?l2)],
+     [?i|?l] = ?l2),
+    all l2: succeeds seq(?i,s(?n),?l2) => [?i|?l] = ?l2)]),
+ assume(succeeds seq(?i,?n,?l1) & succeeds seq(?i,?n,?l2),
+  [all l2: succeeds seq(?i,?n,?l2) => ?l1 = ?l2, ?l1 = ?l2],
+  ?l1 = ?l2)]
+).
+
+:- lemma(seq:existence,
+all [i,n]: succeeds nat(?n) => (ex l: succeeds seq(?i,?n,?l)),
+[induction(
+  [all n: succeeds nat(?n) => (all i: ex l: succeeds seq(?i,?n,?l))],
+  [step([], [],
+    [succeeds seq(?i,0,[?i]), ex l: succeeds seq(?i,0,?l)],
+    all i: ex l: succeeds seq(?i,0,?l)),
+   step([n],
+    [all i: ex l: succeeds seq(?i,?n,?l), succeeds nat(?n)],
+    [ex l: succeeds seq(s(?i),?n,?l),
+     exist(l, succeeds seq(s(?i),?n,?l),
+      [succeeds seq(?i,s(?n),[?i|?l]), ex l: succeeds seq(?i,s(?n),?l)],
+      ex l: succeeds seq(?i,s(?n),?l))],
+    all i: ex l: succeeds seq(?i,s(?n),?l))]),
+ assume(succeeds nat(?n),
+  [all i: ex l: succeeds seq(?i,?n,?l), ex l: succeeds seq(?i,?n,?l)],
+  ex l: succeeds seq(?i,?n,?l))]
+).
+
+% Soundness: every member of seq(I,N,L) lies between I and K = I + N.
+:- lemma(seq:member:sound,
+all [i,n,l,k,x]: succeeds seq(?i,?n,?l) & succeeds nat(?i) &
+  succeeds plus(?i,?n,?k) & succeeds member(?x,?l) =>
+  succeeds ?i @=< ?x & succeeds ?x @=< ?k,
+[induction(
+  [all [i,n,l]: succeeds seq(?i,?n,?l) =>
+    (all [k,x]: succeeds nat(?i) & succeeds plus(?i,?n,?k) &
+       succeeds member(?x,?l) => succeeds ?i @=< ?x & succeeds ?x @=< ?k)],
+  [step([i], [],
+    assume(succeeds nat(?i) & succeeds plus(?i,0,?k) & succeeds member(?x,[?i]),
+     [?i @+ 0 = ?k by uniqueness(@+,2),
+      ?i @+ 0 = ?i by lemma(plus:zero),
+      ?k = ?i,
+      def succeeds member(?x,[?i]) by completion,
+      cases(
+       ?x = ?i, [],
+       succeeds member(?x,[]),
+       [def succeeds member(?x,[]) by completion, ff],
+       ?x = ?i),
+      succeeds ?i @=< ?i by theorem(leq:reflexive),
+      succeeds ?i @=< ?x & succeeds ?x @=< ?k],
+     succeeds ?i @=< ?x & succeeds ?x @=< ?k),
+    all [k,x]: succeeds nat(?i) & succeeds plus(?i,0,?k) &
+      succeeds member(?x,[?i]) => succeeds ?i @=< ?x & succeeds ?x @=< ?k),
+   step([i,n,l],
+    [all [k,x]: succeeds nat(s(?i)) & succeeds plus(s(?i),?n,?k) &
+       succeeds member(?x,?l) => succeeds s(?i) @=< ?x & succeeds ?x @=< ?k,
+     succeeds seq(s(?i),?n,?l)],
+    assume(succeeds nat(?i) & succeeds plus(?i,s(?n),?k) &
+      succeeds member(?x,[?i|?l]),
+     [succeeds nat(?n) & succeeds list(?l) & lh(?l) = s(?n) by lemma(seq:types),
+      succeeds plus(s(?i),?n,?k) by lemma(plus:shift),
+      succeeds nat(s(?i)),
+      succeeds ?i @=< s(?i) by lemma(leq:one:success),
+      def succeeds seq(s(?i),?n,?l) by completion,
+      cases(
+       ?n = 0 & ?l = [s(?i)],
+       succeeds member(s(?i),?l),
+       ex [n0,l0]: ?n = s(?n0) & ?l = [s(?i)|?l0] & succeeds seq(s(s(?i)),?n0,?l0),
+       exist([n0,l0],
+        ?n = s(?n0) & ?l = [s(?i)|?l0] & succeeds seq(s(s(?i)),?n0,?l0),
+        succeeds member(s(?i),?l),
+        succeeds member(s(?i),?l)),
+       succeeds member(s(?i),?l)),
+      succeeds s(?i) @=< s(?i) & succeeds s(?i) @=< ?k,
+      succeeds ?i @=< ?k by theorem(leq:transitive),
+      def succeeds member(?x,[?i|?l]) by completion,
+      cases(
+       ?x = ?i,
+       [succeeds ?i @=< ?i by theorem(leq:reflexive),
+        succeeds ?i @=< ?x & succeeds ?x @=< ?k],
+       succeeds member(?x,?l),
+       [succeeds s(?i) @=< ?x & succeeds ?x @=< ?k,
+        succeeds ?i @=< ?x by theorem(leq:transitive),
+        succeeds ?i @=< ?x & succeeds ?x @=< ?k],
+       succeeds ?i @=< ?x & succeeds ?x @=< ?k)],
+     succeeds ?i @=< ?x & succeeds ?x @=< ?k),
+    all [k,x]: succeeds nat(?i) & succeeds plus(?i,s(?n),?k) &
+      succeeds member(?x,[?i|?l]) => succeeds ?i @=< ?x & succeeds ?x @=< ?k)]),
+ assume(succeeds seq(?i,?n,?l) & succeeds nat(?i) & succeeds plus(?i,?n,?k) &
+   succeeds member(?x,?l),
+  [all [k,x]: succeeds nat(?i) & succeeds plus(?i,?n,?k) &
+     succeeds member(?x,?l) => succeeds ?i @=< ?x & succeeds ?x @=< ?k,
+   succeeds ?i @=< ?x & succeeds ?x @=< ?k],
+  succeeds ?i @=< ?x & succeeds ?x @=< ?k)]
+).
+
+% Completeness: every number between I and K = I + N is a member.
+:- lemma(seq:member:complete,
+all [i,n,l,k,x]: succeeds seq(?i,?n,?l) & succeeds nat(?i) &
+  succeeds plus(?i,?n,?k) & succeeds ?i @=< ?x & succeeds ?x @=< ?k =>
+  succeeds member(?x,?l),
+[induction(
+  [all [i,n,l]: succeeds seq(?i,?n,?l) =>
+    (all [k,x]: succeeds nat(?i) & succeeds plus(?i,?n,?k) &
+       succeeds ?i @=< ?x & succeeds ?x @=< ?k => succeeds member(?x,?l))],
+  [step([i], [],
+    assume(succeeds nat(?i) & succeeds plus(?i,0,?k) & succeeds ?i @=< ?x &
+      succeeds ?x @=< ?k,
+     [?i @+ 0 = ?k by uniqueness(@+,2),
+      ?i @+ 0 = ?i by lemma(plus:zero),
+      ?k = ?i,
+      succeeds ?x @=< ?i,
+      ?i = ?x by theorem(leq:antisymmetric),
+      succeeds member(?x,[?x]),
+      succeeds member(?x,[?i])],
+     succeeds member(?x,[?i])),
+    all [k,x]: succeeds nat(?i) & succeeds plus(?i,0,?k) &
+      succeeds ?i @=< ?x & succeeds ?x @=< ?k => succeeds member(?x,[?i])),
+   step([i,n,l],
+    [all [k,x]: succeeds nat(s(?i)) & succeeds plus(s(?i),?n,?k) &
+       succeeds s(?i) @=< ?x & succeeds ?x @=< ?k => succeeds member(?x,?l),
+     succeeds seq(s(?i),?n,?l)],
+    assume(succeeds nat(?i) & succeeds plus(?i,s(?n),?k) &
+      succeeds ?i @=< ?x & succeeds ?x @=< ?k,
+     [succeeds nat(?n) & succeeds list(?l) & lh(?l) = s(?n) by lemma(seq:types),
+      succeeds plus(s(?i),?n,?k) by lemma(plus:shift),
+      succeeds nat(s(?i)),
+      succeeds nat(?x) by lemma(leq:types),
+      succeeds ?i @< ?x \/ ?i = ?x by lemma(leq:less),
+      cases(
+       succeeds ?i @< ?x,
+       [succeeds s(?i) @=< ?x by lemma(less:successor:leq),
+        succeeds member(?x,?l),
+        succeeds member(?x,[?i|?l])],
+       ?i = ?x,
+       [succeeds member(?x,[?x|?l]), succeeds member(?x,[?i|?l])],
+       succeeds member(?x,[?i|?l]))],
+     succeeds member(?x,[?i|?l])),
+    all [k,x]: succeeds nat(?i) & succeeds plus(?i,s(?n),?k) &
+      succeeds ?i @=< ?x & succeeds ?x @=< ?k => succeeds member(?x,[?i|?l]))]),
+ assume(succeeds seq(?i,?n,?l) & succeeds nat(?i) & succeeds plus(?i,?n,?k) &
+   succeeds ?i @=< ?x & succeeds ?x @=< ?k,
+  [all [k,x]: succeeds nat(?i) & succeeds plus(?i,?n,?k) &
+     succeeds ?i @=< ?x & succeeds ?x @=< ?k => succeeds member(?x,?l),
+   succeeds member(?x,?l)],
+  succeeds member(?x,?l))]
+).
+
+% ============================================================
+% Part C. range/3
+% ============================================================
+
+:- lemma(range:types,
+all [i,k,l]: succeeds range(?i,?k,?l) =>
+  succeeds nat(?i) & succeeds list(?l) & succeeds ?i @=< ?k,
+assume(succeeds range(?i,?k,?l),
+ [def succeeds range(?i,?k,?l) by completion,
+  ex n: succeeds plus(?i,?n,?k) & succeeds seq(?i,?n,?l),
+  exist(n, succeeds plus(?i,?n,?k) & succeeds seq(?i,?n,?l),
+   [succeeds nat(?i) by lemma(plus:types:1),
+    succeeds nat(?n) & succeeds list(?l) & lh(?l) = s(?n) by lemma(seq:types),
+    succeeds ?i @=< ?k by lemma(plus:leq)],
+   succeeds nat(?i) & succeeds list(?l) & succeeds ?i @=< ?k)],
+ succeeds nat(?i) & succeeds list(?l) & succeeds ?i @=< ?k)
+).
+
+% Length: I + lh(L) = s(K), i.e. lh(L) = K - I + 1.
+:- theorem(range:lh,
+all [i,k,l]: succeeds range(?i,?k,?l) => ?i @+ lh(?l) = s(?k),
+assume(succeeds range(?i,?k,?l),
+ [def succeeds range(?i,?k,?l) by completion,
+  ex n: succeeds plus(?i,?n,?k) & succeeds seq(?i,?n,?l),
+  exist(n, succeeds plus(?i,?n,?k) & succeeds seq(?i,?n,?l),
+   [succeeds nat(?i) by lemma(plus:types:1),
+    succeeds nat(?n) & succeeds list(?l) & lh(?l) = s(?n) by lemma(seq:types),
+    ?i @+ ?n = ?k by uniqueness(@+,2),
+    ?i @+ s(?n) = s(?i) @+ ?n by lemma(plus:successor),
+    s(?i) @+ ?n = s(?i @+ ?n) by corollary(plus:successor),
+    ?i @+ lh(?l) = ?i @+ s(?n) = s(?i) @+ ?n = s(?i @+ ?n) = s(?k)],
+   ?i @+ lh(?l) = s(?k))],
+ ?i @+ lh(?l) = s(?k))
+).
+
+% Main correctness: X is a member of L exactly when I =< X =< K.
+:- theorem(range:member,
+all [i,k,l,x]: succeeds range(?i,?k,?l) =>
+  (succeeds member(?x,?l) <=> succeeds ?i @=< ?x & succeeds ?x @=< ?k),
+assume(succeeds range(?i,?k,?l),
+ [def succeeds range(?i,?k,?l) by completion,
+  ex n: succeeds plus(?i,?n,?k) & succeeds seq(?i,?n,?l),
+  exist(n, succeeds plus(?i,?n,?k) & succeeds seq(?i,?n,?l),
+   [succeeds nat(?i) by lemma(plus:types:1),
+    assume(succeeds member(?x,?l),
+     succeeds ?i @=< ?x & succeeds ?x @=< ?k by lemma(seq:member:sound),
+     succeeds ?i @=< ?x & succeeds ?x @=< ?k),
+    assume(succeeds ?i @=< ?x & succeeds ?x @=< ?k,
+     succeeds member(?x,?l) by lemma(seq:member:complete),
+     succeeds member(?x,?l))],
+   succeeds member(?x,?l) <=> succeeds ?i @=< ?x & succeeds ?x @=< ?k)],
+ succeeds member(?x,?l) <=> succeeds ?i @=< ?x & succeeds ?x @=< ?k)
+).
+
+:- lemma(range:ground,
+all [i,k,l]: succeeds range(?i,?k,?l) => gr(?l),
+assume(succeeds range(?i,?k,?l),
+ [def succeeds range(?i,?k,?l) by completion,
+  ex n: succeeds plus(?i,?n,?k) & succeeds seq(?i,?n,?l),
+  exist(n, succeeds plus(?i,?n,?k) & succeeds seq(?i,?n,?l),
+   [gr(?i) by lemma(plus:ground:1),
+    gr(?l) by lemma(seq:ground)],
+   gr(?l))],
+ gr(?l))
+).
+
+:- lemma(range:termination,
+all [i,k,l]: succeeds nat(?i) & succeeds nat(?k) => terminates range(?i,?k,?l),
+assume(succeeds nat(?i) & succeeds nat(?k),
+ [terminates plus(?i,?n,?k) by lemma(plus:termination:1),
+  assume(succeeds plus(?i,?n,?k),
+   [succeeds nat(?n) by lemma(plus:types:3),
+    terminates seq(?i,?n,?l) by lemma(seq:termination:1)],
+   terminates seq(?i,?n,?l)),
+  terminates (plus(?i,?n,?k) & seq(?i,?n,?l)),
+  all n: terminates (plus(?i,?n,?k) & seq(?i,?n,?l)),
+  terminates range(?i,?k,?l) by completion],
+ terminates range(?i,?k,?l))
+).
+
+:- lemma(range:uniqueness,
+all [i,k,l1,l2]: succeeds range(?i,?k,?l1) & succeeds range(?i,?k,?l2) =>
+  ?l1 = ?l2,
+assume(succeeds range(?i,?k,?l1) & succeeds range(?i,?k,?l2),
+ [def succeeds range(?i,?k,?l1) by completion,
+  def succeeds range(?i,?k,?l2) by completion,
+  ex n1: succeeds plus(?i,?n1,?k) & succeeds seq(?i,?n1,?l1),
+  ex n2: succeeds plus(?i,?n2,?k) & succeeds seq(?i,?n2,?l2),
+  exist(n1, succeeds plus(?i,?n1,?k) & succeeds seq(?i,?n1,?l1),
+   exist(n2, succeeds plus(?i,?n2,?k) & succeeds seq(?i,?n2,?l2),
+    [succeeds nat(?i) by lemma(plus:types:1),
+     ?i @+ ?n1 = ?k by uniqueness(@+,2),
+     ?i @+ ?n2 = ?k by uniqueness(@+,2),
+     ?i @+ ?n1 = ?i @+ ?n2,
+     ?n1 = ?n2 by lemma(plus:injective:second),
+     succeeds seq(?i,?n1,?l2),
+     ?l1 = ?l2 by lemma(seq:uniqueness)],
+    ?l1 = ?l2),
+   ?l1 = ?l2)],
+ ?l1 = ?l2)
+).
+
+:- theorem(range:existence,
+all [i,k]: succeeds nat(?k) & succeeds ?i @=< ?k => (ex l: succeeds range(?i,?k,?l)),
+assume(succeeds nat(?k) & succeeds ?i @=< ?k,
+ [ex n: succeeds plus(?i,?n,?k) by lemma(leq:plus),
+  exist(n, succeeds plus(?i,?n,?k),
+   [succeeds nat(?i) by lemma(leq:types),
+    succeeds nat(?n) by lemma(plus:types:3),
+    ex l: succeeds seq(?i,?n,?l) by lemma(seq:existence),
+    exist(l, succeeds seq(?i,?n,?l),
+     [succeeds range(?i,?k,?l), ex l: succeeds range(?i,?k,?l)],
+     ex l: succeeds range(?i,?k,?l))],
+   ex l: succeeds range(?i,?k,?l))],
+ ex l: succeeds range(?i,?k,?l))
+).
+
+:- bye(p22).

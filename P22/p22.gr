@@ -1,0 +1,14 @@
+:- assert_clauses(n(range,3),[
+ clause([n(range,3),$(i),$(k),$(l)],
+  [&,[n(plus,3),$(i),$(n),$(k)],[n(seq,3),$(i),$(n),$(l)]],
+  [i,k,l,n]/0)
+]).
+
+:- assert_clauses(n(seq,3),[
+ clause([n(seq,3),$(i),[n(0,0)],[n('.',2),$(i),[n([],0)]]],
+  [&],
+  [i]/0),
+ clause([n(seq,3),$(i),[n(s,1),$(n)],[n('.',2),$(i),$(l)]],
+  [n(seq,3),[n(s,1),$(i)],$(n),$(l)],
+  [i,n,l]/0)
+]).
