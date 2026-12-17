@@ -1,0 +1,37 @@
+:- assert_clauses(n(pair,1),[
+ clause([n(pair,1),[n('.',2),[n(s,1),[n(s,1),$(n)]],[n('.',2),$(x),[n([],0)]]]],
+  [&],
+  [n,x]/0)
+]).
+
+:- assert_clauses(n(unmodify,2),[
+ clause([n(unmodify,2),[n([],0)],[n([],0)]],
+  [&],
+  []/0),
+ clause([n(unmodify,2),[n('.',2),[n('.',2),[n(s,1),[n(s,1),$(n)]],[n('.',2),$(x),[n([],0)]]],$(ys)],
+                       [n('.',2),[n('.',2),[n(s,1),[n(s,1),$(n)]],[n('.',2),$(x),[n([],0)]]],$(zs)]],
+  [n(unmodify,2),$(ys),$(zs)],
+  [n,x,ys,zs]/0),
+ clause([n(unmodify,2),[n('.',2),$(x),$(ys)],
+                       [n('.',2),[n('.',2),[n(s,1),[n(0,0)]],[n('.',2),$(x),[n([],0)]]],$(zs)]],
+  [&,[~,[n(pair,1),$(x)]],[n(unmodify,2),$(ys),$(zs)]],
+  [x,ys,zs]/0)
+]).
+
+:- assert_clauses(n(decode_modified,2),[
+ clause([n(decode_modified,2),$(l1),$(l2)],
+  [&,[n(unmodify,2),$(l1),$(l)],[n(decode,2),$(l),$(l2)]],
+  [l1,l2,l]/0)
+]).
+
+:- assert_clauses(n(mcode,1),[
+ clause([n(mcode,1),[n([],0)]],
+  [&],
+  []/0),
+ clause([n(mcode,1),[n('.',2),[n('.',2),[n(s,1),[n(s,1),$(n)]],[n('.',2),$(x),[n([],0)]]],$(r)]],
+  [&,[n(nat,1),$(n)],[n(mcode,1),$(r)]],
+  [n,x,r]/0),
+ clause([n(mcode,1),[n('.',2),$(x),$(r)]],
+  [&,[~,[n(pair,1),$(x)]],[n(mcode,1),$(r)]],
+  [x,r]/0)
+]).

@@ -1141,6 +1141,12 @@ theorem with it: `compressed/1` (P08), `concat/2` and `run/1` (P09),
 Preconditions on *elements* of a list are written as bounded universals,
 `all q: succeeds member(?q,?l) => succeeds list(?q)`.
 
+### Completion unfolds equations between compound terms
+
+`def succeeds member([?k,?e],[[?n,?x]|?zs]) by completion` gives
+`?k = ?n & ?e = ?x \/ succeeds member([?k,?e],?zs)`, **not**
+`[?k,?e] = [?n,?x] \/ …`. Use the componentwise form in `cases` (P12).
+
 ### Proof file must end with `:- bye(modulename).`
 
 Omitting this causes LPTP to not finalize the module, and the `.thm` file may not be generated.

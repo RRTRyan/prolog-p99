@@ -1,0 +1,788 @@
+/* p12.pr — Formal proofs for P12: Decode a run-length encoded list */
+
+:- initialize.
+
+:- tex_file($(tmp)/p12).
+:- thm_file($(tmp)/p12).
+
+:- needs_gr($(tmp)/p12).
+:- needs_gr($(tmp)/p11).           % encode_modified/2, modify/2, code/1
+:- needs_thm($(tmp)/p11).
+:- needs_gr($(tmp)/p10).           % encode/2, transform/2, replicate/3, decode/2
+:- needs_thm($(tmp)/p10).
+:- needs_gr($(tmp)/p09).           % pack/2, concat/2
+:- needs_thm($(tmp)/p09).
+:- needs_gr($(tmp)/p04).           % my_length/2
+:- needs_thm($(tmp)/p04).
+:- needs_gr($(lib)/nat/nat).
+:- needs_thm($(lib)/nat/nat).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/list/list).
+
+% ============================================================
+% Part A. replicate/3 (defined in P10)
+% ============================================================
+
+:- lemma(replicate:types,
+all [n,x,p]: succeeds replicate(?n,?x,?p) => succeeds nat(?n) & succeeds list(?p),
+induction(
+ [all [n,x,p]: succeeds replicate(?n,?x,?p) => succeeds nat(?n) & succeeds list(?p)],
+ [step([x],
+   [],
+   [succeeds nat(0), succeeds list([])],
+   succeeds nat(0) & succeeds list([])),
+  step([n,x,l],
+   [succeeds nat(?n) & succeeds list(?l),
+    succeeds replicate(?n,?x,?l)],
+   [succeeds nat(s(?n)), succeeds list([?x|?l])],
+   succeeds nat(s(?n)) & succeeds list([?x|?l]))])
+).
+
+:- lemma(replicate:termination,
+all [n,x,p]: succeeds nat(?n) => terminates replicate(?n,?x,?p),
+[induction(
+  [all n: succeeds nat(?n) => (all [x,p]: terminates replicate(?n,?x,?p))],
+  [step([],
+    [],
+    terminates replicate(0,?x,?p) by completion,
+    all [x,p]: terminates replicate(0,?x,?p)),
+   step([n],
+    [all [x,p]: terminates replicate(?n,?x,?p),
+     succeeds nat(?n)],
+    terminates replicate(s(?n),?x,?p) by completion,
+    all [x,p]: terminates replicate(s(?n),?x,?p))]),
+ assume(succeeds nat(?n),
+  [all [x,p]: terminates replicate(?n,?x,?p),
+   terminates replicate(?n,?x,?p)],
+  terminates replicate(?n,?x,?p))]
+).
+
+:- lemma(replicate:ground,
+all [n,x,p]: succeeds replicate(?n,?x,?p) & gr(?x) => gr(?p),
+[induction(
+  [all [n,x,p]: succeeds replicate(?n,?x,?p) => gr(?x) => gr(?p)],
+  [step([x],
+    [],
+    assume(gr(?x), [], gr([])),
+    gr(?x) => gr([])),
+   step([n,x,l],
+    [gr(?x) => gr(?l),
+     succeeds replicate(?n,?x,?l)],
+    assume(gr(?x), [gr(?l)], gr([?x|?l])),
+    gr(?x) => gr([?x|?l]))]),
+ assume(succeeds replicate(?n,?x,?p) & gr(?x),
+  [gr(?x) => gr(?p),
+   gr(?p)],
+  gr(?p))]
+).
+
+:- lemma(replicate:uniqueness,
+all [n,x,p,q]: succeeds replicate(?n,?x,?p) & succeeds replicate(?n,?x,?q) =>
+  ?p = ?q,
+[induction(
+  [all [n,x,p]: succeeds replicate(?n,?x,?p) =>
+    (all q: succeeds replicate(?n,?x,?q) => ?p = ?q)],
+  [step([x],
+    [],
+    assume(succeeds replicate(0,?x,?q),
+     [def succeeds replicate(0,?x,?q) by completion,
+      [] = ?q],
+     [] = ?q),
+    all q: succeeds replicate(0,?x,?q) => [] = ?q),
+   step([n,x,l],
+    [all q: succeeds replicate(?n,?x,?q) => ?l = ?q,
+     succeeds replicate(?n,?x,?l)],
+    assume(succeeds replicate(s(?n),?x,?q),
+     [def succeeds replicate(s(?n),?x,?q) by completion,
+      ex l0: ?q = [?x|?l0] & succeeds replicate(?n,?x,?l0),
+      exist(l0,
+       ?q = [?x|?l0] & succeeds replicate(?n,?x,?l0),
+       [?l = ?l0,
+        [?x|?l] = ?q],
+       [?x|?l] = ?q)],
+     [?x|?l] = ?q),
+    all q: succeeds replicate(s(?n),?x,?q) => [?x|?l] = ?q)]),
+ assume(succeeds replicate(?n,?x,?p) & succeeds replicate(?n,?x,?q),
+  [all q: succeeds replicate(?n,?x,?q) => ?p = ?q,
+   ?p = ?q],
+  ?p = ?q)]
+).
+
+:- lemma(replicate:existence,
+all [n,x]: succeeds nat(?n) => (ex p: succeeds replicate(?n,?x,?p)),
+[induction(
+  [all n: succeeds nat(?n) => (all x: ex p: succeeds replicate(?n,?x,?p))],
+  [step([],
+    [],
+    [succeeds replicate(0,?x,[]),
+     ex p: succeeds replicate(0,?x,?p)],
+    all x: ex p: succeeds replicate(0,?x,?p)),
+   step([n],
+    [all x: ex p: succeeds replicate(?n,?x,?p),
+     succeeds nat(?n)],
+    [ex p: succeeds replicate(?n,?x,?p),
+     exist(p,
+      succeeds replicate(?n,?x,?p),
+      [succeeds replicate(s(?n),?x,[?x|?p]),
+       ex q: succeeds replicate(s(?n),?x,?q)],
+      ex q: succeeds replicate(s(?n),?x,?q))],
+    all x: ex p: succeeds replicate(s(?n),?x,?p))]),
+ assume(succeeds nat(?n),
+  [all x: ex p: succeeds replicate(?n,?x,?p),
+   ex p: succeeds replicate(?n,?x,?p)],
+  ex p: succeeds replicate(?n,?x,?p))]
+).
+
+% ============================================================
+% Part B. decode/2 (defined in P10)
+% ============================================================
+
+:- lemma(decode:types,
+all [r,l]: succeeds decode(?r,?l) => succeeds list(?r) & succeeds list(?l),
+induction(
+ [all [r,l]: succeeds decode(?r,?l) => succeeds list(?r) & succeeds list(?l)],
+ [step([],
+   [],
+   succeeds list([]),
+   succeeds list([]) & succeeds list([])),
+  step([n,x,r,l,p,l1],
+   [succeeds list(?r) & succeeds list(?l1),
+    succeeds replicate(?n,?x,?p),
+    succeeds decode(?r,?l1),
+    succeeds append(?p,?l1,?l)],
+   [succeeds list([[?n,?x]|?r]),
+    succeeds list(?l) by lemma(append:types:2)],
+   succeeds list([[?n,?x]|?r]) & succeeds list(?l))])
+).
+
+:- lemma(decode:ground,
+all [r,l]: succeeds decode(?r,?l) & gr(?r) => gr(?l),
+[induction(
+  [all [r,l]: succeeds decode(?r,?l) => gr(?r) => gr(?l)],
+  [step([],
+    [],
+    assume(gr([]), [], gr([])),
+    gr([]) => gr([])),
+   step([n,x,r,l,p,l1],
+    [gr(?r) => gr(?l1),
+     succeeds replicate(?n,?x,?p),
+     succeeds decode(?r,?l1),
+     succeeds append(?p,?l1,?l)],
+    assume(gr([[?n,?x]|?r]),
+     [gr(?x), gr(?r), gr(?l1),
+      gr(?p) by lemma(replicate:ground),
+      gr(?l) by lemma(append:ground:1)],
+     gr(?l)),
+    gr([[?n,?x]|?r]) => gr(?l))]),
+ assume(succeeds decode(?r,?l) & gr(?r),
+  [gr(?r) => gr(?l),
+   gr(?l)],
+  gr(?l))]
+).
+
+:- lemma(decode:uniqueness,
+all [r,l,w]: succeeds decode(?r,?l) & succeeds decode(?r,?w) => ?l = ?w,
+[induction(
+  [all [r,l]: succeeds decode(?r,?l) =>
+    (all w: succeeds decode(?r,?w) => ?l = ?w)],
+  [step([],
+    [],
+    assume(succeeds decode([],?w),
+     [def succeeds decode([],?w) by completion,
+      [] = ?w],
+     [] = ?w),
+    all w: succeeds decode([],?w) => [] = ?w),
+   step([n,x,r,l,p,l1],
+    [all w: succeeds decode(?r,?w) => ?l1 = ?w,
+     succeeds replicate(?n,?x,?p),
+     succeeds decode(?r,?l1),
+     succeeds append(?p,?l1,?l)],
+    assume(succeeds decode([[?n,?x]|?r],?w),
+     [def succeeds decode([[?n,?x]|?r],?w) by completion,
+      ex [p0,l10]: succeeds replicate(?n,?x,?p0) &
+        succeeds decode(?r,?l10) & succeeds append(?p0,?l10,?w),
+      exist([p0,l10],
+       succeeds replicate(?n,?x,?p0) &
+        succeeds decode(?r,?l10) & succeeds append(?p0,?l10,?w),
+       [?p = ?p0 by lemma(replicate:uniqueness),
+        ?l1 = ?l10,
+        succeeds append(?p,?l1,?w),
+        ?l = ?w by lemma(append:uniqueness)],
+       ?l = ?w)],
+     ?l = ?w),
+    all w: succeeds decode([[?n,?x]|?r],?w) => ?l = ?w)]),
+ assume(succeeds decode(?r,?l) & succeeds decode(?r,?w),
+  [all w: succeeds decode(?r,?w) => ?l = ?w,
+   ?l = ?w],
+  ?l = ?w)]
+).
+
+% code/1 (P11): every count has the form s(N) with nat(N).
+:- lemma(decode:termination,
+all [r,l]: succeeds code(?r) => terminates decode(?r,?l),
+[induction(
+  [all r: succeeds code(?r) => (all l: terminates decode(?r,?l))],
+  [step([],
+    [],
+    terminates decode([],?l) by completion,
+    all l: terminates decode([],?l)),
+   step([n,x,r],
+    [all l: terminates decode(?r,?l),
+     succeeds nat(?n),
+     succeeds code(?r)],
+    [succeeds nat(s(?n)),
+     terminates replicate(s(?n),?x,?p) by lemma(replicate:termination),
+     terminates decode(?r,?l1),
+     assume(succeeds replicate(s(?n),?x,?p),
+      [succeeds nat(s(?n)) & succeeds list(?p) by lemma(replicate:types),
+       terminates append(?p,?l1,?l) by lemma(append:termination:1)],
+      terminates append(?p,?l1,?l)),
+     terminates (replicate(s(?n),?x,?p) & decode(?r,?l1) & append(?p,?l1,?l)),
+     all [p,l1]: terminates (replicate(s(?n),?x,?p) & decode(?r,?l1) &
+       append(?p,?l1,?l)),
+     terminates decode([[s(?n),?x]|?r],?l) by completion],
+    all l: terminates decode([[s(?n),?x]|?r],?l))]),
+ assume(succeeds code(?r),
+  [all l: terminates decode(?r,?l),
+   terminates decode(?r,?l)],
+  terminates decode(?r,?l))]
+).
+
+:- lemma(decode:existence,
+all r: succeeds code(?r) => (ex l: succeeds decode(?r,?l)),
+induction(
+ [all r: succeeds code(?r) => (ex l: succeeds decode(?r,?l))],
+ [step([],
+   [],
+   [succeeds decode([],[]),
+    ex l: succeeds decode([],?l)],
+   ex l: succeeds decode([],?l)),
+  step([n,x,r],
+   [ex l: succeeds decode(?r,?l),
+    succeeds nat(?n),
+    succeeds code(?r)],
+   [succeeds nat(s(?n)),
+    ex p: succeeds replicate(s(?n),?x,?p) by lemma(replicate:existence),
+    exist(p,
+     succeeds replicate(s(?n),?x,?p),
+     [succeeds nat(s(?n)) & succeeds list(?p) by lemma(replicate:types),
+      exist(l1,
+       succeeds decode(?r,?l1),
+       [ex l: succeeds append(?p,?l1,?l) by lemma(append:existence),
+        exist(l,
+         succeeds append(?p,?l1,?l),
+         [succeeds decode([[s(?n),?x]|?r],?l),
+          ex l: succeeds decode([[s(?n),?x]|?r],?l)],
+         ex l: succeeds decode([[s(?n),?x]|?r],?l))],
+       ex l: succeeds decode([[s(?n),?x]|?r],?l))],
+     ex l: succeeds decode([[s(?n),?x]|?r],?l))],
+   ex l: succeeds decode([[s(?n),?x]|?r],?l))])
+).
+
+% ============================================================
+% Part C. unmodify/2 and the well-formed modified codes mcode/1
+% ============================================================
+
+:- lemma(unmodify:types,
+all [z,r]: succeeds unmodify(?z,?r) => succeeds list(?z) & succeeds list(?r),
+induction(
+ [all [z,r]: succeeds unmodify(?z,?r) => succeeds list(?z) & succeeds list(?r)],
+ [step([],
+   [],
+   succeeds list([]),
+   succeeds list([]) & succeeds list([])),
+  step([n,x,ys,zs],
+   [succeeds list(?ys) & succeeds list(?zs),
+    succeeds unmodify(?ys,?zs)],
+   [],
+   succeeds list([[s(s(?n)),?x]|?ys]) & succeeds list([[s(s(?n)),?x]|?zs])),
+  step([x,ys,zs],
+   [succeeds list(?ys) & succeeds list(?zs),
+    fails pair(?x),
+    succeeds unmodify(?ys,?zs)],
+   [],
+   succeeds list([?x|?ys]) & succeeds list([[s(0),?x]|?zs]))])
+).
+
+:- lemma(unmodify:ground,
+all [z,r]: succeeds unmodify(?z,?r) & gr(?z) => gr(?r),
+[induction(
+  [all [z,r]: succeeds unmodify(?z,?r) => gr(?z) => gr(?r)],
+  [step([],
+    [],
+    assume(gr([]), [], gr([])),
+    gr([]) => gr([])),
+   step([n,x,ys,zs],
+    [gr(?ys) => gr(?zs),
+     succeeds unmodify(?ys,?zs)],
+    assume(gr([[s(s(?n)),?x]|?ys]),
+     [gr(?n), gr(?x), gr(?ys), gr(?zs)],
+     gr([[s(s(?n)),?x]|?zs])),
+    gr([[s(s(?n)),?x]|?ys]) => gr([[s(s(?n)),?x]|?zs])),
+   step([x,ys,zs],
+    [gr(?ys) => gr(?zs),
+     fails pair(?x),
+     succeeds unmodify(?ys,?zs)],
+    assume(gr([?x|?ys]),
+     [gr(?x), gr(?ys), gr(?zs)],
+     gr([[s(0),?x]|?zs])),
+    gr([?x|?ys]) => gr([[s(0),?x]|?zs]))]),
+ assume(succeeds unmodify(?z,?r) & gr(?z),
+  [gr(?z) => gr(?r),
+   gr(?r)],
+  gr(?r))]
+).
+
+% \+ pair(X) is sound on ground entries, so termination needs gr(Z).
+:- lemma(unmodify:termination,
+all [z,r]: succeeds list(?z) & gr(?z) => terminates unmodify(?z,?r),
+[induction(
+  [all z: succeeds list(?z) => gr(?z) => (all r: terminates unmodify(?z,?r))],
+  [step([],
+    [],
+    assume(gr([]),
+     terminates unmodify([],?r) by completion,
+     all r: terminates unmodify([],?r)),
+    gr([]) => (all r: terminates unmodify([],?r))),
+   step([x,l],
+    [gr(?l) => (all r: terminates unmodify(?l,?r)),
+     succeeds list(?l)],
+    assume(gr([?x|?l]),
+     [gr(?x), gr(?l),
+      all r: terminates unmodify(?l,?r),
+      terminates pair(?x) by completion,
+      terminates unmodify([?x|?l],?r) by completion],
+     all r: terminates unmodify([?x|?l],?r)),
+    gr([?x|?l]) => (all r: terminates unmodify([?x|?l],?r)))]),
+ assume(succeeds list(?z) & gr(?z),
+  [gr(?z) => (all r: terminates unmodify(?z,?r)),
+   terminates unmodify(?z,?r)],
+  terminates unmodify(?z,?r))]
+).
+
+:- lemma(unmodify:uniqueness,
+all [z,r,w]: succeeds unmodify(?z,?r) & succeeds unmodify(?z,?w) => ?r = ?w,
+[induction(
+  [all [z,r]: succeeds unmodify(?z,?r) =>
+    (all w: succeeds unmodify(?z,?w) => ?r = ?w)],
+  [step([],
+    [],
+    assume(succeeds unmodify([],?w),
+     [def succeeds unmodify([],?w) by completion,
+      [] = ?w],
+     [] = ?w),
+    all w: succeeds unmodify([],?w) => [] = ?w),
+   step([n,x,ys,zs],
+    [all w: succeeds unmodify(?ys,?w) => ?zs = ?w,
+     succeeds unmodify(?ys,?zs)],
+    assume(succeeds unmodify([[s(s(?n)),?x]|?ys],?w),
+     [def succeeds unmodify([[s(s(?n)),?x]|?ys],?w) by completion,
+      cases(
+       ex zs0: ?w = [[s(s(?n)),?x]|?zs0] & succeeds unmodify(?ys,?zs0),
+       exist(zs0,
+        ?w = [[s(s(?n)),?x]|?zs0] & succeeds unmodify(?ys,?zs0),
+        [?zs = ?zs0, [[s(s(?n)),?x]|?zs] = ?w],
+        [[s(s(?n)),?x]|?zs] = ?w),
+       ex zs0: ?w = [[s(0),[s(s(?n)),?x]]|?zs0] &
+         fails pair([s(s(?n)),?x]) & succeeds unmodify(?ys,?zs0),
+       exist(zs0,
+        ?w = [[s(0),[s(s(?n)),?x]]|?zs0] &
+         fails pair([s(s(?n)),?x]) & succeeds unmodify(?ys,?zs0),
+        [succeeds pair([s(s(?n)),?x]), ff],
+        [[s(s(?n)),?x]|?zs] = ?w),
+       [[s(s(?n)),?x]|?zs] = ?w)],
+     [[s(s(?n)),?x]|?zs] = ?w),
+    all w: succeeds unmodify([[s(s(?n)),?x]|?ys],?w) =>
+      [[s(s(?n)),?x]|?zs] = ?w),
+   step([x,ys,zs],
+    [all w: succeeds unmodify(?ys,?w) => ?zs = ?w,
+     fails pair(?x),
+     succeeds unmodify(?ys,?zs)],
+    assume(succeeds unmodify([?x|?ys],?w),
+     [def succeeds unmodify([?x|?ys],?w) by completion,
+      cases(
+       ex [n,x0,zs0]: ?x = [s(s(?n)),?x0] & ?w = [[s(s(?n)),?x0]|?zs0] &
+         succeeds unmodify(?ys,?zs0),
+       exist([n,x0,zs0],
+        ?x = [s(s(?n)),?x0] & ?w = [[s(s(?n)),?x0]|?zs0] &
+         succeeds unmodify(?ys,?zs0),
+        [succeeds pair([s(s(?n)),?x0]), succeeds pair(?x), ff],
+        [[s(0),?x]|?zs] = ?w),
+       ex zs0: ?w = [[s(0),?x]|?zs0] & fails pair(?x) &
+         succeeds unmodify(?ys,?zs0),
+       exist(zs0,
+        ?w = [[s(0),?x]|?zs0] & fails pair(?x) & succeeds unmodify(?ys,?zs0),
+        [?zs = ?zs0, [[s(0),?x]|?zs] = ?w],
+        [[s(0),?x]|?zs] = ?w),
+       [[s(0),?x]|?zs] = ?w)],
+     [[s(0),?x]|?zs] = ?w),
+    all w: succeeds unmodify([?x|?ys],?w) => [[s(0),?x]|?zs] = ?w)]),
+ assume(succeeds unmodify(?z,?r) & succeeds unmodify(?z,?w),
+  [all w: succeeds unmodify(?z,?w) => ?r = ?w,
+   ?r = ?w],
+  ?r = ?w)]
+).
+
+:- lemma(mcode:types,
+all z: succeeds mcode(?z) => succeeds list(?z),
+induction(
+ [all z: succeeds mcode(?z) => succeeds list(?z)],
+ [step([], [], succeeds list([]), succeeds list([])),
+  step([n,x,r], [succeeds list(?r), succeeds nat(?n), succeeds mcode(?r)],
+   [], succeeds list([[s(s(?n)),?x]|?r])),
+  step([x,r], [succeeds list(?r), fails pair(?x), succeeds mcode(?r)],
+   [], succeeds list([?x|?r]))])
+).
+
+:- lemma(unmodify:existence,
+all z: succeeds mcode(?z) => (ex q: succeeds unmodify(?z,?q)),
+induction(
+ [all z: succeeds mcode(?z) => (ex q: succeeds unmodify(?z,?q))],
+ [step([],
+   [],
+   [succeeds unmodify([],[]), ex q: succeeds unmodify([],?q)],
+   ex q: succeeds unmodify([],?q)),
+  step([n,x,r],
+   [ex q: succeeds unmodify(?r,?q),
+    succeeds nat(?n), succeeds mcode(?r)],
+   exist(q,
+    succeeds unmodify(?r,?q),
+    [succeeds unmodify([[s(s(?n)),?x]|?r],[[s(s(?n)),?x]|?q]),
+     ex q: succeeds unmodify([[s(s(?n)),?x]|?r],?q)],
+    ex q: succeeds unmodify([[s(s(?n)),?x]|?r],?q)),
+   ex q: succeeds unmodify([[s(s(?n)),?x]|?r],?q)),
+  step([x,r],
+   [ex q: succeeds unmodify(?r,?q),
+    fails pair(?x), succeeds mcode(?r)],
+   exist(q,
+    succeeds unmodify(?r,?q),
+    [succeeds unmodify([?x|?r],[[s(0),?x]|?q]),
+     ex q: succeeds unmodify([?x|?r],?q)],
+    ex q: succeeds unmodify([?x|?r],?q)),
+   ex q: succeeds unmodify([?x|?r],?q))])
+).
+
+:- lemma(unmodify:code,
+all [z,r]: succeeds unmodify(?z,?r) & succeeds mcode(?z) => succeeds code(?r),
+[induction(
+  [all [z,r]: succeeds unmodify(?z,?r) => succeeds mcode(?z) => succeeds code(?r)],
+  [step([],
+    [],
+    assume(succeeds mcode([]), succeeds code([]), succeeds code([])),
+    succeeds mcode([]) => succeeds code([])),
+   step([n,x,ys,zs],
+    [succeeds mcode(?ys) => succeeds code(?zs),
+     succeeds unmodify(?ys,?zs)],
+    assume(succeeds mcode([[s(s(?n)),?x]|?ys]),
+     [def succeeds mcode([[s(s(?n)),?x]|?ys]) by completion,
+      cases(
+       succeeds nat(?n) & succeeds mcode(?ys),
+       [],
+       fails pair([s(s(?n)),?x]) & succeeds mcode(?ys),
+       [succeeds pair([s(s(?n)),?x]), ff],
+       succeeds nat(?n) & succeeds mcode(?ys)),
+      succeeds code(?zs),
+      succeeds nat(s(?n)),
+      succeeds code([[s(s(?n)),?x]|?zs])],
+     succeeds code([[s(s(?n)),?x]|?zs])),
+    succeeds mcode([[s(s(?n)),?x]|?ys]) => succeeds code([[s(s(?n)),?x]|?zs])),
+   step([x,ys,zs],
+    [succeeds mcode(?ys) => succeeds code(?zs),
+     fails pair(?x),
+     succeeds unmodify(?ys,?zs)],
+    assume(succeeds mcode([?x|?ys]),
+     [def succeeds mcode([?x|?ys]) by completion,
+      cases(
+       ex [n,x0]: ?x = [s(s(?n)),?x0] & succeeds nat(?n) & succeeds mcode(?ys),
+       exist([n,x0],
+        ?x = [s(s(?n)),?x0] & succeeds nat(?n) & succeeds mcode(?ys),
+        [],
+        succeeds mcode(?ys)),
+       fails pair(?x) & succeeds mcode(?ys),
+       [],
+       succeeds mcode(?ys)),
+      succeeds code(?zs),
+      succeeds nat(0),
+      succeeds code([[s(0),?x]|?zs])],
+     succeeds code([[s(0),?x]|?zs])),
+    succeeds mcode([?x|?ys]) => succeeds code([[s(0),?x]|?zs]))]),
+ assume(succeeds unmodify(?z,?r) & succeeds mcode(?z),
+  [succeeds mcode(?z) => succeeds code(?r),
+   succeeds code(?r)],
+  succeeds code(?r))]
+).
+
+% ============================================================
+% Part D. decode_modified/2
+% ============================================================
+
+:- lemma(decode_modified:types,
+all [z,l]: succeeds decode_modified(?z,?l) => succeeds list(?z) & succeeds list(?l),
+assume(succeeds decode_modified(?z,?l),
+ [def succeeds decode_modified(?z,?l) by completion,
+  ex r: succeeds unmodify(?z,?r) & succeeds decode(?r,?l),
+  exist(r,
+   succeeds unmodify(?z,?r) & succeeds decode(?r,?l),
+   [succeeds list(?z) & succeeds list(?r) by lemma(unmodify:types),
+    succeeds list(?r) & succeeds list(?l) by lemma(decode:types)],
+   succeeds list(?z) & succeeds list(?l))],
+ succeeds list(?z) & succeeds list(?l))
+).
+
+:- lemma(decode_modified:ground,
+all [z,l]: succeeds decode_modified(?z,?l) & gr(?z) => gr(?l),
+assume(succeeds decode_modified(?z,?l) & gr(?z),
+ [def succeeds decode_modified(?z,?l) by completion,
+  ex r: succeeds unmodify(?z,?r) & succeeds decode(?r,?l),
+  exist(r,
+   succeeds unmodify(?z,?r) & succeeds decode(?r,?l),
+   [gr(?r) by lemma(unmodify:ground),
+    gr(?l) by lemma(decode:ground)],
+   gr(?l))],
+ gr(?l))
+).
+
+:- lemma(decode_modified:termination,
+all [z,l]: succeeds mcode(?z) & gr(?z) => terminates decode_modified(?z,?l),
+assume(succeeds mcode(?z) & gr(?z),
+ [succeeds list(?z) by lemma(mcode:types),
+  terminates unmodify(?z,?r) by lemma(unmodify:termination),
+  assume(succeeds unmodify(?z,?r),
+   [succeeds code(?r) by lemma(unmodify:code),
+    terminates decode(?r,?l) by lemma(decode:termination)],
+   terminates decode(?r,?l)),
+  terminates (unmodify(?z,?r) & decode(?r,?l)),
+  all r: terminates (unmodify(?z,?r) & decode(?r,?l)),
+  terminates decode_modified(?z,?l) by completion],
+ terminates decode_modified(?z,?l))
+).
+
+:- lemma(decode_modified:uniqueness,
+all [z,l,w]: succeeds decode_modified(?z,?l) & succeeds decode_modified(?z,?w) =>
+  ?l = ?w,
+assume(succeeds decode_modified(?z,?l) & succeeds decode_modified(?z,?w),
+ [def succeeds decode_modified(?z,?l) by completion,
+  ex r: succeeds unmodify(?z,?r) & succeeds decode(?r,?l),
+  def succeeds decode_modified(?z,?w) by completion,
+  ex q: succeeds unmodify(?z,?q) & succeeds decode(?q,?w),
+  exist(r,
+   succeeds unmodify(?z,?r) & succeeds decode(?r,?l),
+   [exist(q,
+     succeeds unmodify(?z,?q) & succeeds decode(?q,?w),
+     [?r = ?q by lemma(unmodify:uniqueness),
+      succeeds decode(?r,?w),
+      ?l = ?w by lemma(decode:uniqueness)],
+     ?l = ?w)],
+   ?l = ?w)],
+ ?l = ?w)
+).
+
+:- theorem(decode_modified:existence,
+all z: succeeds mcode(?z) => (ex l: succeeds decode_modified(?z,?l)),
+assume(succeeds mcode(?z),
+ [ex q: succeeds unmodify(?z,?q) by lemma(unmodify:existence),
+  exist(q,
+   succeeds unmodify(?z,?q),
+   [succeeds code(?q) by lemma(unmodify:code),
+    ex l: succeeds decode(?q,?l) by lemma(decode:existence),
+    exist(l,
+     succeeds decode(?q,?l),
+     [succeeds decode_modified(?z,?l),
+      ex l: succeeds decode_modified(?z,?l)],
+     ex l: succeeds decode_modified(?z,?l))],
+   ex l: succeeds decode_modified(?z,?l))],
+ ex l: succeeds decode_modified(?z,?l))
+).
+
+% ============================================================
+% Part E. Round trip: decode_modified inverts encode_modified (P11)
+% ============================================================
+
+% Every element counted by transform is the head of one of the runs.
+:- lemma(transform:member,
+all [ps,r,k,e]: succeeds transform(?ps,?r) & succeeds member([?k,?e],?r) =>
+  (ex es: succeeds member([?e|?es],?ps)),
+[induction(
+  [all [ps,r]: succeeds transform(?ps,?r) =>
+    (all [k,e]: succeeds member([?k,?e],?r) =>
+      (ex es: succeeds member([?e|?es],?ps)))],
+  [step([],
+    [],
+    assume(succeeds member([?k,?e],[]),
+     [def succeeds member([?k,?e],[]) by completion, ff],
+     ex es: succeeds member([?e|?es],[])),
+    all [k,e]: succeeds member([?k,?e],[]) =>
+      (ex es: succeeds member([?e|?es],[]))),
+   step([x,xs,ys,n,zs],
+    [all [k,e]: succeeds member([?k,?e],?zs) =>
+       (ex es: succeeds member([?e|?es],?ys)),
+     succeeds my_length([?x|?xs],?n),
+     succeeds transform(?ys,?zs)],
+    assume(succeeds member([?k,?e],[[?n,?x]|?zs]),
+     [def succeeds member([?k,?e],[[?n,?x]|?zs]) by completion,
+      cases(
+       ?k = ?n & ?e = ?x,
+       [
+        succeeds member([?x|?xs],[[?x|?xs]|?ys]),
+        succeeds member([?e|?xs],[[?x|?xs]|?ys]),
+        ex es: succeeds member([?e|?es],[[?x|?xs]|?ys])],
+       succeeds member([?k,?e],?zs),
+       [ex es: succeeds member([?e|?es],?ys),
+        exist(es,
+         succeeds member([?e|?es],?ys),
+         [succeeds member([?e|?es],[[?x|?xs]|?ys]),
+          ex es: succeeds member([?e|?es],[[?x|?xs]|?ys])],
+         ex es: succeeds member([?e|?es],[[?x|?xs]|?ys]))],
+       ex es: succeeds member([?e|?es],[[?x|?xs]|?ys]))],
+     ex es: succeeds member([?e|?es],[[?x|?xs]|?ys])),
+    all [k,e]: succeeds member([?k,?e],[[?n,?x]|?zs]) =>
+      (ex es: succeeds member([?e|?es],[[?x|?xs]|?ys])))]),
+ assume(succeeds transform(?ps,?r) & succeeds member([?k,?e],?r),
+  [all [k,e]: succeeds member([?k,?e],?r) =>
+     (ex es: succeeds member([?e|?es],?ps)),
+   ex es: succeeds member([?e|?es],?ps)],
+  ex es: succeeds member([?e|?es],?ps))]
+).
+
+% An element of a member of Ps is an element of concat(Ps).
+:- lemma(concat:member,
+all [ps,l,q,e]: succeeds concat(?ps,?l) & succeeds member(?q,?ps) &
+  succeeds member(?e,?q) => succeeds member(?e,?l),
+[induction(
+  [all [ps,l]: succeeds concat(?ps,?l) =>
+    (all [q,e]: succeeds member(?q,?ps) & succeeds member(?e,?q) =>
+      succeeds member(?e,?l))],
+  [step([],
+    [],
+    assume(succeeds member(?q,[]) & succeeds member(?e,?q),
+     [def succeeds member(?q,[]) by completion, ff],
+     succeeds member(?e,[])),
+    all [q,e]: succeeds member(?q,[]) & succeeds member(?e,?q) =>
+      succeeds member(?e,[])),
+   step([l,ls,r,r1],
+    [all [q,e]: succeeds member(?q,?ls) & succeeds member(?e,?q) =>
+       succeeds member(?e,?r1),
+     succeeds concat(?ls,?r1),
+     succeeds append(?l,?r1,?r)],
+    assume(succeeds member(?q,[?l|?ls]) & succeeds member(?e,?q),
+     [def succeeds member(?q,[?l|?ls]) by completion,
+      cases(
+       ?q = ?l,
+       [succeeds member(?e,?l),
+        succeeds member(?e,?r) by lemma(append:member:1)],
+       succeeds member(?q,?ls),
+       [succeeds member(?e,?r1),
+        succeeds member(?e,?r) by lemma(append:member:2)],
+       succeeds member(?e,?r))],
+     succeeds member(?e,?r)),
+    all [q,e]: succeeds member(?q,[?l|?ls]) & succeeds member(?e,?q) =>
+      succeeds member(?e,?r))]),
+ assume(succeeds concat(?ps,?l) & succeeds member(?q,?ps) &
+   succeeds member(?e,?q),
+  [all [q,e]: succeeds member(?q,?ps) & succeeds member(?e,?q) =>
+     succeeds member(?e,?l),
+   succeeds member(?e,?l)],
+  succeeds member(?e,?l))]
+).
+
+:- lemma(encode:member,
+all [l,r,k,e]: succeeds encode(?l,?r) & succeeds member([?k,?e],?r) =>
+  succeeds member(?e,?l),
+assume(succeeds encode(?l,?r) & succeeds member([?k,?e],?r),
+ [def succeeds encode(?l,?r) by completion,
+  ex ps: succeeds pack(?l,?ps) & succeeds transform(?ps,?r),
+  exist(ps,
+   succeeds pack(?l,?ps) & succeeds transform(?ps,?r),
+   [succeeds concat(?ps,?l) by theorem(pack:concat),
+    ex es: succeeds member([?e|?es],?ps) by lemma(transform:member),
+    exist(es,
+     succeeds member([?e|?es],?ps),
+     [succeeds member(?e,[?e|?es]),
+      succeeds member(?e,?l) by lemma(concat:member)],
+     succeeds member(?e,?l))],
+   succeeds member(?e,?l))],
+ succeeds member(?e,?l))
+).
+
+% unmodify undoes modify when no counted element looks like a pair.
+:- lemma(modify:unmodify,
+all [r,z]: succeeds modify(?r,?z) &
+  (all [k,e]: succeeds member([?k,?e],?r) => fails pair(?e)) =>
+  succeeds unmodify(?z,?r),
+[induction(
+  [all [r,z]: succeeds modify(?r,?z) =>
+    (all [k,e]: succeeds member([?k,?e],?r) => fails pair(?e)) =>
+    succeeds unmodify(?z,?r)],
+  [step([],
+    [],
+    assume(all [k,e]: succeeds member([?k,?e],[]) => fails pair(?e),
+     succeeds unmodify([],[]),
+     succeeds unmodify([],[])),
+    (all [k,e]: succeeds member([?k,?e],[]) => fails pair(?e)) =>
+      succeeds unmodify([],[])),
+   step([x,ys,zs],
+    [(all [k,e]: succeeds member([?k,?e],?ys) => fails pair(?e)) =>
+       succeeds unmodify(?zs,?ys),
+     succeeds modify(?ys,?zs)],
+    assume(all [k,e]: succeeds member([?k,?e],[[s(0),?x]|?ys]) => fails pair(?e),
+     [succeeds member([s(0),?x],[[s(0),?x]|?ys]),
+      fails pair(?x),
+      assume(succeeds member([?k,?e],?ys),
+       [succeeds member([?k,?e],[[s(0),?x]|?ys]),
+        fails pair(?e)],
+       fails pair(?e)),
+      all [k,e]: succeeds member([?k,?e],?ys) => fails pair(?e),
+      succeeds unmodify(?zs,?ys),
+      succeeds unmodify([?x|?zs],[[s(0),?x]|?ys])],
+     succeeds unmodify([?x|?zs],[[s(0),?x]|?ys])),
+    (all [k,e]: succeeds member([?k,?e],[[s(0),?x]|?ys]) => fails pair(?e)) =>
+      succeeds unmodify([?x|?zs],[[s(0),?x]|?ys])),
+   step([n,x,ys,zs],
+    [(all [k,e]: succeeds member([?k,?e],?ys) => fails pair(?e)) =>
+       succeeds unmodify(?zs,?ys),
+     succeeds modify(?ys,?zs)],
+    assume(all [k,e]: succeeds member([?k,?e],[[s(s(?n)),?x]|?ys]) =>
+       fails pair(?e),
+     [assume(succeeds member([?k,?e],?ys),
+       [succeeds member([?k,?e],[[s(s(?n)),?x]|?ys]),
+        fails pair(?e)],
+       fails pair(?e)),
+      all [k,e]: succeeds member([?k,?e],?ys) => fails pair(?e),
+      succeeds unmodify(?zs,?ys),
+      succeeds unmodify([[s(s(?n)),?x]|?zs],[[s(s(?n)),?x]|?ys])],
+     succeeds unmodify([[s(s(?n)),?x]|?zs],[[s(s(?n)),?x]|?ys])),
+    (all [k,e]: succeeds member([?k,?e],[[s(s(?n)),?x]|?ys]) => fails pair(?e)) =>
+      succeeds unmodify([[s(s(?n)),?x]|?zs],[[s(s(?n)),?x]|?ys]))]),
+ assume(succeeds modify(?r,?z) &
+   (all [k,e]: succeeds member([?k,?e],?r) => fails pair(?e)),
+  [(all [k,e]: succeeds member([?k,?e],?r) => fails pair(?e)) =>
+     succeeds unmodify(?z,?r),
+   succeeds unmodify(?z,?r)],
+  succeeds unmodify(?z,?r))]
+).
+
+% Main correctness theorem. The precondition is needed: an element that
+% looks like a pair, e.g. [s(s(0)),a], cannot be told apart from a count.
+:- theorem(decode_modified:encode_modified,
+all [l,z]: succeeds encode_modified(?l,?z) &
+  (all e: succeeds member(?e,?l) => fails pair(?e)) =>
+  succeeds decode_modified(?z,?l),
+assume(succeeds encode_modified(?l,?z) &
+  (all e: succeeds member(?e,?l) => fails pair(?e)),
+ [def succeeds encode_modified(?l,?z) by completion,
+  ex r: succeeds encode(?l,?r) & succeeds modify(?r,?z),
+  exist(r,
+   succeeds encode(?l,?r) & succeeds modify(?r,?z),
+   [assume(succeeds member([?k,?e],?r),
+     [succeeds member(?e,?l) by lemma(encode:member),
+      fails pair(?e)],
+     fails pair(?e)),
+    all [k,e]: succeeds member([?k,?e],?r) => fails pair(?e),
+    succeeds unmodify(?z,?r) by lemma(modify:unmodify),
+    succeeds decode(?r,?l) by theorem(encode:decode),
+    succeeds decode_modified(?z,?l)],
+   succeeds decode_modified(?z,?l))],
+ succeeds decode_modified(?z,?l))
+).
+
+:- bye(p12).
