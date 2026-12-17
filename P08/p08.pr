@@ -1,0 +1,489 @@
+/* p08.pr — Formal proofs for P08: Eliminate consecutive duplicates */
+
+:- initialize.
+
+:- tex_file($(tmp)/p08).
+:- thm_file($(tmp)/p08).
+
+:- needs_gr($(tmp)/p08).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/list/list).
+
+% ============================================================
+% 1. Types
+% ============================================================
+
+:- lemma(compress:types,
+all [l,z]: succeeds compress(?l,?z) => succeeds list(?l) & succeeds list(?z),
+induction(
+ [all [l,z]: succeeds compress(?l,?z) => succeeds list(?l) & succeeds list(?z)],
+ [step([],
+   [],
+   succeeds list([]),
+   succeeds list([]) & succeeds list([])),
+  step([x],
+   [],
+   [succeeds list([]),
+    succeeds list([?x])],
+   succeeds list([?x]) & succeeds list([?x])),
+  step([x,xs,zs],
+   [succeeds list([?x|?xs]) & succeeds list(?zs),
+    succeeds compress([?x|?xs],?zs)],
+   [succeeds list([?x|?xs]),
+    succeeds list([?x,?x|?xs])],
+   succeeds list([?x,?x|?xs]) & succeeds list(?zs)),
+  step([x,y,ys,zs],
+   [succeeds list([?y|?ys]) & succeeds list(?zs),
+    ?x <> ?y,
+    succeeds compress([?y|?ys],?zs)],
+   [succeeds list([?y|?ys]),
+    succeeds list([?x,?y|?ys]),
+    succeeds list([?x|?zs])],
+   succeeds list([?x,?y|?ys]) & succeeds list([?x|?zs]))])
+).
+
+% ============================================================
+% 2. Groundness
+% ============================================================
+
+:- lemma(compress:ground,
+all [l,z]: succeeds compress(?l,?z) & gr(?l) => gr(?z),
+[induction(
+  [all [l,z]: succeeds compress(?l,?z) => gr(?l) => gr(?z)],
+  [step([],
+    [],
+    assume(gr([]), [], gr([])),
+    gr([]) => gr([])),
+   step([x],
+    [],
+    assume(gr([?x]), [], gr([?x])),
+    gr([?x]) => gr([?x])),
+   step([x,xs,zs],
+    [gr([?x|?xs]) => gr(?zs),
+     succeeds compress([?x|?xs],?zs)],
+    assume(gr([?x,?x|?xs]),
+     [gr(?x),
+      gr(?xs),
+      gr([?x|?xs]),
+      gr(?zs)],
+     gr(?zs)),
+    gr([?x,?x|?xs]) => gr(?zs)),
+   step([x,y,ys,zs],
+    [gr([?y|?ys]) => gr(?zs),
+     ?x <> ?y,
+     succeeds compress([?y|?ys],?zs)],
+    assume(gr([?x,?y|?ys]),
+     [gr(?x),
+      gr(?y),
+      gr(?ys),
+      gr([?y|?ys]),
+      gr(?zs),
+      gr([?x|?zs])],
+     gr([?x|?zs])),
+    gr([?x,?y|?ys]) => gr([?x|?zs]))]),
+ assume(succeeds compress(?l,?z) & gr(?l),
+  [gr(?l) => gr(?z),
+   gr(?z)],
+  gr(?z))]
+).
+
+% ============================================================
+% 3. Termination (ground lists: the body uses \+ X = Y)
+% ============================================================
+
+:- lemma(compress:termination,
+all [l,z]: succeeds list(?l) & gr(?l) => terminates compress(?l,?z),
+[induction(
+  [all l: succeeds list(?l) => gr(?l) => (all z: terminates compress(?l,?z))],
+  [step([],
+    [],
+    assume(gr([]),
+     terminates compress([],?z) by completion,
+     all z: terminates compress([],?z)),
+    gr([]) => (all z: terminates compress([],?z))),
+   step([x,l],
+    [gr(?l) => (all z: terminates compress(?l,?z)),
+     succeeds list(?l)],
+    assume(gr([?x|?l]),
+     [gr(?x),
+      gr(?l),
+      all z: terminates compress(?l,?z),
+      assume(?l = [?x|?xs],
+       [terminates compress(?l,?z),
+        terminates compress([?x|?xs],?z)],
+       terminates compress([?x|?xs],?z)),
+      all xs: ?l = [?x|?xs] => terminates compress([?x|?xs],?z),
+      assume(?l = [?y|?ys] & ?z = [?x|?zs],
+       [terminates compress(?l,?zs),
+        terminates compress([?y|?ys],?zs),
+        gr([?y|?ys]),
+        gr(?y),
+        terminates (~ ?x = ?y & compress([?y|?ys],?zs))],
+       terminates (~ ?x = ?y & compress([?y|?ys],?zs))),
+      all [y,ys,zs]: ?l = [?y|?ys] & ?z = [?x|?zs] =>
+        terminates (~ ?x = ?y & compress([?y|?ys],?zs)),
+      terminates compress([?x|?l],?z) by completion],
+     all z: terminates compress([?x|?l],?z)),
+    gr([?x|?l]) => (all z: terminates compress([?x|?l],?z)))]),
+ assume(succeeds list(?l) & gr(?l),
+  [gr(?l) => (all z: terminates compress(?l,?z)),
+   all z: terminates compress(?l,?z),
+   terminates compress(?l,?z)],
+  terminates compress(?l,?z))]
+).
+
+% ============================================================
+% 4. The output starts with the first element of the input
+% ============================================================
+
+:- lemma(compress:head,
+all [l,z]: succeeds compress(?l,?z) =>
+  (all [u,l1]: ?l = [?u|?l1] => (ex z1: ?z = [?u|?z1])),
+induction(
+ [all [l,z]: succeeds compress(?l,?z) =>
+   (all [u,l1]: ?l = [?u|?l1] => (ex z1: ?z = [?u|?z1]))],
+ [step([],
+   [],
+   assume([] = [?u|?l1],
+    [ff],
+    ex z1: [] = [?u|?z1]),
+   all [u,l1]: [] = [?u|?l1] => (ex z1: [] = [?u|?z1])),
+  step([x],
+   [],
+   assume([?x] = [?u|?l1],
+    [?x = ?u,
+     [?x] = [?u],
+     ex z1: [?x] = [?u|?z1]],
+    ex z1: [?x] = [?u|?z1]),
+   all [u,l1]: [?x] = [?u|?l1] => (ex z1: [?x] = [?u|?z1])),
+  step([x,xs,zs],
+   [all [u,l1]: [?x|?xs] = [?u|?l1] => (ex z1: ?zs = [?u|?z1]),
+    succeeds compress([?x|?xs],?zs)],
+   assume([?x,?x|?xs] = [?u|?l1],
+    [?x = ?u,
+     [?x|?xs] = [?u|?xs],
+     ex z1: ?zs = [?u|?z1]],
+    ex z1: ?zs = [?u|?z1]),
+   all [u,l1]: [?x,?x|?xs] = [?u|?l1] => (ex z1: ?zs = [?u|?z1])),
+  step([x,y,ys,zs],
+   [all [u,l1]: [?y|?ys] = [?u|?l1] => (ex z1: ?zs = [?u|?z1]),
+    ?x <> ?y,
+    succeeds compress([?y|?ys],?zs)],
+   assume([?x,?y|?ys] = [?u|?l1],
+    [?x = ?u,
+     [?x|?zs] = [?u|?zs],
+     ex z1: [?x|?zs] = [?u|?z1]],
+    ex z1: [?x|?zs] = [?u|?z1]),
+   all [u,l1]: [?x,?y|?ys] = [?u|?l1] => (ex z1: [?x|?zs] = [?u|?z1]))])
+).
+
+:- corollary(compress:head:cons,
+all [x,l,z]: succeeds compress([?x|?l],?z) => (ex z1: ?z = [?x|?z1]),
+assume(succeeds compress([?x|?l],?z),
+ [all [u,l1]: [?x|?l] = [?u|?l1] => (ex z1: ?z = [?u|?z1])
+    by lemma(compress:head),
+  [?x|?l] = [?x|?l] => (ex z1: ?z = [?x|?z1]),
+  ex z1: ?z = [?x|?z1]],
+ ex z1: ?z = [?x|?z1])
+).
+
+% ============================================================
+% 5. Uniqueness
+% ============================================================
+
+:- lemma(compress:uniqueness,
+all [l,z,w]: succeeds compress(?l,?z) & succeeds compress(?l,?w) => ?z = ?w,
+[induction(
+  [all [l,z]: succeeds compress(?l,?z) =>
+    (all w: succeeds compress(?l,?w) => ?z = ?w)],
+  [step([],
+    [],
+    assume(succeeds compress([],?w),
+     [def succeeds compress([],?w) by completion,
+      [] = ?w],
+     [] = ?w),
+    all w: succeeds compress([],?w) => [] = ?w),
+   step([x],
+    [],
+    assume(succeeds compress([?x],?w),
+     [def succeeds compress([?x],?w) by completion,
+      [?x] = ?w],
+     [?x] = ?w),
+    all w: succeeds compress([?x],?w) => [?x] = ?w),
+   step([x,xs,zs],
+    [all w: succeeds compress([?x|?xs],?w) => ?zs = ?w,
+     succeeds compress([?x|?xs],?zs)],
+    assume(succeeds compress([?x,?x|?xs],?w),
+     [def succeeds compress([?x,?x|?xs],?w) by completion,
+      cases(
+       succeeds compress([?x|?xs],?w),
+       [?zs = ?w],
+       ex zs0: ?w = [?x|?zs0] & ?x <> ?x &
+         succeeds compress([?x|?xs],?zs0),
+       [exist(zs0,
+         ?w = [?x|?zs0] & ?x <> ?x & succeeds compress([?x|?xs],?zs0),
+         [?x = ?x,
+          ff],
+         ?zs = ?w)],
+       ?zs = ?w)],
+     ?zs = ?w),
+    all w: succeeds compress([?x,?x|?xs],?w) => ?zs = ?w),
+   step([x,y,ys,zs],
+    [all w: succeeds compress([?y|?ys],?w) => ?zs = ?w,
+     ?x <> ?y,
+     succeeds compress([?y|?ys],?zs)],
+    assume(succeeds compress([?x,?y|?ys],?w),
+     [def succeeds compress([?x,?y|?ys],?w) by completion,
+      cases(
+       ?x = ?y & succeeds compress([?x|?ys],?w),
+       [ff],
+       ex zs0: ?w = [?x|?zs0] & ?x <> ?y &
+         succeeds compress([?y|?ys],?zs0),
+       [exist(zs0,
+         ?w = [?x|?zs0] & ?x <> ?y & succeeds compress([?y|?ys],?zs0),
+         [?zs = ?zs0,
+          [?x|?zs] = ?w],
+         [?x|?zs] = ?w)],
+       [?x|?zs] = ?w)],
+     [?x|?zs] = ?w),
+    all w: succeeds compress([?x,?y|?ys],?w) => [?x|?zs] = ?w)]),
+ assume(succeeds compress(?l,?z) & succeeds compress(?l,?w),
+  [all w: succeeds compress(?l,?w) => ?z = ?w,
+   ?z = ?w],
+  ?z = ?w)]
+).
+
+% ============================================================
+% 6. Existence
+% ============================================================
+
+:- lemma(compress:existence:cons,
+all [x,l]: succeeds list(?l) => (ex z: succeeds compress([?x|?l],?z)),
+[induction(
+  [all l: succeeds list(?l) => (all x: ex z: succeeds compress([?x|?l],?z))],
+  [step([],
+    [],
+    [succeeds compress([?x],[?x]),
+     ex z: succeeds compress([?x],?z)],
+    all x: ex z: succeeds compress([?x],?z)),
+   step([y,l],
+    [all x: ex z: succeeds compress([?x|?l],?z),
+     succeeds list(?l)],
+    [ex z: succeeds compress([?y|?l],?z),
+     exist(z,
+      succeeds compress([?y|?l],?z),
+      [?x = ?y \/ ?x <> ?y,
+       cases(
+        ?x = ?y,
+        [succeeds compress([?y,?y|?l],?z),
+         succeeds compress([?x,?y|?l],?z),
+         ex z: succeeds compress([?x,?y|?l],?z)],
+        ?x <> ?y,
+        [succeeds compress([?x,?y|?l],[?x|?z]),
+         ex z: succeeds compress([?x,?y|?l],?z)],
+        ex z: succeeds compress([?x,?y|?l],?z))],
+      ex z: succeeds compress([?x,?y|?l],?z))],
+    all x: ex z: succeeds compress([?x,?y|?l],?z))]),
+ assume(succeeds list(?l),
+  [all x: ex z: succeeds compress([?x|?l],?z),
+   ex z: succeeds compress([?x|?l],?z)],
+  ex z: succeeds compress([?x|?l],?z))]
+).
+
+:- theorem(compress:existence,
+all l: succeeds list(?l) => (ex z: succeeds compress(?l,?z)),
+assume(succeeds list(?l),
+ [def succeeds list(?l) by completion,
+  cases(
+   ?l = [],
+   [succeeds compress([],[]),
+    succeeds compress(?l,[]),
+    ex z: succeeds compress(?l,?z)],
+   ex [x,l1]: ?l = [?x|?l1] & succeeds list(?l1),
+   [exist([x,l1],
+     ?l = [?x|?l1] & succeeds list(?l1),
+     [ex z: succeeds compress([?x|?l1],?z)
+        by lemma(compress:existence:cons),
+      ex z: succeeds compress(?l,?z)],
+     ex z: succeeds compress(?l,?z))],
+   ex z: succeeds compress(?l,?z))],
+ ex z: succeeds compress(?l,?z))
+).
+
+% ============================================================
+% 7. Correctness: the output has no consecutive duplicates
+% ============================================================
+
+:- theorem(compress:compressed,
+all [l,z]: succeeds compress(?l,?z) => succeeds compressed(?z),
+induction(
+ [all [l,z]: succeeds compress(?l,?z) => succeeds compressed(?z)],
+ [step([],
+   [],
+   succeeds compressed([]),
+   succeeds compressed([])),
+  step([x],
+   [],
+   succeeds compressed([?x]),
+   succeeds compressed([?x])),
+  step([x,xs,zs],
+   [succeeds compressed(?zs),
+    succeeds compress([?x|?xs],?zs)],
+   [],
+   succeeds compressed(?zs)),
+  step([x,y,ys,zs],
+   [succeeds compressed(?zs),
+    ?x <> ?y,
+    succeeds compress([?y|?ys],?zs)],
+   [ex z1: ?zs = [?y|?z1] by corollary(compress:head:cons),
+    exist(z1,
+     ?zs = [?y|?z1],
+     [succeeds compressed([?y|?z1]),
+      succeeds compressed([?x,?y|?z1]),
+      succeeds compressed([?x|?zs])],
+     succeeds compressed([?x|?zs]))],
+   succeeds compressed([?x|?zs]))])
+).
+
+% ============================================================
+% 8. Same elements: member(E,Z) <=> member(E,L)
+% ============================================================
+
+:- lemma(compress:member:1,
+all [l,z,e]: succeeds compress(?l,?z) & succeeds member(?e,?z) =>
+  succeeds member(?e,?l),
+[induction(
+  [all [l,z]: succeeds compress(?l,?z) =>
+    (all e: succeeds member(?e,?z) => succeeds member(?e,?l))],
+  [step([],
+    [],
+    assume(succeeds member(?e,[]),
+     [def succeeds member(?e,[]) by completion,
+      ff],
+     succeeds member(?e,[])),
+    all e: succeeds member(?e,[]) => succeeds member(?e,[])),
+   step([x],
+    [],
+    assume(succeeds member(?e,[?x]),
+     [succeeds member(?e,[?x])],
+     succeeds member(?e,[?x])),
+    all e: succeeds member(?e,[?x]) => succeeds member(?e,[?x])),
+   step([x,xs,zs],
+    [all e: succeeds member(?e,?zs) => succeeds member(?e,[?x|?xs]),
+     succeeds compress([?x|?xs],?zs)],
+    assume(succeeds member(?e,?zs),
+     [succeeds member(?e,[?x|?xs]),
+      succeeds member(?e,[?x,?x|?xs])],
+     succeeds member(?e,[?x,?x|?xs])),
+    all e: succeeds member(?e,?zs) => succeeds member(?e,[?x,?x|?xs])),
+   step([x,y,ys,zs],
+    [all e: succeeds member(?e,?zs) => succeeds member(?e,[?y|?ys]),
+     ?x <> ?y,
+     succeeds compress([?y|?ys],?zs)],
+    assume(succeeds member(?e,[?x|?zs]),
+     [def succeeds member(?e,[?x|?zs]) by completion,
+      cases(
+       ?e = ?x,
+       [succeeds member(?x,[?x,?y|?ys]),
+        succeeds member(?e,[?x,?y|?ys])],
+       succeeds member(?e,?zs),
+       [succeeds member(?e,[?y|?ys]),
+        succeeds member(?e,[?x,?y|?ys])],
+       succeeds member(?e,[?x,?y|?ys]))],
+     succeeds member(?e,[?x,?y|?ys])),
+    all e: succeeds member(?e,[?x|?zs]) => succeeds member(?e,[?x,?y|?ys]))]),
+ assume(succeeds compress(?l,?z) & succeeds member(?e,?z),
+  [all e: succeeds member(?e,?z) => succeeds member(?e,?l),
+   succeeds member(?e,?l)],
+  succeeds member(?e,?l))]
+).
+
+:- lemma(compress:member:2,
+all [l,z,e]: succeeds compress(?l,?z) & succeeds member(?e,?l) =>
+  succeeds member(?e,?z),
+[induction(
+  [all [l,z]: succeeds compress(?l,?z) =>
+    (all e: succeeds member(?e,?l) => succeeds member(?e,?z))],
+  [step([],
+    [],
+    assume(succeeds member(?e,[]),
+     [def succeeds member(?e,[]) by completion,
+      ff],
+     succeeds member(?e,[])),
+    all e: succeeds member(?e,[]) => succeeds member(?e,[])),
+   step([x],
+    [],
+    assume(succeeds member(?e,[?x]),
+     [succeeds member(?e,[?x])],
+     succeeds member(?e,[?x])),
+    all e: succeeds member(?e,[?x]) => succeeds member(?e,[?x])),
+   step([x,xs,zs],
+    [all e: succeeds member(?e,[?x|?xs]) => succeeds member(?e,?zs),
+     succeeds compress([?x|?xs],?zs)],
+    assume(succeeds member(?e,[?x,?x|?xs]),
+     [def succeeds member(?e,[?x,?x|?xs]) by completion,
+      cases(
+       ?e = ?x,
+       [succeeds member(?x,[?x|?xs]),
+        succeeds member(?e,[?x|?xs]),
+        succeeds member(?e,?zs)],
+       succeeds member(?e,[?x|?xs]),
+       [succeeds member(?e,?zs)],
+       succeeds member(?e,?zs))],
+     succeeds member(?e,?zs)),
+    all e: succeeds member(?e,[?x,?x|?xs]) => succeeds member(?e,?zs)),
+   step([x,y,ys,zs],
+    [all e: succeeds member(?e,[?y|?ys]) => succeeds member(?e,?zs),
+     ?x <> ?y,
+     succeeds compress([?y|?ys],?zs)],
+    assume(succeeds member(?e,[?x,?y|?ys]),
+     [def succeeds member(?e,[?x,?y|?ys]) by completion,
+      cases(
+       ?e = ?x,
+       [succeeds member(?x,[?x|?zs]),
+        succeeds member(?e,[?x|?zs])],
+       succeeds member(?e,[?y|?ys]),
+       [succeeds member(?e,?zs),
+        succeeds member(?e,[?x|?zs])],
+       succeeds member(?e,[?x|?zs]))],
+     succeeds member(?e,[?x|?zs])),
+    all e: succeeds member(?e,[?x,?y|?ys]) => succeeds member(?e,[?x|?zs]))]),
+ assume(succeeds compress(?l,?z) & succeeds member(?e,?l),
+  [all e: succeeds member(?e,?l) => succeeds member(?e,?z),
+   succeeds member(?e,?z)],
+  succeeds member(?e,?z))]
+).
+
+% ============================================================
+% 9. A compressed list is a fixed point
+% ============================================================
+
+:- theorem(compress:fixpoint,
+all l: succeeds compressed(?l) => succeeds compress(?l,?l),
+induction(
+ [all l: succeeds compressed(?l) => succeeds compress(?l,?l)],
+ [step([],
+   [],
+   succeeds compress([],[]),
+   succeeds compress([],[])),
+  step([x],
+   [],
+   succeeds compress([?x],[?x]),
+   succeeds compress([?x],[?x])),
+  step([x,y,l],
+   [succeeds compress([?y|?l],[?y|?l]),
+    ?x <> ?y,
+    succeeds compressed([?y|?l])],
+   succeeds compress([?x,?y|?l],[?x,?y|?l]),
+   succeeds compress([?x,?y|?l],[?x,?y|?l]))])
+).
+
+:- corollary(compress:compressed:identity,
+all [l,z]: succeeds compressed(?l) & succeeds compress(?l,?z) => ?z = ?l,
+assume(succeeds compressed(?l) & succeeds compress(?l,?z),
+ [succeeds compress(?l,?l) by theorem(compress:fixpoint),
+  ?z = ?l by lemma(compress:uniqueness)],
+ ?z = ?l)
+).
+
+:- bye(p08).

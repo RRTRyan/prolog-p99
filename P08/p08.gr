@@ -1,0 +1,26 @@
+:- assert_clauses(n(compress,2),[
+ clause([n(compress,2),[n([],0)],[n([],0)]],
+  [&],
+  []/0),
+ clause([n(compress,2),[n('.',2),$(x),[n([],0)]],[n('.',2),$(x),[n([],0)]]],
+  [&],
+  [x]/0),
+ clause([n(compress,2),[n('.',2),$(x),[n('.',2),$(x),$(xs)]],$(zs)],
+  [n(compress,2),[n('.',2),$(x),$(xs)],$(zs)],
+  [x,xs,zs]/0),
+ clause([n(compress,2),[n('.',2),$(x),[n('.',2),$(y),$(ys)]],[n('.',2),$(x),$(zs)]],
+  [&,[~,[=,$(x),$(y)]],[n(compress,2),[n('.',2),$(y),$(ys)],$(zs)]],
+  [x,y,ys,zs]/0)
+]).
+
+:- assert_clauses(n(compressed,1),[
+ clause([n(compressed,1),[n([],0)]],
+  [&],
+  []/0),
+ clause([n(compressed,1),[n('.',2),$(x),[n([],0)]]],
+  [&],
+  [x]/0),
+ clause([n(compressed,1),[n('.',2),$(x),[n('.',2),$(y),$(l)]]],
+  [&,[~,[=,$(x),$(y)]],[n(compressed,1),[n('.',2),$(y),$(l)]]],
+  [x,y,l]/0)
+]).
