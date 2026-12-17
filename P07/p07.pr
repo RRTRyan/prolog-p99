@@ -1,0 +1,424 @@
+/* p07.pr — Formal proofs for P07: Flatten a nested list structure */
+
+:- initialize.
+
+:- tex_file($(tmp)/p07).
+:- thm_file($(tmp)/p07).
+
+:- needs_gr($(tmp)/p07).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/list/list).
+
+% ============================================================
+% 1. nil_or_cons
+% ============================================================
+
+:- lemma(nil_or_cons:termination,
+all x: terminates nil_or_cons(?x),
+terminates nil_or_cons(?x) by completion
+).
+
+% ============================================================
+% 2. Types: the result of my_flatten is a list
+% ============================================================
+
+:- lemma(my_flatten:types,
+all [x,y]: succeeds my_flatten(?x,?y) => succeeds list(?y),
+induction(
+ [all [x,y]: succeeds my_flatten(?x,?y) => succeeds list(?y)],
+ [step([],
+   [],
+   succeeds list([]),
+   succeeds list([])),
+  step([x,xs,zs,ys1,ys2],
+   [succeeds list(?ys1),
+    succeeds list(?ys2),
+    succeeds my_flatten(?x,?ys1),
+    succeeds my_flatten(?xs,?ys2),
+    succeeds append(?ys1,?ys2,?zs)],
+   succeeds list(?zs) by lemma(append:types:2),
+   succeeds list(?zs)),
+  step([x],
+   [fails nil_or_cons(?x)],
+   [succeeds list([]),
+    succeeds list([?x])],
+   succeeds list([?x]))])
+).
+
+% ============================================================
+% 3. Groundness: a ground input gives a ground output
+% ============================================================
+
+:- lemma(my_flatten:ground,
+all [x,y]: succeeds my_flatten(?x,?y) & gr(?x) => gr(?y),
+[induction(
+  [all [x,y]: succeeds my_flatten(?x,?y) => gr(?x) => gr(?y)],
+  [step([],
+    [],
+    assume(gr([]), [], gr([])),
+    gr([]) => gr([])),
+   step([x,xs,zs,ys1,ys2],
+    [gr(?x) => gr(?ys1),
+     gr(?xs) => gr(?ys2),
+     succeeds my_flatten(?x,?ys1),
+     succeeds my_flatten(?xs,?ys2),
+     succeeds append(?ys1,?ys2,?zs)],
+    assume(gr([?x|?xs]),
+     [gr(?x),
+      gr(?ys1),
+      gr(?xs),
+      gr(?ys2),
+      gr(?zs) by lemma(append:ground:1)],
+     gr(?zs)),
+    gr([?x|?xs]) => gr(?zs)),
+   step([x],
+    [fails nil_or_cons(?x)],
+    assume(gr(?x), [], gr([?x])),
+    gr(?x) => gr([?x]))]),
+ assume(succeeds my_flatten(?x,?y) & gr(?x),
+  [gr(?x) => gr(?y),
+   gr(?y)],
+  gr(?y))]
+).
+
+% ============================================================
+% 4. Unfolding lemmas
+% ============================================================
+
+:- lemma(my_flatten:nil,
+all y: succeeds my_flatten([],?y) => ?y = [],
+assume(succeeds my_flatten([],?y),
+ [def succeeds my_flatten([],?y) by completion,
+  cases(
+   ?y = [],
+   [],
+   ?y = [[]] & fails nil_or_cons([]),
+   [succeeds nil_or_cons([]),
+    ff],
+   ?y = [])],
+ ?y = [])
+).
+
+:- lemma(my_flatten:leaf,
+all [x,y]: fails nil_or_cons(?x) & succeeds my_flatten(?x,?y) => ?y = [?x],
+assume(fails nil_or_cons(?x) & succeeds my_flatten(?x,?y),
+ [def succeeds my_flatten(?x,?y) by completion,
+  cases(
+   [case(?x = [] & ?y = [],
+     [succeeds nil_or_cons([]),
+      succeeds nil_or_cons(?x),
+      ff]),
+    case(ex [x0,xs,ys1,ys2]: ?x = [?x0|?xs] &
+       succeeds my_flatten(?x0,?ys1) & succeeds my_flatten(?xs,?ys2) &
+       succeeds append(?ys1,?ys2,?y),
+     [exist([x0,xs,ys1,ys2],
+       ?x = [?x0|?xs] &
+       succeeds my_flatten(?x0,?ys1) & succeeds my_flatten(?xs,?ys2) &
+       succeeds append(?ys1,?ys2,?y),
+       [succeeds nil_or_cons([?x0|?xs]),
+        succeeds nil_or_cons(?x),
+        ff],
+       ?y = [?x])]),
+    case(?y = [?x] & fails nil_or_cons(?x),
+     [])],
+   ?y = [?x])],
+ ?y = [?x])
+).
+
+
+:- lemma(my_flatten:cons,
+all [x,xs,y]: succeeds my_flatten([?x|?xs],?y) =>
+  (ex [ys1,ys2]: succeeds my_flatten(?x,?ys1) &
+     succeeds my_flatten(?xs,?ys2) & succeeds append(?ys1,?ys2,?y)),
+assume(succeeds my_flatten([?x|?xs],?y),
+ [def succeeds my_flatten([?x|?xs],?y) by completion,
+  cases(
+   ex [ys1,ys2]: succeeds my_flatten(?x,?ys1) &
+     succeeds my_flatten(?xs,?ys2) & succeeds append(?ys1,?ys2,?y),
+   [],
+   ?y = [[?x|?xs]] & fails nil_or_cons([?x|?xs]),
+   [succeeds nil_or_cons([?x|?xs]),
+    ff],
+   ex [ys1,ys2]: succeeds my_flatten(?x,?ys1) &
+     succeeds my_flatten(?xs,?ys2) & succeeds append(?ys1,?ys2,?y))],
+ ex [ys1,ys2]: succeeds my_flatten(?x,?ys1) &
+   succeeds my_flatten(?xs,?ys2) & succeeds append(?ys1,?ys2,?y))
+).
+
+% ============================================================
+% 5. Uniqueness
+% ============================================================
+
+:- lemma(my_flatten:uniqueness,
+all [x,y,w]: succeeds my_flatten(?x,?y) & succeeds my_flatten(?x,?w) =>
+  ?y = ?w,
+[induction(
+  [all [x,y]: succeeds my_flatten(?x,?y) =>
+    (all w: succeeds my_flatten(?x,?w) => ?y = ?w)],
+  [step([],
+    [],
+    assume(succeeds my_flatten([],?w),
+     [?w = [] by lemma(my_flatten:nil),
+      [] = ?w],
+     [] = ?w),
+    all w: succeeds my_flatten([],?w) => [] = ?w),
+   step([x,xs,zs,ys1,ys2],
+    [all w: succeeds my_flatten(?x,?w) => ?ys1 = ?w,
+     all w: succeeds my_flatten(?xs,?w) => ?ys2 = ?w,
+     succeeds my_flatten(?x,?ys1),
+     succeeds my_flatten(?xs,?ys2),
+     succeeds append(?ys1,?ys2,?zs)],
+    assume(succeeds my_flatten([?x|?xs],?w),
+     [ex [v1,v2]: succeeds my_flatten(?x,?v1) &
+        succeeds my_flatten(?xs,?v2) & succeeds append(?v1,?v2,?w)
+        by lemma(my_flatten:cons),
+      exist([v1,v2],
+       succeeds my_flatten(?x,?v1) &
+        succeeds my_flatten(?xs,?v2) & succeeds append(?v1,?v2,?w),
+       [?ys1 = ?v1,
+        ?ys2 = ?v2,
+        succeeds append(?ys1,?ys2,?w),
+        ?zs = ?w by lemma(append:uniqueness)],
+       ?zs = ?w)],
+     ?zs = ?w),
+    all w: succeeds my_flatten([?x|?xs],?w) => ?zs = ?w),
+   step([x],
+    [fails nil_or_cons(?x)],
+    assume(succeeds my_flatten(?x,?w),
+     [?w = [?x] by lemma(my_flatten:leaf),
+      [?x] = ?w],
+     [?x] = ?w),
+    all w: succeeds my_flatten(?x,?w) => [?x] = ?w)]),
+ assume(succeeds my_flatten(?x,?y) & succeeds my_flatten(?x,?w),
+  [all w: succeeds my_flatten(?x,?w) => ?y = ?w,
+   ?y = ?w],
+  ?y = ?w)]
+).
+
+% ============================================================
+% 6. Termination
+% On a ground nested structure, my_flatten terminates.
+% (Negation as failure needs gr; nested/1 is the induction measure.)
+% ============================================================
+
+:- lemma(my_flatten:termination,
+all [x,z]: succeeds nested(?x) & gr(?x) => terminates my_flatten(?x,?z),
+[induction(
+  [all x: succeeds nested(?x) =>
+    gr(?x) => (all z: terminates my_flatten(?x,?z))],
+  [step([],
+    [],
+    assume(gr([]),
+     [terminates nil_or_cons([]) by lemma(nil_or_cons:termination),
+      terminates my_flatten([],?z) by completion],
+     all z: terminates my_flatten([],?z)),
+    gr([]) => (all z: terminates my_flatten([],?z))),
+   step([x,xs],
+    [gr(?x) => (all z: terminates my_flatten(?x,?z)),
+     gr(?xs) => (all z: terminates my_flatten(?xs,?z)),
+     succeeds nested(?x),
+     succeeds nested(?xs)],
+    assume(gr([?x|?xs]),
+     [gr(?x),
+      gr(?xs),
+      all z: terminates my_flatten(?x,?z),
+      all z: terminates my_flatten(?xs,?z),
+      terminates my_flatten(?x,?ys1),
+      assume(succeeds my_flatten(?x,?ys1),
+       [succeeds list(?ys1) by lemma(my_flatten:types),
+        terminates my_flatten(?xs,?ys2),
+        assume(succeeds my_flatten(?xs,?ys2),
+         [terminates append(?ys1,?ys2,?z) by lemma(append:termination:1)],
+         terminates append(?ys1,?ys2,?z)),
+        terminates (my_flatten(?xs,?ys2) & append(?ys1,?ys2,?z))],
+       terminates (my_flatten(?xs,?ys2) & append(?ys1,?ys2,?z))),
+      terminates (my_flatten(?x,?ys1) & my_flatten(?xs,?ys2) &
+        append(?ys1,?ys2,?z)),
+      all [ys1,ys2]: terminates (my_flatten(?x,?ys1) &
+        my_flatten(?xs,?ys2) & append(?ys1,?ys2,?z)),
+      terminates nil_or_cons([?x|?xs]) by lemma(nil_or_cons:termination),
+      terminates my_flatten([?x|?xs],?z) by completion],
+     all z: terminates my_flatten([?x|?xs],?z)),
+    gr([?x|?xs]) => (all z: terminates my_flatten([?x|?xs],?z))),
+   step([x],
+    [fails nil_or_cons(?x)],
+    assume(gr(?x),
+     [assume(?x = [],
+       [succeeds nil_or_cons([]),
+        succeeds nil_or_cons(?x),
+        ff],
+       ff),
+      assume(?x = [?x0|?xs],
+       [succeeds nil_or_cons([?x0|?xs]),
+        succeeds nil_or_cons(?x),
+        ff],
+       terminates (my_flatten(?x0,?ys1) & my_flatten(?xs,?ys2) &
+         append(?ys1,?ys2,?z))),
+      all [x0,xs,ys1,ys2]: ?x = [?x0|?xs] =>
+        terminates (my_flatten(?x0,?ys1) & my_flatten(?xs,?ys2) &
+          append(?ys1,?ys2,?z)),
+      terminates nil_or_cons(?x) by lemma(nil_or_cons:termination),
+      terminates my_flatten(?x,?z) by completion],
+     all z: terminates my_flatten(?x,?z)),
+    gr(?x) => (all z: terminates my_flatten(?x,?z)))]),
+ assume(succeeds nested(?x) & gr(?x),
+  [gr(?x) => (all z: terminates my_flatten(?x,?z)),
+   all z: terminates my_flatten(?x,?z),
+   terminates my_flatten(?x,?z)],
+  terminates my_flatten(?x,?z))]
+).
+
+% ============================================================
+% 7. Existence
+% ============================================================
+
+:- lemma(my_flatten:existence,
+all x: succeeds nested(?x) & gr(?x) => (ex y: succeeds my_flatten(?x,?y)),
+[induction(
+  [all x: succeeds nested(?x) => gr(?x) => (ex y: succeeds my_flatten(?x,?y))],
+  [step([],
+    [],
+    assume(gr([]),
+     [succeeds my_flatten([],[]),
+      ex y: succeeds my_flatten([],?y)],
+     ex y: succeeds my_flatten([],?y)),
+    gr([]) => (ex y: succeeds my_flatten([],?y))),
+   step([x,xs],
+    [gr(?x) => (ex y: succeeds my_flatten(?x,?y)),
+     gr(?xs) => (ex y: succeeds my_flatten(?xs,?y)),
+     succeeds nested(?x),
+     succeeds nested(?xs)],
+    assume(gr([?x|?xs]),
+     [gr(?x),
+      gr(?xs),
+      ex y: succeeds my_flatten(?x,?y),
+      ex y: succeeds my_flatten(?xs,?y),
+      exist(y1,
+       succeeds my_flatten(?x,?y1),
+       [exist(y2,
+         succeeds my_flatten(?xs,?y2),
+         [succeeds list(?y1) by lemma(my_flatten:types),
+          ex y3: succeeds append(?y1,?y2,?y3) by lemma(append:existence),
+          exist(y3,
+           succeeds append(?y1,?y2,?y3),
+           [succeeds my_flatten([?x|?xs],?y3),
+            ex y: succeeds my_flatten([?x|?xs],?y)],
+           ex y: succeeds my_flatten([?x|?xs],?y))],
+         ex y: succeeds my_flatten([?x|?xs],?y))],
+       ex y: succeeds my_flatten([?x|?xs],?y))],
+     ex y: succeeds my_flatten([?x|?xs],?y)),
+    gr([?x|?xs]) => (ex y: succeeds my_flatten([?x|?xs],?y))),
+   step([x],
+    [fails nil_or_cons(?x)],
+    assume(gr(?x),
+     [succeeds my_flatten(?x,[?x]),
+      ex y: succeeds my_flatten(?x,?y)],
+     ex y: succeeds my_flatten(?x,?y)),
+    gr(?x) => (ex y: succeeds my_flatten(?x,?y)))]),
+ assume(succeeds nested(?x) & gr(?x),
+  [gr(?x) => (ex y: succeeds my_flatten(?x,?y)),
+   ex y: succeeds my_flatten(?x,?y)],
+  ex y: succeeds my_flatten(?x,?y))]
+).
+
+% ============================================================
+% 8. The result is flat: no element of the output is [] or a cons
+% ============================================================
+
+:- theorem(my_flatten:flat,
+all [x,y,e]: succeeds my_flatten(?x,?y) & succeeds member(?e,?y) =>
+  fails nil_or_cons(?e),
+[induction(
+  [all [x,y]: succeeds my_flatten(?x,?y) =>
+    (all e: succeeds member(?e,?y) => fails nil_or_cons(?e))],
+  [step([],
+    [],
+    assume(succeeds member(?e,[]),
+     [def succeeds member(?e,[]) by completion,
+      ff],
+     fails nil_or_cons(?e)),
+    all e: succeeds member(?e,[]) => fails nil_or_cons(?e)),
+   step([x,xs,zs,ys1,ys2],
+    [all e: succeeds member(?e,?ys1) => fails nil_or_cons(?e),
+     all e: succeeds member(?e,?ys2) => fails nil_or_cons(?e),
+     succeeds my_flatten(?x,?ys1),
+     succeeds my_flatten(?xs,?ys2),
+     succeeds append(?ys1,?ys2,?zs)],
+    assume(succeeds member(?e,?zs),
+     [succeeds member(?e,?ys1) \/ succeeds member(?e,?ys2)
+        by lemma(append:member:3),
+      cases(
+       succeeds member(?e,?ys1),
+       [fails nil_or_cons(?e)],
+       succeeds member(?e,?ys2),
+       [fails nil_or_cons(?e)],
+       fails nil_or_cons(?e))],
+     fails nil_or_cons(?e)),
+    all e: succeeds member(?e,?zs) => fails nil_or_cons(?e)),
+   step([x],
+    [fails nil_or_cons(?x)],
+    assume(succeeds member(?e,[?x]),
+     [def succeeds member(?e,[?x]) by completion,
+      cases(
+       ?e = ?x,
+       [fails nil_or_cons(?e)],
+       succeeds member(?e,[]),
+       [def succeeds member(?e,[]) by completion,
+        ff],
+       fails nil_or_cons(?e))],
+     fails nil_or_cons(?e)),
+    all e: succeeds member(?e,[?x]) => fails nil_or_cons(?e))]),
+ assume(succeeds my_flatten(?x,?y) & succeeds member(?e,?y),
+  [all e: succeeds member(?e,?y) => fails nil_or_cons(?e),
+   fails nil_or_cons(?e)],
+  fails nil_or_cons(?e))]
+).
+
+% ============================================================
+% 9. A flat list is a fixed point of my_flatten
+% ============================================================
+
+:- theorem(my_flatten:idempotent,
+all l: succeeds list(?l) &
+  (all e: succeeds member(?e,?l) => fails nil_or_cons(?e)) =>
+  succeeds my_flatten(?l,?l),
+[induction(
+  [all l: succeeds list(?l) =>
+    (all e: succeeds member(?e,?l) => fails nil_or_cons(?e)) =>
+    succeeds my_flatten(?l,?l)],
+  [step([],
+    [],
+    assume(all e: succeeds member(?e,[]) => fails nil_or_cons(?e),
+     [succeeds my_flatten([],[])],
+     succeeds my_flatten([],[])),
+    (all e: succeeds member(?e,[]) => fails nil_or_cons(?e)) =>
+      succeeds my_flatten([],[])),
+   step([x,l],
+    [(all e: succeeds member(?e,?l) => fails nil_or_cons(?e)) =>
+       succeeds my_flatten(?l,?l),
+     succeeds list(?l)],
+    assume(all e: succeeds member(?e,[?x|?l]) => fails nil_or_cons(?e),
+     [succeeds member(?x,[?x|?l]),
+      fails nil_or_cons(?x),
+      succeeds my_flatten(?x,[?x]),
+      assume(succeeds member(?e,?l),
+       [succeeds member(?e,[?x|?l]),
+        fails nil_or_cons(?e)],
+       fails nil_or_cons(?e)),
+      all e: succeeds member(?e,?l) => fails nil_or_cons(?e),
+      succeeds my_flatten(?l,?l),
+      succeeds append([],?l,?l),
+      succeeds append([?x],?l,[?x|?l]),
+      succeeds my_flatten([?x|?l],[?x|?l])],
+     succeeds my_flatten([?x|?l],[?x|?l])),
+    (all e: succeeds member(?e,[?x|?l]) => fails nil_or_cons(?e)) =>
+      succeeds my_flatten([?x|?l],[?x|?l]))]),
+ assume(succeeds list(?l) &
+   (all e: succeeds member(?e,?l) => fails nil_or_cons(?e)),
+  [(all e: succeeds member(?e,?l) => fails nil_or_cons(?e)) =>
+     succeeds my_flatten(?l,?l),
+   succeeds my_flatten(?l,?l)],
+  succeeds my_flatten(?l,?l))]
+).
+
+:- bye(p07).
