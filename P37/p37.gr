@@ -1,0 +1,35 @@
+:- assert_clauses(n(totient_phi_2,2),[
+ clause([n(totient_phi_2,2),$(n),$(phi)],
+  [&,[n(prime_factors_mult,2),$(n),$(l)],[n(phi_prod,2),$(l),$(phi)]],
+  [n,phi,l]/0)
+]).
+
+:- assert_clauses(n(phi_prod,2),[
+ clause([n(phi_prod,2),[n([],0)],[n(s,1),[n(0,0)]]],
+  [&],
+  []/0),
+ clause([n(phi_prod,2),[n('.',2),[n('.',2),[n(s,1),$(p0)],[n('.',2),[n(s,1),$(m0)],[n([],0)]]],$(l)],$(phi)],
+  [&,[n(power,3),[n(s,1),$(p0)],$(m0),$(q)],
+     [n(phi_prod,2),$(l),$(r)],
+     [n(times,3),$(p0),$(q),$(a)],
+     [n(times,3),$(a),$(r),$(phi)]],
+  [p0,m0,l,phi,q,r,a]/0)
+]).
+
+:- assert_clauses(n(power,3),[
+ clause([n(power,3),$(x),[n(0,0)],[n(s,1),[n(0,0)]]],
+  [&],
+  [x]/0),
+ clause([n(power,3),$(x),[n(s,1),$(n)],$(p)],
+  [&,[n(power,3),$(x),$(n),$(q)],[n(times,3),$(x),$(q),$(p)]],
+  [x,n,p,q]/0)
+]).
+
+:- assert_clauses(n(ppairs,1),[
+ clause([n(ppairs,1),[n([],0)]],
+  [&],
+  []/0),
+ clause([n(ppairs,1),[n('.',2),[n('.',2),[n(s,1),$(p0)],[n('.',2),[n(s,1),$(m0)],[n([],0)]]],$(l)]],
+  [&,[n(nat,1),$(p0)],[n(nat,1),$(m0)],[n(ppairs,1),$(l)]],
+  [p0,m0,l]/0)
+]).

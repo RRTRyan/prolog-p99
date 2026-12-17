@@ -1,0 +1,532 @@
+/* p37.pr — Formal proofs for P37: Euler's totient function (improved) */
+
+:- initialize.
+
+:- tex_file($(tmp)/p37).
+:- thm_file($(tmp)/p37).
+
+:- needs_gr($(tmp)/p37).
+:- needs_gr($(tmp)/p36).           % prime_factors_mult/2, swap/2
+:- needs_thm($(tmp)/p36).
+:- needs_gr($(tmp)/p35).           % prime_factors/2, sdiv/3, quot/3
+:- needs_thm($(tmp)/p35).
+:- needs_thm($(tmp)/p34).          % (div):leq
+:- needs_gr($(tmp)/p31).           % is_prime/1
+:- needs_thm($(tmp)/p31).
+:- needs_gr($(tmp)/p19).
+:- needs_gr($(tmp)/p17).
+:- needs_gr($(tmp)/p10).           % encode/2
+:- needs_thm($(tmp)/p10).
+:- needs_gr($(tmp)/p09).           % pack/2, transfer/4
+:- needs_gr($(tmp)/p04).           % my_length/2
+:- needs_thm($(tmp)/p04).
+:- needs_gr($(lib)/nat/nat).
+:- needs_thm($(lib)/nat/nat).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/list/list).
+:- needs_gr($(lib)/nat/gcd).
+:- needs_thm($(tmp)/gcd).
+
+% ============================================================
+% Part A. power/3
+% ============================================================
+
+:- lemma(power:types,
+all [x,n,p]: succeeds power(?x,?n,?p) & succeeds nat(?x) => succeeds nat(?p),
+[induction(
+  [all [x,n,p]: succeeds power(?x,?n,?p) => succeeds nat(?x) => succeeds nat(?p)],
+  [step([x], [], assume(succeeds nat(?x), [succeeds nat(0)], succeeds nat(s(0))),
+    succeeds nat(?x) => succeeds nat(s(0))),
+   step([x,n,p,q],
+    [succeeds nat(?x) => succeeds nat(?q), succeeds power(?x,?n,?q),
+     succeeds times(?x,?q,?p)],
+    assume(succeeds nat(?x),
+     [succeeds nat(?q), succeeds nat(?p) by lemma(times:types:2)],
+     succeeds nat(?p)),
+    succeeds nat(?x) => succeeds nat(?p))]),
+ assume(succeeds power(?x,?n,?p) & succeeds nat(?x),
+  [succeeds nat(?x) => succeeds nat(?p), succeeds nat(?p)], succeeds nat(?p))]
+).
+
+:- lemma(power:termination,
+all [x,n,p]: succeeds nat(?n) & succeeds nat(?x) => terminates power(?x,?n,?p),
+[induction(
+  [all n: succeeds nat(?n) => (all p: succeeds nat(?x) => terminates power(?x,?n,?p))],
+  [step([], [],
+    assume(succeeds nat(?x), terminates power(?x,0,?p) by completion,
+     terminates power(?x,0,?p)),
+    all p: succeeds nat(?x) => terminates power(?x,0,?p)),
+   step([n],
+    [all p: succeeds nat(?x) => terminates power(?x,?n,?p), succeeds nat(?n)],
+    assume(succeeds nat(?x),
+     [terminates power(?x,?n,?q),
+      assume(succeeds power(?x,?n,?q),
+       [succeeds nat(?q) by lemma(power:types),
+        terminates times(?x,?q,?p) by lemma(times:termination)],
+       terminates times(?x,?q,?p)),
+      terminates (power(?x,?n,?q) & times(?x,?q,?p)),
+      all q: terminates (power(?x,?n,?q) & times(?x,?q,?p)),
+      terminates power(?x,s(?n),?p) by completion],
+     terminates power(?x,s(?n),?p)),
+    all p: succeeds nat(?x) => terminates power(?x,s(?n),?p))]),
+ assume(succeeds nat(?n) & succeeds nat(?x),
+  [all p: succeeds nat(?x) => terminates power(?x,?n,?p), terminates power(?x,?n,?p)],
+  terminates power(?x,?n,?p))]
+).
+
+:- lemma(power:existence,
+all [x,n]: succeeds nat(?n) & succeeds nat(?x) => (ex p: succeeds power(?x,?n,?p)),
+[induction(
+  [all n: succeeds nat(?n) => succeeds nat(?x) => (ex p: succeeds power(?x,?n,?p))],
+  [step([], [],
+    assume(succeeds nat(?x),
+     [succeeds power(?x,0,s(0)), ex p: succeeds power(?x,0,?p)],
+     ex p: succeeds power(?x,0,?p)),
+    succeeds nat(?x) => (ex p: succeeds power(?x,0,?p))),
+   step([n],
+    [succeeds nat(?x) => (ex p: succeeds power(?x,?n,?p)), succeeds nat(?n)],
+    assume(succeeds nat(?x),
+     [ex p: succeeds power(?x,?n,?p),
+      exist(q, succeeds power(?x,?n,?q),
+       [succeeds nat(?q) by lemma(power:types),
+        ex z: succeeds times(?x,?q,?z) by lemma(times:existence),
+        exist(z, succeeds times(?x,?q,?z),
+         [succeeds power(?x,s(?n),?z), ex p: succeeds power(?x,s(?n),?p)],
+         ex p: succeeds power(?x,s(?n),?p))],
+       ex p: succeeds power(?x,s(?n),?p))],
+     ex p: succeeds power(?x,s(?n),?p)),
+    succeeds nat(?x) => (ex p: succeeds power(?x,s(?n),?p)))]),
+ assume(succeeds nat(?n) & succeeds nat(?x),
+  [succeeds nat(?x) => (ex p: succeeds power(?x,?n,?p)), ex p: succeeds power(?x,?n,?p)],
+  ex p: succeeds power(?x,?n,?p))]
+).
+
+:- lemma(power:uniqueness,
+all [x,n,p1,p2]: succeeds power(?x,?n,?p1) & succeeds power(?x,?n,?p2) => ?p1 = ?p2,
+[induction(
+  [all [x,n,p1]: succeeds power(?x,?n,?p1) =>
+    (all p2: succeeds power(?x,?n,?p2) => ?p1 = ?p2)],
+  [step([x], [],
+    assume(succeeds power(?x,0,?p2),
+     [def succeeds power(?x,0,?p2) by completion], s(0) = ?p2),
+    all p2: succeeds power(?x,0,?p2) => s(0) = ?p2),
+   step([x,n,p,q],
+    [all p2: succeeds power(?x,?n,?p2) => ?q = ?p2, succeeds power(?x,?n,?q),
+     succeeds times(?x,?q,?p)],
+    assume(succeeds power(?x,s(?n),?p2),
+     [def succeeds power(?x,s(?n),?p2) by completion,
+      exist(q2, succeeds power(?x,?n,?q2) & succeeds times(?x,?q2,?p2),
+       [?q = ?q2, succeeds times(?x,?q,?p2),
+        ?p = ?p2 by lemma(times:uniqueness)],
+       ?p = ?p2)],
+     ?p = ?p2),
+    all p2: succeeds power(?x,s(?n),?p2) => ?p = ?p2)]),
+ assume(succeeds power(?x,?n,?p1) & succeeds power(?x,?n,?p2),
+  [all p2: succeeds power(?x,?n,?p2) => ?p1 = ?p2, ?p1 = ?p2], ?p1 = ?p2)]
+).
+
+% ============================================================
+% Part B. The factorization of P36 consists of positive pairs
+% ============================================================
+
+:- lemma(transform:nat,
+all [p,e]: succeeds transform(?p,?e) =>
+  (all [m,x]: succeeds member([?m,?x],?e) => succeeds nat(?m)),
+induction(
+ [all [p,e]: succeeds transform(?p,?e) =>
+   (all [m,x]: succeeds member([?m,?x],?e) => succeeds nat(?m))],
+ [step([], [],
+   assume(succeeds member([?m,?x],[]),
+    [def succeeds member([?m,?x],[]) by completion, ff],
+    succeeds nat(?m)),
+   all [m,x]: succeeds member([?m,?x],[]) => succeeds nat(?m)),
+  step([x,xs,ys,n,zs],
+   [all [m,x]: succeeds member([?m,?x],?zs) => succeeds nat(?m),
+    succeeds my_length([?x|?xs],?n),
+    succeeds transform(?ys,?zs)],
+   assume(succeeds member([?m,?y],[[?n,?x]|?zs]),
+    [def succeeds member([?m,?y],[[?n,?x]|?zs]) by completion,
+     cases(
+      ?m = ?n & ?y = ?x,
+      [succeeds list([?x|?xs]) & succeeds nat(?n) by lemma(my_length:types),
+       succeeds nat(?m)],
+      succeeds member([?m,?y],?zs),
+      succeeds nat(?m),
+      succeeds nat(?m))],
+    succeeds nat(?m)),
+   all [m,y]: succeeds member([?m,?y],[[?n,?x]|?zs]) => succeeds nat(?m))])
+).
+
+:- lemma(encode:nat,
+all [f,e,m,x]: succeeds encode(?f,?e) & succeeds member([?m,?x],?e) => succeeds nat(?m),
+assume(succeeds encode(?f,?e) & succeeds member([?m,?x],?e),
+ [def succeeds encode(?f,?e) by completion,
+  exist(ps, succeeds pack(?f,?ps) & succeeds transform(?ps,?e),
+   [all [m,x]: succeeds member([?m,?x],?e) => succeeds nat(?m) by lemma(transform:nat),
+    succeeds nat(?m)],
+   succeeds nat(?m))],
+ succeeds nat(?m))
+).
+
+:- lemma(swap:ppairs,
+all [e,l]: succeeds swap(?e,?l) &
+  (all [m,x]: succeeds member([?m,?x],?e) =>
+    (ex [p0,m0]: ?x = s(?p0) & ?m = s(?m0) & succeeds nat(?p0) & succeeds nat(?m0))) =>
+  succeeds ppairs(?l),
+[induction(
+  [all [e,l]: succeeds swap(?e,?l) =>
+    (all [m,x]: succeeds member([?m,?x],?e) =>
+      (ex [p0,m0]: ?x = s(?p0) & ?m = s(?m0) & succeeds nat(?p0) & succeeds nat(?m0))) =>
+    succeeds ppairs(?l)],
+  [step([], [], assume(all [m,x]: succeeds member([?m,?x],[]) =>
+      (ex [p0,m0]: ?x = s(?p0) & ?m = s(?m0) & succeeds nat(?p0) & succeeds nat(?m0)),
+     [], succeeds ppairs([])),
+    (all [m,x]: succeeds member([?m,?x],[]) =>
+      (ex [p0,m0]: ?x = s(?p0) & ?m = s(?m0) & succeeds nat(?p0) & succeeds nat(?m0))) =>
+    succeeds ppairs([])),
+   step([m,x,e,l],
+    [(all [m,x]: succeeds member([?m,?x],?e) =>
+      (ex [p0,m0]: ?x = s(?p0) & ?m = s(?m0) & succeeds nat(?p0) & succeeds nat(?m0))) =>
+     succeeds ppairs(?l),
+     succeeds swap(?e,?l)],
+    assume(all [m1,x1]: succeeds member([?m1,?x1],[[?m,?x]|?e]) =>
+      (ex [p0,m0]: ?x1 = s(?p0) & ?m1 = s(?m0) & succeeds nat(?p0) & succeeds nat(?m0)),
+     [assume(succeeds member([?m1,?x1],?e),
+       [succeeds member([?m1,?x1],[[?m,?x]|?e]),
+        ex [p0,m0]: ?x1 = s(?p0) & ?m1 = s(?m0) & succeeds nat(?p0) & succeeds nat(?m0)],
+       ex [p0,m0]: ?x1 = s(?p0) & ?m1 = s(?m0) & succeeds nat(?p0) & succeeds nat(?m0)),
+      succeeds ppairs(?l),
+      succeeds member([?m,?x],[[?m,?x]|?e]),
+      ex [p0,m0]: ?x = s(?p0) & ?m = s(?m0) & succeeds nat(?p0) & succeeds nat(?m0),
+      exist([p0,m0], ?x = s(?p0) & ?m = s(?m0) & succeeds nat(?p0) & succeeds nat(?m0),
+       [succeeds ppairs([[s(?p0),s(?m0)]|?l]), succeeds ppairs([[?x,?m]|?l])],
+       succeeds ppairs([[?x,?m]|?l]))],
+     succeeds ppairs([[?x,?m]|?l])),
+    (all [m1,x1]: succeeds member([?m1,?x1],[[?m,?x]|?e]) =>
+      (ex [p0,m0]: ?x1 = s(?p0) & ?m1 = s(?m0) & succeeds nat(?p0) & succeeds nat(?m0))) =>
+    succeeds ppairs([[?x,?m]|?l]))]),
+ assume(succeeds swap(?e,?l) &
+  (all [m,x]: succeeds member([?m,?x],?e) =>
+    (ex [p0,m0]: ?x = s(?p0) & ?m = s(?m0) & succeeds nat(?p0) & succeeds nat(?m0))),
+  [(all [m,x]: succeeds member([?m,?x],?e) =>
+    (ex [p0,m0]: ?x = s(?p0) & ?m = s(?m0) & succeeds nat(?p0) & succeeds nat(?m0))) =>
+   succeeds ppairs(?l),
+   succeeds ppairs(?l)],
+  succeeds ppairs(?l))]
+).
+
+:- lemma(prime_factors_mult:ppairs,
+all [n,l]: succeeds prime_factors_mult(?n,?l) => succeeds ppairs(?l),
+assume(succeeds prime_factors_mult(?n,?l),
+ [def succeeds prime_factors_mult(?n,?l) by completion,
+  exist([f,e],
+   succeeds prime_factors(?n,?f) & succeeds encode(?f,?e) & succeeds swap(?e,?l),
+   [assume(succeeds member([?m,?x],?e),
+     [ex m0: ?m = s(?m0) by lemma(encode:positive),
+      succeeds nat(?m) by lemma(encode:nat),
+      succeeds decode(?e,?f) by theorem(encode:decode),
+      exist(m0, ?m = s(?m0),
+       [succeeds nat(s(?m0)),
+        def succeeds nat(s(?m0)) by completion,
+        succeeds member([s(?m0),?x],?e),
+        succeeds member(?x,?f) by lemma(decode:member),
+        succeeds prod(?f,?n) & succeeds ascending(?f) &
+        (all x: succeeds member(?x,?f) => succeeds is_prime(?x))
+         by theorem(prime_factors:correctness),
+        succeeds is_prime(?x),
+        succeeds nat(?x) & succeeds s(s(0)) @=< ?x &
+        (all d: succeeds s(s(0)) @=< ?d & succeeds ?d @< ?x => ~ div(?d,?x))
+         by theorem(is_prime:sound),
+        def succeeds nat(?x) by completion,
+        cases(
+         ?x = 0,
+         [succeeds s(s(0)) @=< 0, def succeeds s(s(0)) @=< 0 by completion, ff],
+         ex p0: ?x = s(?p0) & succeeds nat(?p0),
+         exist(p0, ?x = s(?p0) & succeeds nat(?p0),
+          [?x = s(?p0) & ?m = s(?m0) & succeeds nat(?p0) & succeeds nat(?m0),
+           ex [p0,m0]: ?x = s(?p0) & ?m = s(?m0) & succeeds nat(?p0) &
+            succeeds nat(?m0)],
+          ex [p0,m0]: ?x = s(?p0) & ?m = s(?m0) & succeeds nat(?p0) & succeeds nat(?m0)),
+         ex [p0,m0]: ?x = s(?p0) & ?m = s(?m0) & succeeds nat(?p0) & succeeds nat(?m0))],
+       ex [p0,m0]: ?x = s(?p0) & ?m = s(?m0) & succeeds nat(?p0) & succeeds nat(?m0))],
+     ex [p0,m0]: ?x = s(?p0) & ?m = s(?m0) & succeeds nat(?p0) & succeeds nat(?m0)),
+    succeeds ppairs(?l) by lemma(swap:ppairs)],
+   succeeds ppairs(?l))],
+ succeeds ppairs(?l))
+).
+
+% ============================================================
+% Part C. phi_prod/2
+% ============================================================
+
+:- lemma(phi_prod:types,
+all [l,phi]: succeeds phi_prod(?l,?phi) & succeeds ppairs(?l) => succeeds nat(?phi),
+[induction(
+  [all [l,phi]: succeeds phi_prod(?l,?phi) => succeeds ppairs(?l) => succeeds nat(?phi)],
+  [step([], [], [succeeds nat(0), succeeds nat(s(0))],
+    succeeds ppairs([]) => succeeds nat(s(0))),
+   step([p0,m0,l,phi,q,r,a],
+    [succeeds ppairs(?l) => succeeds nat(?r),
+     succeeds power(s(?p0),?m0,?q),
+     succeeds phi_prod(?l,?r),
+     succeeds times(?p0,?q,?a),
+     succeeds times(?a,?r,?phi)],
+    assume(succeeds ppairs([[s(?p0),s(?m0)]|?l]),
+     [def succeeds ppairs([[s(?p0),s(?m0)]|?l]) by completion,
+      succeeds nat(s(?p0)),
+      succeeds nat(?q) by lemma(power:types),
+      succeeds nat(?r),
+      succeeds nat(?a) by lemma(times:types:2),
+      succeeds nat(?phi) by lemma(times:types:2)],
+     succeeds nat(?phi)),
+    succeeds ppairs([[s(?p0),s(?m0)]|?l]) => succeeds nat(?phi))]),
+ assume(succeeds phi_prod(?l,?phi) & succeeds ppairs(?l),
+  [succeeds ppairs(?l) => succeeds nat(?phi), succeeds nat(?phi)], succeeds nat(?phi))]
+).
+
+:- lemma(phi_prod:termination,
+all [l,phi]: succeeds ppairs(?l) => terminates phi_prod(?l,?phi),
+[induction(
+  [all l: succeeds ppairs(?l) => (all phi: terminates phi_prod(?l,?phi))],
+  [step([], [], terminates phi_prod([],?phi) by completion,
+    all phi: terminates phi_prod([],?phi)),
+   step([p0,m0,l],
+    [all phi: terminates phi_prod(?l,?phi),
+     succeeds nat(?p0), succeeds nat(?m0), succeeds ppairs(?l)],
+    [succeeds nat(s(?p0)),
+     terminates power(s(?p0),?m0,?q) by lemma(power:termination),
+     assume(succeeds power(s(?p0),?m0,?q),
+      [succeeds nat(?q) by lemma(power:types),
+       terminates phi_prod(?l,?r),
+       assume(succeeds phi_prod(?l,?r),
+        [succeeds nat(?r) by lemma(phi_prod:types),
+         terminates times(?p0,?q,?a) by lemma(times:termination),
+         assume(succeeds times(?p0,?q,?a),
+          [succeeds nat(?a) by lemma(times:types:2),
+           terminates times(?a,?r,?phi) by lemma(times:termination)],
+          terminates times(?a,?r,?phi)),
+         terminates (times(?p0,?q,?a) & times(?a,?r,?phi))],
+        terminates (times(?p0,?q,?a) & times(?a,?r,?phi))),
+       terminates (phi_prod(?l,?r) & times(?p0,?q,?a) & times(?a,?r,?phi))],
+      terminates (phi_prod(?l,?r) & times(?p0,?q,?a) & times(?a,?r,?phi))),
+     terminates (power(s(?p0),?m0,?q) & phi_prod(?l,?r) & times(?p0,?q,?a) &
+                 times(?a,?r,?phi)),
+     all [q,r,a]: terminates (power(s(?p0),?m0,?q) & phi_prod(?l,?r) &
+                 times(?p0,?q,?a) & times(?a,?r,?phi)),
+     terminates phi_prod([[s(?p0),s(?m0)]|?l],?phi) by completion],
+    all phi: terminates phi_prod([[s(?p0),s(?m0)]|?l],?phi))]),
+ assume(succeeds ppairs(?l),
+  [all phi: terminates phi_prod(?l,?phi), terminates phi_prod(?l,?phi)],
+  terminates phi_prod(?l,?phi))]
+).
+
+:- lemma(phi_prod:existence,
+all l: succeeds ppairs(?l) => (ex phi: succeeds phi_prod(?l,?phi)),
+induction(
+ [all l: succeeds ppairs(?l) => (ex phi: succeeds phi_prod(?l,?phi))],
+ [step([], [], [succeeds phi_prod([],s(0)), ex phi: succeeds phi_prod([],?phi)],
+   ex phi: succeeds phi_prod([],?phi)),
+  step([p0,m0,l],
+   [ex phi: succeeds phi_prod(?l,?phi),
+    succeeds nat(?p0), succeeds nat(?m0), succeeds ppairs(?l)],
+   [succeeds nat(s(?p0)),
+    ex q: succeeds power(s(?p0),?m0,?q) by lemma(power:existence),
+    exist(q, succeeds power(s(?p0),?m0,?q),
+     exist(r, succeeds phi_prod(?l,?r),
+      [succeeds nat(?q) by lemma(power:types),
+       succeeds nat(?r) by lemma(phi_prod:types),
+       ex a: succeeds times(?p0,?q,?a) by lemma(times:existence),
+       exist(a, succeeds times(?p0,?q,?a),
+        [succeeds nat(?a) by lemma(times:types:2),
+         ex z: succeeds times(?a,?r,?z) by lemma(times:existence),
+         exist(z, succeeds times(?a,?r,?z),
+          [succeeds phi_prod([[s(?p0),s(?m0)]|?l],?z),
+           ex phi: succeeds phi_prod([[s(?p0),s(?m0)]|?l],?phi)],
+          ex phi: succeeds phi_prod([[s(?p0),s(?m0)]|?l],?phi))],
+        ex phi: succeeds phi_prod([[s(?p0),s(?m0)]|?l],?phi))],
+      ex phi: succeeds phi_prod([[s(?p0),s(?m0)]|?l],?phi)),
+     ex phi: succeeds phi_prod([[s(?p0),s(?m0)]|?l],?phi))],
+   ex phi: succeeds phi_prod([[s(?p0),s(?m0)]|?l],?phi))])
+).
+
+:- lemma(phi_prod:uniqueness,
+all [l,phi1,phi2]: succeeds phi_prod(?l,?phi1) & succeeds phi_prod(?l,?phi2) =>
+  ?phi1 = ?phi2,
+[induction(
+  [all [l,phi1]: succeeds phi_prod(?l,?phi1) =>
+    (all phi2: succeeds phi_prod(?l,?phi2) => ?phi1 = ?phi2)],
+  [step([], [],
+    assume(succeeds phi_prod([],?phi2),
+     [def succeeds phi_prod([],?phi2) by completion], s(0) = ?phi2),
+    all phi2: succeeds phi_prod([],?phi2) => s(0) = ?phi2),
+   step([p0,m0,l,phi,q,r,a],
+    [all phi2: succeeds phi_prod(?l,?phi2) => ?r = ?phi2,
+     succeeds power(s(?p0),?m0,?q),
+     succeeds phi_prod(?l,?r),
+     succeeds times(?p0,?q,?a),
+     succeeds times(?a,?r,?phi)],
+    assume(succeeds phi_prod([[s(?p0),s(?m0)]|?l],?phi2),
+     [def succeeds phi_prod([[s(?p0),s(?m0)]|?l],?phi2) by completion,
+      exist([q2,r2,a2],
+       succeeds power(s(?p0),?m0,?q2) & succeeds phi_prod(?l,?r2) &
+       succeeds times(?p0,?q2,?a2) & succeeds times(?a2,?r2,?phi2),
+       [?q = ?q2 by lemma(power:uniqueness),
+        ?r = ?r2,
+        succeeds times(?p0,?q,?a2),
+        ?a = ?a2 by lemma(times:uniqueness),
+        succeeds times(?a,?r,?phi2),
+        ?phi = ?phi2 by lemma(times:uniqueness)],
+       ?phi = ?phi2)],
+     ?phi = ?phi2),
+    all phi2: succeeds phi_prod([[s(?p0),s(?m0)]|?l],?phi2) => ?phi = ?phi2)]),
+ assume(succeeds phi_prod(?l,?phi1) & succeeds phi_prod(?l,?phi2),
+  [all phi2: succeeds phi_prod(?l,?phi2) => ?phi1 = ?phi2, ?phi1 = ?phi2],
+  ?phi1 = ?phi2)]
+).
+
+% ============================================================
+% Part D. totient_phi_2/2
+% ============================================================
+
+:- lemma(totient_phi_2:types,
+all [n,phi]: succeeds totient_phi_2(?n,?phi) => succeeds nat(?phi),
+assume(succeeds totient_phi_2(?n,?phi),
+ [def succeeds totient_phi_2(?n,?phi) by completion,
+  exist(l, succeeds prime_factors_mult(?n,?l) & succeeds phi_prod(?l,?phi),
+   [succeeds ppairs(?l) by lemma(prime_factors_mult:ppairs),
+    succeeds nat(?phi) by lemma(phi_prod:types)],
+   succeeds nat(?phi))],
+ succeeds nat(?phi))
+).
+
+:- lemma(totient_phi_2:ground,
+all [n,phi]: succeeds totient_phi_2(?n,?phi) => gr(?phi),
+assume(succeeds totient_phi_2(?n,?phi),
+ [succeeds nat(?phi) by lemma(totient_phi_2:types),
+  gr(?phi) by lemma(nat:ground)],
+ gr(?phi))
+).
+
+:- theorem(totient_phi_2:termination,
+all [n,phi]: succeeds nat(?n) => terminates totient_phi_2(?n,?phi),
+assume(succeeds nat(?n),
+ [terminates prime_factors_mult(?n,?l) by theorem(prime_factors_mult:termination),
+  assume(succeeds prime_factors_mult(?n,?l),
+   [succeeds ppairs(?l) by lemma(prime_factors_mult:ppairs),
+    terminates phi_prod(?l,?phi) by lemma(phi_prod:termination)],
+   terminates phi_prod(?l,?phi)),
+  terminates (prime_factors_mult(?n,?l) & phi_prod(?l,?phi)),
+  all l: terminates (prime_factors_mult(?n,?l) & phi_prod(?l,?phi)),
+  terminates totient_phi_2(?n,?phi) by completion],
+ terminates totient_phi_2(?n,?phi))
+).
+
+:- theorem(totient_phi_2:existence,
+all n: succeeds nat(?n) & succeeds s(0) @=< ?n => (ex phi: succeeds totient_phi_2(?n,?phi)),
+assume(succeeds nat(?n) & succeeds s(0) @=< ?n,
+ [ex l: succeeds prime_factors_mult(?n,?l) by theorem(prime_factors_mult:existence),
+  exist(l, succeeds prime_factors_mult(?n,?l),
+   [succeeds ppairs(?l) by lemma(prime_factors_mult:ppairs),
+    ex phi: succeeds phi_prod(?l,?phi) by lemma(phi_prod:existence),
+    exist(phi, succeeds phi_prod(?l,?phi),
+     [succeeds totient_phi_2(?n,?phi), ex phi: succeeds totient_phi_2(?n,?phi)],
+     ex phi: succeeds totient_phi_2(?n,?phi))],
+   ex phi: succeeds totient_phi_2(?n,?phi))],
+ ex phi: succeeds totient_phi_2(?n,?phi))
+).
+
+:- theorem(totient_phi_2:uniqueness,
+all [n,phi1,phi2]: succeeds totient_phi_2(?n,?phi1) & succeeds totient_phi_2(?n,?phi2) =>
+  ?phi1 = ?phi2,
+assume(succeeds totient_phi_2(?n,?phi1) & succeeds totient_phi_2(?n,?phi2),
+ [def succeeds totient_phi_2(?n,?phi1) by completion,
+  def succeeds totient_phi_2(?n,?phi2) by completion,
+  exist(l1, succeeds prime_factors_mult(?n,?l1) & succeeds phi_prod(?l1,?phi1),
+   exist(l2, succeeds prime_factors_mult(?n,?l2) & succeeds phi_prod(?l2,?phi2),
+    [?l1 = ?l2 by theorem(prime_factors_mult:uniqueness),
+     succeeds phi_prod(?l1,?phi2),
+     ?phi1 = ?phi2 by lemma(phi_prod:uniqueness)],
+    ?phi1 = ?phi2),
+   ?phi1 = ?phi2)],
+ ?phi1 = ?phi2)
+).
+
+% ============================================================
+% Part E. For a prime p: factorization [[p,1]] and phi(p) = p - 1
+% ============================================================
+
+:- lemma(prime_factors:prime,
+all p: succeeds is_prime(?p) => succeeds prime_factors(?p,[?p]),
+assume(succeeds is_prime(?p),
+ [succeeds nat(?p) & succeeds s(s(0)) @=< ?p &
+  (all d: succeeds s(s(0)) @=< ?d & succeeds ?d @< ?p => ~ div(?d,?p))
+   by theorem(is_prime:sound),
+  terminates sdiv(?p,s(s(0)),?e) & (ex e: succeeds sdiv(?p,s(s(0)),?e))
+   by lemma(sdiv:two),
+  exist(e, succeeds sdiv(?p,s(s(0)),?e),
+   [succeeds is_prime(?e) & div(?e,?p) &
+    (all x: succeeds s(s(0)) @=< ?x & succeeds ?x @< ?e => ~ div(?x,?p))
+     by lemma(sdiv:prime),
+    succeeds nat(?e) & succeeds s(s(0)) @=< ?e &
+    (all d: succeeds s(s(0)) @=< ?d & succeeds ?d @< ?e => ~ div(?d,?e))
+     by theorem(is_prime:sound),
+    contra(?p = 0,
+     [succeeds s(s(0)) @=< 0, def succeeds s(s(0)) @=< 0 by completion, ff]),
+    ?p <> 0,
+    succeeds ?e @=< ?p by lemma((div):leq),
+    succeeds ?e @< ?p \/ ?e = ?p by lemma(leq:less),
+    cases(
+     succeeds ?e @< ?p,
+     [~ div(?e,?p), ff],
+     ?e = ?p,
+     [],
+     ?e = ?p),
+    succeeds sdiv(?p,s(s(0)),?p),
+    succeeds nat(s(0)), succeeds nat(0),
+    succeeds quot(s(0) @* ?p,?p,s(0)) by lemma(quot:existence),
+    s(0) @* ?p = ?p by lemma(times:one),
+    succeeds quot(?p,?p,s(0)),
+    succeeds prime_factors(s(0),[]),
+    succeeds prime_factors(?p,[?p])],
+   succeeds prime_factors(?p,[?p]))],
+ succeeds prime_factors(?p,[?p]))
+).
+
+:- lemma(prime_factors_mult:prime,
+all p: succeeds is_prime(?p) => succeeds prime_factors_mult(?p,[[?p,s(0)]]),
+assume(succeeds is_prime(?p),
+ [succeeds prime_factors(?p,[?p]) by lemma(prime_factors:prime),
+  succeeds transfer(?p,[],[],[?p]),
+  succeeds pack([],[]),
+  succeeds pack([?p],[[?p]]),
+  succeeds my_length([],0),
+  succeeds my_length([?p],s(0)),
+  succeeds transform([],[]),
+  succeeds transform([[?p]],[[s(0),?p]]),
+  succeeds encode([?p],[[s(0),?p]]),
+  succeeds swap([],[]),
+  succeeds swap([[s(0),?p]],[[?p,s(0)]]),
+  succeeds prime_factors_mult(?p,[[?p,s(0)]])],
+ succeeds prime_factors_mult(?p,[[?p,s(0)]]))
+).
+
+:- theorem(totient_phi_2:prime,
+all p0: succeeds is_prime(s(?p0)) => succeeds totient_phi_2(s(?p0),?p0),
+assume(succeeds is_prime(s(?p0)),
+ [succeeds prime_factors_mult(s(?p0),[[s(?p0),s(0)]]) by lemma(prime_factors_mult:prime),
+  succeeds nat(s(?p0)) & succeeds s(s(0)) @=< s(?p0) &
+  (all d: succeeds s(s(0)) @=< ?d & succeeds ?d @< s(?p0) => ~ div(?d,s(?p0)))
+   by theorem(is_prime:sound),
+  def succeeds nat(s(?p0)) by completion,
+  succeeds power(s(?p0),0,s(0)),
+  succeeds phi_prod([],s(0)),
+  succeeds nat(0), succeeds nat(s(0)),
+  succeeds times(?p0,s(0),?p0 @* s(0)) by existence(@*,2),
+  ?p0 @* s(0) = ?p0 by corollary(times:one),
+  succeeds times(?p0,s(0),?p0),
+  succeeds phi_prod([[s(?p0),s(0)]],?p0),
+  succeeds totient_phi_2(s(?p0),?p0)],
+ succeeds totient_phi_2(s(?p0),?p0))
+).
+
+:- bye(p37).
