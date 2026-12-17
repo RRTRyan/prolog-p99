@@ -1,0 +1,301 @@
+/* p20.pr — Formal proofs for P20: Remove the K'th element from a list */
+
+:- initialize.
+
+:- tex_file($(tmp)/p20).
+:- thm_file($(tmp)/p20).
+
+:- needs_gr($(tmp)/p20).
+:- needs_gr($(tmp)/p03).           % element_at/3
+:- needs_gr($(lib)/nat/nat).
+:- needs_thm($(lib)/nat/nat).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/list/list).
+
+:- lemma(remove_at:nat,
+all [x,l,k,r]: succeeds remove_at(?x,?l,?k,?r) => succeeds nat(?k),
+induction(
+ [all [x,l,k,r]: succeeds remove_at(?x,?l,?k,?r) => succeeds nat(?k)],
+ [step([x,xs], [], [succeeds nat(0), succeeds nat(s(0))], succeeds nat(s(0))),
+  step([x,y,xs,k,ys],
+   [succeeds nat(s(?k)), succeeds remove_at(?x,?xs,s(?k),?ys)],
+   succeeds nat(s(s(?k))), succeeds nat(s(s(?k))))])
+).
+
+% Correctness: L = A ** [X|B], R = A ** B and K = s(lh(A)).
+:- theorem(remove_at:append,
+all [x,l,k,r]: succeeds remove_at(?x,?l,?k,?r) =>
+  (ex [a,b]: succeeds append(?a,[?x|?b],?l) & succeeds append(?a,?b,?r) &
+     s(lh(?a)) = ?k),
+induction(
+ [all [x,l,k,r]: succeeds remove_at(?x,?l,?k,?r) =>
+   (ex [a,b]: succeeds append(?a,[?x|?b],?l) & succeeds append(?a,?b,?r) &
+      s(lh(?a)) = ?k)],
+ [step([x,xs],
+   [],
+   [succeeds append([],[?x|?xs],[?x|?xs]),
+    succeeds append([],?xs,?xs),
+    lh([]) = 0 by corollary(lh:nil),
+    s(lh([])) = s(0),
+    succeeds append([],[?x|?xs],[?x|?xs]) & succeeds append([],?xs,?xs) &
+      s(lh([])) = s(0),
+    ex [a,b]: succeeds append(?a,[?x|?b],[?x|?xs]) & succeeds append(?a,?b,?xs) &
+      s(lh(?a)) = s(0)],
+   ex [a,b]: succeeds append(?a,[?x|?b],[?x|?xs]) & succeeds append(?a,?b,?xs) &
+     s(lh(?a)) = s(0)),
+  step([x,y,xs,k,ys],
+   [ex [a,b]: succeeds append(?a,[?x|?b],?xs) & succeeds append(?a,?b,?ys) &
+      s(lh(?a)) = s(?k),
+    succeeds remove_at(?x,?xs,s(?k),?ys)],
+   exist([a,b],
+    succeeds append(?a,[?x|?b],?xs) & succeeds append(?a,?b,?ys) &
+     s(lh(?a)) = s(?k),
+    [succeeds append([?y|?a],[?x|?b],[?y|?xs]),
+     succeeds append([?y|?a],?b,[?y|?ys]),
+     succeeds list(?a) by lemma(append:types:1),
+     lh([?y|?a]) = s(lh(?a)) by corollary(lh:cons),
+     s(lh([?y|?a])) = s(s(lh(?a))) = s(s(?k)),
+     succeeds append([?y|?a],[?x|?b],[?y|?xs]) &
+       succeeds append([?y|?a],?b,[?y|?ys]) & s(lh([?y|?a])) = s(s(?k)),
+     ex [a,b]: succeeds append(?a,[?x|?b],[?y|?xs]) &
+       succeeds append(?a,?b,[?y|?ys]) & s(lh(?a)) = s(s(?k))],
+    ex [a,b]: succeeds append(?a,[?x|?b],[?y|?xs]) &
+      succeeds append(?a,?b,[?y|?ys]) & s(lh(?a)) = s(s(?k))),
+   ex [a,b]: succeeds append(?a,[?x|?b],[?y|?xs]) &
+     succeeds append(?a,?b,[?y|?ys]) & s(lh(?a)) = s(s(?k)))])
+).
+
+:- theorem(remove_at:append:converse,
+all [a,x,b,l,r]: succeeds list(?a) & succeeds append(?a,[?x|?b],?l) &
+  succeeds append(?a,?b,?r) => succeeds remove_at(?x,?l,s(lh(?a)),?r),
+[induction(
+  [all a: succeeds list(?a) =>
+    (all [x,b,l,r]: succeeds append(?a,[?x|?b],?l) & succeeds append(?a,?b,?r) =>
+       succeeds remove_at(?x,?l,s(lh(?a)),?r))],
+  [step([], [],
+    assume(succeeds append([],[?x|?b],?l) & succeeds append([],?b,?r),
+     [def succeeds append([],[?x|?b],?l) by completion,
+      ?l = [?x|?b],
+      def succeeds append([],?b,?r) by completion,
+      ?r = ?b,
+      succeeds remove_at(?x,[?x|?b],s(0),?b),
+      lh([]) = 0 by corollary(lh:nil),
+      succeeds remove_at(?x,?l,s(lh([])),?r)],
+     succeeds remove_at(?x,?l,s(lh([])),?r)),
+    all [x,b,l,r]: succeeds append([],[?x|?b],?l) & succeeds append([],?b,?r) =>
+      succeeds remove_at(?x,?l,s(lh([])),?r)),
+   step([y,a],
+    [all [x,b,l,r]: succeeds append(?a,[?x|?b],?l) & succeeds append(?a,?b,?r) =>
+       succeeds remove_at(?x,?l,s(lh(?a)),?r),
+     succeeds list(?a)],
+    assume(succeeds append([?y|?a],[?x|?b],?l) & succeeds append([?y|?a],?b,?r),
+     [def succeeds append([?y|?a],[?x|?b],?l) by completion,
+      ex l1: ?l = [?y|?l1] & succeeds append(?a,[?x|?b],?l1),
+      def succeeds append([?y|?a],?b,?r) by completion,
+      ex r1: ?r = [?y|?r1] & succeeds append(?a,?b,?r1),
+      exist(l1, ?l = [?y|?l1] & succeeds append(?a,[?x|?b],?l1),
+       [exist(r1, ?r = [?y|?r1] & succeeds append(?a,?b,?r1),
+         [succeeds append(?a,[?x|?b],?l1) & succeeds append(?a,?b,?r1),
+          succeeds remove_at(?x,?l1,s(lh(?a)),?r1),
+          succeeds remove_at(?x,[?y|?l1],s(s(lh(?a))),[?y|?r1]),
+          lh([?y|?a]) = s(lh(?a)) by corollary(lh:cons),
+          succeeds remove_at(?x,?l,s(lh([?y|?a])),?r)],
+         succeeds remove_at(?x,?l,s(lh([?y|?a])),?r))],
+       succeeds remove_at(?x,?l,s(lh([?y|?a])),?r))],
+     succeeds remove_at(?x,?l,s(lh([?y|?a])),?r)),
+    all [x,b,l,r]: succeeds append([?y|?a],[?x|?b],?l) &
+      succeeds append([?y|?a],?b,?r) =>
+      succeeds remove_at(?x,?l,s(lh([?y|?a])),?r))]),
+ assume(succeeds list(?a) & succeeds append(?a,[?x|?b],?l) &
+   succeeds append(?a,?b,?r),
+  [all [x,b,l,r]: succeeds append(?a,[?x|?b],?l) & succeeds append(?a,?b,?r) =>
+     succeeds remove_at(?x,?l,s(lh(?a)),?r),
+   succeeds remove_at(?x,?l,s(lh(?a)),?r)],
+  succeeds remove_at(?x,?l,s(lh(?a)),?r))]
+).
+
+% Link with P03: the removed element is the K'th element.
+:- theorem(remove_at:element_at,
+all [x,l,k,r]: succeeds remove_at(?x,?l,?k,?r) => succeeds element_at(?x,?l,?k),
+induction(
+ [all [x,l,k,r]: succeeds remove_at(?x,?l,?k,?r) => succeeds element_at(?x,?l,?k)],
+ [step([x,xs], [], succeeds element_at(?x,[?x|?xs],s(0)),
+   succeeds element_at(?x,[?x|?xs],s(0))),
+  step([x,y,xs,k,ys],
+   [succeeds element_at(?x,?xs,s(?k)), succeeds remove_at(?x,?xs,s(?k),?ys)],
+   succeeds element_at(?x,[?y|?xs],s(s(?k))),
+   succeeds element_at(?x,[?y|?xs],s(s(?k))))])
+).
+
+:- lemma(remove_at:types,
+all [x,l,k,r]: succeeds remove_at(?x,?l,?k,?r) & succeeds list(?l) =>
+  succeeds list(?r) & lh(?l) = s(lh(?r)),
+[induction(
+  [all [x,l,k,r]: succeeds remove_at(?x,?l,?k,?r) =>
+    succeeds list(?l) => succeeds list(?r) & lh(?l) = s(lh(?r))],
+  [step([x,xs], [],
+    assume(succeeds list([?x|?xs]),
+     [def succeeds list([?x|?xs]) by completion,
+      succeeds list(?xs),
+      lh([?x|?xs]) = s(lh(?xs)) by corollary(lh:cons)],
+     succeeds list(?xs) & lh([?x|?xs]) = s(lh(?xs))),
+    succeeds list([?x|?xs]) => succeeds list(?xs) & lh([?x|?xs]) = s(lh(?xs))),
+   step([x,y,xs,k,ys],
+    [succeeds list(?xs) => succeeds list(?ys) & lh(?xs) = s(lh(?ys)),
+     succeeds remove_at(?x,?xs,s(?k),?ys)],
+    assume(succeeds list([?y|?xs]),
+     [def succeeds list([?y|?xs]) by completion,
+      succeeds list(?xs),
+      succeeds list(?ys) & lh(?xs) = s(lh(?ys)),
+      succeeds list([?y|?ys]),
+      lh([?y|?xs]) = s(lh(?xs)) by corollary(lh:cons),
+      lh([?y|?ys]) = s(lh(?ys)) by corollary(lh:cons),
+      lh([?y|?xs]) = s(lh(?xs)) = s(s(lh(?ys))) = s(lh([?y|?ys]))],
+     succeeds list([?y|?ys]) & lh([?y|?xs]) = s(lh([?y|?ys]))),
+    succeeds list([?y|?xs]) =>
+      succeeds list([?y|?ys]) & lh([?y|?xs]) = s(lh([?y|?ys])))]),
+ assume(succeeds remove_at(?x,?l,?k,?r) & succeeds list(?l),
+  [succeeds list(?l) => succeeds list(?r) & lh(?l) = s(lh(?r)),
+   succeeds list(?r) & lh(?l) = s(lh(?r))],
+  succeeds list(?r) & lh(?l) = s(lh(?r)))]
+).
+
+:- lemma(remove_at:termination:1,
+all [x,l,k,r]: succeeds list(?l) => terminates remove_at(?x,?l,?k,?r),
+[induction(
+  [all l: succeeds list(?l) => (all [x,k,r]: terminates remove_at(?x,?l,?k,?r))],
+  [step([], [],
+    terminates remove_at(?x,[],?k,?r) by completion,
+    all [x,k,r]: terminates remove_at(?x,[],?k,?r)),
+   step([y,l],
+    [all [x,k,r]: terminates remove_at(?x,?l,?k,?r), succeeds list(?l)],
+    terminates remove_at(?x,[?y|?l],?k,?r) by completion,
+    all [x,k,r]: terminates remove_at(?x,[?y|?l],?k,?r))]),
+ assume(succeeds list(?l),
+  [all [x,k,r]: terminates remove_at(?x,?l,?k,?r),
+   terminates remove_at(?x,?l,?k,?r)],
+  terminates remove_at(?x,?l,?k,?r))]
+).
+
+:- lemma(remove_at:termination:2,
+all [x,l,k,r]: succeeds nat(?k) => terminates remove_at(?x,?l,?k,?r),
+[induction(
+  [all k: succeeds nat(?k) => (all [x,l,r]: terminates remove_at(?x,?l,?k,?r))],
+  [step([], [],
+    terminates remove_at(?x,?l,0,?r) by completion,
+    all [x,l,r]: terminates remove_at(?x,?l,0,?r)),
+   step([k],
+    [all [x,l,r]: terminates remove_at(?x,?l,?k,?r), succeeds nat(?k)],
+    [assume(?k = s(?k0),
+      [terminates remove_at(?x,?xs,?k,?ys),
+       terminates remove_at(?x,?xs,s(?k0),?ys)],
+      terminates remove_at(?x,?xs,s(?k0),?ys)),
+     all [k0,xs,ys]: ?k = s(?k0) => terminates remove_at(?x,?xs,s(?k0),?ys),
+     terminates remove_at(?x,?l,s(?k),?r) by completion],
+    all [x,l,r]: terminates remove_at(?x,?l,s(?k),?r))]),
+ assume(succeeds nat(?k),
+  [all [x,l,r]: terminates remove_at(?x,?l,?k,?r),
+   terminates remove_at(?x,?l,?k,?r)],
+  terminates remove_at(?x,?l,?k,?r))]
+).
+
+:- lemma(remove_at:ground,
+all [x,l,k,r]: succeeds remove_at(?x,?l,?k,?r) & gr(?l) => gr(?x) & gr(?r),
+assume(succeeds remove_at(?x,?l,?k,?r) & gr(?l),
+ [ex [a,b]: succeeds append(?a,[?x|?b],?l) & succeeds append(?a,?b,?r) &
+    s(lh(?a)) = ?k by theorem(remove_at:append),
+  exist([a,b],
+   succeeds append(?a,[?x|?b],?l) & succeeds append(?a,?b,?r) & s(lh(?a)) = ?k,
+   [gr(?a) & gr([?x|?b]) by lemma(append:ground:2),
+    gr(?x), gr(?b),
+    gr(?r) by lemma(append:ground:1)],
+   gr(?x) & gr(?r))],
+ gr(?x) & gr(?r))
+).
+
+:- lemma(remove_at:uniqueness,
+all [x1,x2,l,k,r1,r2]: succeeds remove_at(?x1,?l,?k,?r1) &
+  succeeds remove_at(?x2,?l,?k,?r2) => ?x1 = ?x2 & ?r1 = ?r2,
+[induction(
+  [all [x1,l,k,r1]: succeeds remove_at(?x1,?l,?k,?r1) =>
+    (all [x2,r2]: succeeds remove_at(?x2,?l,?k,?r2) => ?x1 = ?x2 & ?r1 = ?r2)],
+  [step([x,xs], [],
+    assume(succeeds remove_at(?x2,[?x|?xs],s(0),?r2),
+     [def succeeds remove_at(?x2,[?x|?xs],s(0),?r2) by completion,
+      ?x2 = ?x & ?r2 = ?xs,
+      ?x = ?x2 & ?xs = ?r2],
+     ?x = ?x2 & ?xs = ?r2),
+    all [x2,r2]: succeeds remove_at(?x2,[?x|?xs],s(0),?r2) =>
+      ?x = ?x2 & ?xs = ?r2),
+   step([x,y,xs,k,ys],
+    [all [x2,r2]: succeeds remove_at(?x2,?xs,s(?k),?r2) => ?x = ?x2 & ?ys = ?r2,
+     succeeds remove_at(?x,?xs,s(?k),?ys)],
+    assume(succeeds remove_at(?x2,[?y|?xs],s(s(?k)),?r2),
+     [def succeeds remove_at(?x2,[?y|?xs],s(s(?k)),?r2) by completion,
+      ex ys0: ?r2 = [?y|?ys0] & succeeds remove_at(?x2,?xs,s(?k),?ys0),
+      exist(ys0,
+       ?r2 = [?y|?ys0] & succeeds remove_at(?x2,?xs,s(?k),?ys0),
+       [?x = ?x2 & ?ys = ?ys0,
+        ?x = ?x2 & [?y|?ys] = ?r2],
+       ?x = ?x2 & [?y|?ys] = ?r2)],
+     ?x = ?x2 & [?y|?ys] = ?r2),
+    all [x2,r2]: succeeds remove_at(?x2,[?y|?xs],s(s(?k)),?r2) =>
+      ?x = ?x2 & [?y|?ys] = ?r2)]),
+ assume(succeeds remove_at(?x1,?l,?k,?r1) & succeeds remove_at(?x2,?l,?k,?r2),
+  [all [x2,r2]: succeeds remove_at(?x2,?l,?k,?r2) => ?x1 = ?x2 & ?r1 = ?r2,
+   ?x1 = ?x2 & ?r1 = ?r2],
+  ?x1 = ?x2 & ?r1 = ?r2)]
+).
+
+% Existence: positions s(K) with K < lh(L), i.e. 1 =< s(K) =< lh(L).
+:- theorem(remove_at:existence,
+all [l,k]: succeeds list(?l) & succeeds ?k @< lh(?l) =>
+  (ex [x,r]: succeeds remove_at(?x,?l,s(?k),?r)),
+[induction(
+  [all l: succeeds list(?l) =>
+    (all k: succeeds ?k @< lh(?l) => (ex [x,r]: succeeds remove_at(?x,?l,s(?k),?r)))],
+  [step([], [],
+    assume(succeeds ?k @< lh([]),
+     [lh([]) = 0 by corollary(lh:nil),
+      succeeds ?k @< 0,
+      def succeeds ?k @< 0 by completion,
+      ff],
+     ex [x,r]: succeeds remove_at(?x,[],s(?k),?r)),
+    all k: succeeds ?k @< lh([]) => (ex [x,r]: succeeds remove_at(?x,[],s(?k),?r))),
+   step([y,l],
+    [all k: succeeds ?k @< lh(?l) => (ex [x,r]: succeeds remove_at(?x,?l,s(?k),?r)),
+     succeeds list(?l)],
+    assume(succeeds ?k @< lh([?y|?l]),
+     [succeeds nat(?k) by lemma(less:types),
+      def succeeds nat(?k) by completion,
+      cases(
+       ?k = 0,
+       [succeeds remove_at(?y,[?y|?l],s(0),?l),
+        succeeds remove_at(?y,[?y|?l],s(?k),?l),
+        ex [x,r]: succeeds remove_at(?x,[?y|?l],s(?k),?r)],
+       ex k1: ?k = s(?k1) & succeeds nat(?k1),
+       [exist(k1,
+         ?k = s(?k1) & succeeds nat(?k1),
+         [lh([?y|?l]) = s(lh(?l)) by corollary(lh:cons),
+          succeeds s(?k1) @< s(lh(?l)),
+          def succeeds s(?k1) @< s(lh(?l)) by completion,
+          succeeds ?k1 @< lh(?l),
+          ex [x,r]: succeeds remove_at(?x,?l,s(?k1),?r),
+          exist([x,r],
+           succeeds remove_at(?x,?l,s(?k1),?r),
+           [succeeds remove_at(?x,[?y|?l],s(s(?k1)),[?y|?r]),
+            succeeds remove_at(?x,[?y|?l],s(?k),[?y|?r]),
+            ex [x,r]: succeeds remove_at(?x,[?y|?l],s(?k),?r)],
+           ex [x,r]: succeeds remove_at(?x,[?y|?l],s(?k),?r))],
+         ex [x,r]: succeeds remove_at(?x,[?y|?l],s(?k),?r))],
+       ex [x,r]: succeeds remove_at(?x,[?y|?l],s(?k),?r))],
+     ex [x,r]: succeeds remove_at(?x,[?y|?l],s(?k),?r)),
+    all k: succeeds ?k @< lh([?y|?l]) =>
+      (ex [x,r]: succeeds remove_at(?x,[?y|?l],s(?k),?r)))]),
+ assume(succeeds list(?l) & succeeds ?k @< lh(?l),
+  [all k: succeeds ?k @< lh(?l) => (ex [x,r]: succeeds remove_at(?x,?l,s(?k),?r)),
+   ex [x,r]: succeeds remove_at(?x,?l,s(?k),?r)],
+  ex [x,r]: succeeds remove_at(?x,?l,s(?k),?r))]
+).
+
+:- bye(p20).
