@@ -1,0 +1,16 @@
+:- assert_clauses(n(gray,2),[
+ clause([n(gray,2),[n(0,0)],[n('.',2),[n([],0)],[n([],0)]]],[&],[]/0),
+ clause([n(gray,2),[n(s,1),$(n)],$(c)],
+  [&,[n(gray,2),$(n),$(c1)],[n(gray_next,3),$(c1),$(c),[n([],0)]]],
+  [n,c,c1]/0)
+]).
+
+:- assert_clauses(n(gray_next,3),[
+ clause([n(gray_next,3),$(ws),$(c),$(c)],
+  [&,[n([],0)]],
+  [ws,c]/0),
+ clause([n(gray_next,3),[n('.',2),$(w),$(ws)],
+          [n('.',2),[n('.',2),[n(zero,0)],$(w)],$(low)],$(tail)],
+  [&,[n(gray_next,3),$(ws),$(low),[n('.',2),[n('.',2),[n(one,0)],$(w)],$(tail)]]],
+  [w,ws,low,tail]/0)
+]).

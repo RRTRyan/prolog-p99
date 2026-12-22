@@ -1,0 +1,27 @@
+/* p49.pr — Formal proofs for P49: Gray code */
+
+:- initialize.
+
+:- tex_file($(tmp)/p49).
+:- thm_file($(tmp)/p49).
+
+:- needs_gr($(tmp)/p49).
+:- needs_gr($(lib)/nat/nat).
+:- needs_thm($(lib)/nat/nat).
+
+:- lemma(gray:zero,
+all c: succeeds gray(0,?c) => ?c = [[]],
+assume(succeeds gray(0,?c),
+ [def succeeds gray(0,?c) by completion],
+ ?c = [[]])
+).
+
+:- lemma(gray:succ:shape,
+all [n,c]: succeeds gray(s(?n),?c) =>
+  (ex c1: succeeds gray(?n,?c1) & succeeds gray_next(?c1,?c,[])),
+assume(succeeds gray(s(?n),?c),
+ [def succeeds gray(s(?n),?c) by completion],
+ ex c1: succeeds gray(?n,?c1) & succeeds gray_next(?c1,?c,[]))
+).
+
+:- bye(p49).
