@@ -1799,3 +1799,189 @@ the predicate witness and the specialized universal hypotheses in the
 branch, form the exact conjunction antecedent as a proof step, then apply
 `by lemma(helper:sound)`. This is more robust than relying on automatic
 search through nested existentials.
+
+## 14. P59 Tips (two-step induction, theorem/corollary keywords, syntax)
+
+### Two-step induction on naturals
+
+When a recursion consumes two successors at once
+(`hbal_tree(s(s(H)), T)` calls `hbal_tree(s(H), _)` and
+`hbal_tree(H, _)`), simple nat induction is too weak. Prove
+
+```prolog
+all h: succeeds nat(?h) => (P(?h) & P(s(?h)))
+```
+
+with two steps:
+
+```prolog
+induction(
+ [all h: succeeds nat(?h) => (P(?h) & P(s(?h)))],
+ [step([], [], [...P(0)..., ...P(s(0))...], P(0) & P(s(0))),
+  step([h],
+   [P(?h) & P(s(?h)), succeeds nat(?h)],
+   [...derive P(s(?h)) from part 2..., ...derive P(s(s(?h)))...],
+   P(s(?h)) & P(s(s(?h))))])
+```
+
+Inside the step, split `P(?h) & P(s(?h))` by stating the half you need
+(`P(?h)` or `P(s(?h))`); LPTP performs the conjunction elimination
+implicitly. The second argument of `step` lists the IH conjunction and
+the induction variable's type.
+
+### `by lemma` / `by theorem` / `by corollary`
+
+The declaration kind matters:
+
+- `:- lemma(...)` is applied with `by lemma(Name)`,
+- `:- theorem(...)` with `by theorem(Name)`,
+- `:- corollary(...)` with `by corollary(Name)`.
+
+Using `by lemma` on a theorem gives `LPTP-Error: incorrect derivation
+step`. A corollary is a convenient wrapper when a theorem concludes a
+conjunction but later proofs need one half: prove the theorem, then
+derive the single direction in a corollary by splitting the conjunction.
+
+### Exact instantiation before a lemma application
+
+`by lemma(L)` matches the *exact* instantiated conclusion of `L`; it
+does not combine a restatement with the lemma. For a universal lemma
+`all t: A(?t) => B(?t)` used at a compound term, write the instance
+
+```prolog
+t(?node,?l,?r) = nil \/
+(ex [l0,r0,hl,hr]: ...) by lemma(hbal:shape),
+```
+
+as the first step of the branch (the `all t` variable is instantiated by
+matching). Do not first restate the formula with intermediate steps and
+then attach `by lemma` to a different formula.
+
+### `&`-conclusion lemmas
+
+A lemma concluding `A & B` only yields the conjunction; to get `A`,
+state `A & B` then write `A` as the next step. To use
+`A(...) by lemma(node:sound)` where `node:sound` concludes
+`A & B & C`, first form the full conjunction:
+
+```prolog
+succeeds nat(?h) & succeeds btree(?l) & ... & ?t = t(x,?l,?r),
+succeeds btree(?t) & succeeds tree_height(?t,s(?h)) & succeeds hbal(?t)
+  by lemma(hbal_tree:node:sound),
+```
+
+### Comments and `:-`
+
+`:-% ====` is a syntax error (`Operator priority clash`): the comment
+starts right after the directive operator, which then has no argument.
+Write the comment on its own line (or after the directive's argument).
+
+### Universally quantified lemma instance
+
+To use `all [a,b]: Cond(?a,?b) => C(?a,?b)` at specific terms, restate
+the instance as a proof step and then the antecedent, then derive `C`.
+LPTP matches the quantifier by unification and leaves the implication:
+
+```prolog
+all [a,b]: Cond(?a,?b) => C(?a,?b) by lemma(max_nat:balanced_cases),
+Cond(?hl,?hr) => C(?hl,?hr),
+Cond(?hl,?hr),
+C(?hl,?hr),
+```
+
+### Constructor clash in `cases`
+
+In a `cases` branch whose condition is `t(...) = nil`, the single step
+`ff` closes the branch. `cases` with alternating `Cond, [steps], Cond2,
+[steps2], Conclusion` is fine for two cases; use the list-of-`case` form
+for three or more.
+
+## 15. P60 Tips (step structure, success-induction hypotheses, equalities)
+
+### `step` takes four arguments
+
+`step(Vars, Hypotheses, Body, Conclusion)`. The body is a single proof
+term or a list of proof steps; the conclusion comes after it:
+
+```prolog
+step([node,l,r,nl,nr,n],
+ [IH_L, IH_R, body_goal_1, body_goal_2],
+ assume(P(?node,?l,?r),
+  [...proof of the instance...],
+  Q(s(?n),t(?node,?l,?r))),
+ Q(t(?node,?l,?r)) => Q(s(?n),t(?node,?l,?r)))
+```
+
+Writing `step(..., [assume(...), all n: ...])` (conclusion inside the
+body list) gives
+`LPTP-Syntax: ... is not a list of induction steps`.
+
+### Success-induction hypothesis list
+
+For a schema `all [t,n]: P(?t,?n) => Q(?t) => R(?n,?t)` inducted over
+`P`'s clauses, the step hypothesis list must be exactly:
+
+1. the IH conclusions for the recursive calls, in call order, each with
+   the recursive call's own arguments (e.g. `Q(?l) => R(?nl,?l)` when
+   the schema's guard is `Q` and the recursive call is `P(?l,?nl)`);
+2. all body goals of the clause, in clause order (including the
+   recursive calls themselves, e.g. `succeeds P(?l,?nl)`).
+
+Missing entries produce `LPTP-Warning: mismatch in induction step`,
+which prints the expected list next to the given one.
+
+### Step conclusion for a nested schema
+
+For `all [t,n]: P(t,n) => Q(t) => R(n,t)` the step conclusion is the
+schema instance with the inducer's own antecedent consumed:
+
+```prolog
+Q(t(?node,?l,?r)) => R(s(?n),t(?node,?l,?r))
+```
+
+not `all n: P(t(...),n) => ...`. The inner `n` is the step variable from
+the clause head (`P(t(...), s(n))`).
+
+### `cases` to digest a shape lemma with existentials
+
+When a completion yields a disjunction with existentials, use the shape
+lemma and `cases`:
+
+```prolog
+t(?node,?l,?r) = nil \/
+ (ex [l0,r0,hl0,hr0]:
+   t(?node,?l,?r) = t(x,?l0,?r0) &
+   succeeds hbal(?l0) & succeeds hbal(?r0) &
+   succeeds tree_height(?l0,?hl0) &
+   succeeds tree_height(?r0,?hr0) &
+   succeeds almost_equal(?hl0,?hr0)) by lemma(hbal:shape),
+cases(
+ t(?node,?l,?r) = nil,
+ [ff],
+ ex [l0,r0,hl0,hr0]: ...,
+ [exist([l0,r0,hl0,hr0], ...,
+   [?node = x, ?l = ?l0, ?r = ?r0, ...],
+   ...)],
+ succeeds ...)
+```
+
+### `by lemma` on the universal form, then instantiate
+
+To use an IH universal `all n: P(?n,?l) => C(?n,?l)` inside an `exist`,
+write the instance implication and then its consequent:
+
+```prolog
+succeeds P(?ml,?l) => succeeds C(?ml,?l),
+succeeds P(?ml,?l),
+succeeds C(?ml,?l),
+```
+
+The bare consequent is not derived automatically from the universal.
+
+### Equality substitution is not automatic
+
+From `?m = s(?m0)` and `succeeds nat(s(?m0))`, LPTP does not derive
+`succeeds nat(?m)`, even inside an `exist` whose formula contains
+`?m = s(?m0)`. Predicate arguments are not rewritten. State the needed
+formula before introducing the equality, or design the clause so the
+head has the final value directly.

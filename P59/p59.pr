@@ -1,0 +1,1521 @@
+/* p59.pr — Formal proofs for P59: Height-balanced binary trees */
+
+:- initialize.
+
+:- tex_file($(tmp)/p59).
+:- thm_file($(tmp)/p59).
+
+:- needs_gr($(tmp)/p59).
+:- needs_gr($(lib)/nat/nat).
+:- needs_thm($(lib)/nat/nat).
+:- needs_gr($(tmp)/p54).
+:- needs_thm($(tmp)/p54).
+:- needs_gr($(tmp)/p55).
+:- needs_thm($(tmp)/p55).
+
+% ============================================================
+% 1. max_nat properties
+% ============================================================
+
+:- lemma(max_nat:types,
+all [a,b,m]:
+  succeeds nat(?a) & succeeds nat(?b) & succeeds max_nat(?a,?b,?m) =>
+  succeeds nat(?m),
+induction(
+ [all a: succeeds nat(?a) =>
+   (all [b,m]:
+     succeeds nat(?b) & succeeds max_nat(?a,?b,?m) =>
+     succeeds nat(?m))],
+ [step([],
+   [],
+   assume(succeeds nat(?b) & succeeds max_nat(0,?b,?m),
+    [succeeds nat(?b),
+     succeeds max_nat(0,?b,?m),
+     def succeeds max_nat(0,?b,?m) by completion,
+     ?m = ?b,
+     succeeds nat(?m)],
+    succeeds nat(?m)),
+   all [b,m]:
+     succeeds nat(?b) & succeeds max_nat(0,?b,?m) =>
+     succeeds nat(?m)),
+  step([a],
+   [all [b,m]:
+      succeeds nat(?b) & succeeds max_nat(?a,?b,?m) =>
+      succeeds nat(?m),
+    succeeds nat(?a)],
+   assume(succeeds nat(?b) & succeeds max_nat(s(?a),?b,?m),
+    [succeeds nat(?b),
+     succeeds max_nat(s(?a),?b,?m),
+     def succeeds nat(?b) by completion,
+     cases(
+      ?b = 0,
+      [?b = 0,
+       succeeds max_nat(s(?a),0,?m),
+       def succeeds max_nat(s(?a),0,?m) by completion,
+       ?m = s(?a),
+       succeeds nat(?a),
+       succeeds nat(s(?a)) by completion,
+       succeeds nat(?m)],
+      ex b0: ?b = s(?b0) & succeeds nat(?b0),
+      [exist(b0, ?b = s(?b0) & succeeds nat(?b0),
+        [?b = s(?b0),
+         succeeds nat(?b0),
+         succeeds max_nat(s(?a),s(?b0),?m),
+         def succeeds max_nat(s(?a),s(?b0),?m) by completion,
+         ex m0: ?m = s(?m0) & succeeds max_nat(?a,?b0,?m0),
+         exist(m0,
+          ?m = s(?m0) & succeeds max_nat(?a,?b0,?m0),
+          [?m = s(?m0),
+           succeeds max_nat(?a,?b0,?m0),
+           succeeds nat(?b0) & succeeds max_nat(?a,?b0,?m0),
+           succeeds nat(?m0),
+           succeeds nat(s(?m0)) by completion,
+           succeeds nat(?m)],
+          succeeds nat(?m))],
+        succeeds nat(?m))],
+      succeeds nat(?m))],
+    succeeds nat(?m)),
+   all [b,m]:
+     succeeds nat(?b) & succeeds max_nat(s(?a),?b,?m) =>
+     succeeds nat(?m))])
+).
+
+:- lemma(max_nat:existence,
+all a: succeeds nat(?a) =>
+  (all b: succeeds nat(?b) => (ex m: succeeds max_nat(?a,?b,?m))),
+induction(
+ [all a: succeeds nat(?a) =>
+   (all b: succeeds nat(?b) => (ex m: succeeds max_nat(?a,?b,?m)))],
+ [step([],
+   [],
+   assume(succeeds nat(?b),
+    [succeeds max_nat(0,?b,?b) by completion,
+     ex m: succeeds max_nat(0,?b,?m)],
+    ex m: succeeds max_nat(0,?b,?m)),
+   all b: succeeds nat(?b) => (ex m: succeeds max_nat(0,?b,?m))),
+  step([a],
+   [all b: succeeds nat(?b) => (ex m: succeeds max_nat(?a,?b,?m)),
+    succeeds nat(?a)],
+   assume(succeeds nat(?b),
+    [succeeds nat(?b),
+     def succeeds nat(?b) by completion,
+     cases(
+      ?b = 0,
+      [?b = 0,
+       succeeds max_nat(s(?a),0,s(?a)) by completion,
+       ex m: succeeds max_nat(s(?a),0,?m)],
+      ex b0: ?b = s(?b0) & succeeds nat(?b0),
+      [exist(b0, ?b = s(?b0) & succeeds nat(?b0),
+        [?b = s(?b0),
+         succeeds nat(?b0),
+         succeeds nat(?b0) => (ex m: succeeds max_nat(?a,?b0,?m)),
+         ex m: succeeds max_nat(?a,?b0,?m),
+         exist(m0, succeeds max_nat(?a,?b0,?m0),
+          [succeeds max_nat(?a,?b0,?m0),
+           succeeds max_nat(s(?a),s(?b0),s(?m0)) by completion,
+           ex m: succeeds max_nat(s(?a),s(?b0),?m)],
+          ex m: succeeds max_nat(s(?a),s(?b0),?m))],
+        ex m: succeeds max_nat(s(?a),?b,?m))],
+      ex m: succeeds max_nat(s(?a),?b,?m))],
+    ex m: succeeds max_nat(s(?a),?b,?m)),
+   all b: succeeds nat(?b) => (ex m: succeeds max_nat(s(?a),?b,?m)))])
+).
+
+:- lemma(max_nat:uniqueness,
+all [a,b,m1,m2]:
+  succeeds nat(?a) & succeeds nat(?b) &
+  succeeds max_nat(?a,?b,?m1) & succeeds max_nat(?a,?b,?m2) =>
+  ?m1 = ?m2,
+induction(
+ [all a: succeeds nat(?a) =>
+   (all [b,m1,m2]:
+     succeeds nat(?b) & succeeds max_nat(?a,?b,?m1) &
+     succeeds max_nat(?a,?b,?m2) => ?m1 = ?m2)],
+ [step([],
+   [],
+   assume(succeeds nat(?b) & succeeds max_nat(0,?b,?m1) &
+          succeeds max_nat(0,?b,?m2),
+    [succeeds nat(?b),
+     succeeds max_nat(0,?b,?m1),
+     succeeds max_nat(0,?b,?m2),
+     def succeeds max_nat(0,?b,?m1) by completion,
+     ?m1 = ?b,
+     def succeeds max_nat(0,?b,?m2) by completion,
+     ?m2 = ?b,
+     ?m1 = ?m2],
+    ?m1 = ?m2),
+   all [b,m1,m2]:
+     succeeds nat(?b) & succeeds max_nat(0,?b,?m1) &
+     succeeds max_nat(0,?b,?m2) => ?m1 = ?m2),
+  step([a],
+   [all [b,m1,m2]:
+      succeeds nat(?b) & succeeds max_nat(?a,?b,?m1) &
+      succeeds max_nat(?a,?b,?m2) => ?m1 = ?m2,
+    succeeds nat(?a)],
+   assume(succeeds nat(?b) & succeeds max_nat(s(?a),?b,?m1) &
+          succeeds max_nat(s(?a),?b,?m2),
+    [succeeds nat(?b),
+     succeeds max_nat(s(?a),?b,?m1),
+     succeeds max_nat(s(?a),?b,?m2),
+     def succeeds nat(?b) by completion,
+     cases(
+      ?b = 0,
+      [?b = 0,
+       succeeds max_nat(s(?a),0,?m1),
+       succeeds max_nat(s(?a),0,?m2),
+       def succeeds max_nat(s(?a),0,?m1) by completion,
+       ?m1 = s(?a),
+       def succeeds max_nat(s(?a),0,?m2) by completion,
+       ?m2 = s(?a),
+       ?m1 = ?m2],
+      ex b0: ?b = s(?b0) & succeeds nat(?b0),
+      [exist(b0, ?b = s(?b0) & succeeds nat(?b0),
+        [?b = s(?b0),
+         succeeds nat(?b0),
+         succeeds max_nat(s(?a),s(?b0),?m1),
+         succeeds max_nat(s(?a),s(?b0),?m2),
+         def succeeds max_nat(s(?a),s(?b0),?m1) by completion,
+         ex m10: ?m1 = s(?m10) & succeeds max_nat(?a,?b0,?m10),
+         def succeeds max_nat(s(?a),s(?b0),?m2) by completion,
+         ex m20: ?m2 = s(?m20) & succeeds max_nat(?a,?b0,?m20),
+         exist(m10,
+          ?m1 = s(?m10) & succeeds max_nat(?a,?b0,?m10),
+          [exist(m20,
+            ?m2 = s(?m20) & succeeds max_nat(?a,?b0,?m20),
+            [?m1 = s(?m10),
+             ?m2 = s(?m20),
+             succeeds max_nat(?a,?b0,?m10),
+             succeeds max_nat(?a,?b0,?m20),
+             succeeds nat(?b0) & succeeds max_nat(?a,?b0,?m10) &
+               succeeds max_nat(?a,?b0,?m20),
+             ?m10 = ?m20,
+             ?m1 = ?m2],
+            ?m1 = ?m2)],
+          ?m1 = ?m2)],
+        ?m1 = ?m2)],
+      ?m1 = ?m2)],
+    ?m1 = ?m2),
+   all [b,m1,m2]:
+     succeeds nat(?b) & succeeds max_nat(s(?a),?b,?m1) &
+     succeeds max_nat(s(?a),?b,?m2) => ?m1 = ?m2)])
+).
+
+:- lemma(max_nat:diag,
+all n: succeeds nat(?n) => succeeds max_nat(?n,?n,?n),
+induction(
+ [all n: succeeds nat(?n) => succeeds max_nat(?n,?n,?n)],
+ [step([],
+   [],
+   [succeeds max_nat(0,0,0) by completion],
+   succeeds max_nat(0,0,0)),
+  step([n],
+   [succeeds max_nat(?n,?n,?n),
+    succeeds nat(?n)],
+   [succeeds max_nat(s(?n),s(?n),s(?n)) by completion],
+   succeeds max_nat(s(?n),s(?n),s(?n)))])
+).
+
+:- lemma(max_nat:step:left,
+all n: succeeds nat(?n) => succeeds max_nat(s(?n),?n,s(?n)),
+induction(
+ [all n: succeeds nat(?n) => succeeds max_nat(s(?n),?n,s(?n))],
+ [step([],
+   [],
+   [succeeds max_nat(s(0),0,s(0)) by completion],
+   succeeds max_nat(s(0),0,s(0))),
+  step([n],
+   [succeeds max_nat(s(?n),?n,s(?n)),
+    succeeds nat(?n)],
+   [succeeds max_nat(s(s(?n)),s(?n),s(s(?n))) by completion],
+   succeeds max_nat(s(s(?n)),s(?n),s(s(?n))))])
+).
+
+:- lemma(max_nat:step:right,
+all n: succeeds nat(?n) => succeeds max_nat(?n,s(?n),s(?n)),
+induction(
+ [all n: succeeds nat(?n) => succeeds max_nat(?n,s(?n),s(?n))],
+ [step([],
+   [],
+   [succeeds max_nat(0,s(0),s(0)) by completion],
+   succeeds max_nat(0,s(0),s(0))),
+  step([n],
+   [succeeds max_nat(?n,s(?n),s(?n)),
+    succeeds nat(?n)],
+   [succeeds max_nat(s(?n),s(s(?n)),s(s(?n))) by completion],
+   succeeds max_nat(s(?n),s(s(?n)),s(s(?n))))])
+).
+
+
+:- lemma(max_nat:zero,
+all [a,b]:
+  succeeds nat(?a) & succeeds nat(?b) & succeeds max_nat(?a,?b,0) =>
+  ?a = 0 & ?b = 0,
+induction(
+ [all a: succeeds nat(?a) =>
+   (all [b]:
+     succeeds nat(?b) & succeeds max_nat(?a,?b,0) =>
+     ?a = 0 & ?b = 0)],
+ [step([],
+   [],
+   assume(succeeds nat(?b) & succeeds max_nat(0,?b,0),
+    [succeeds max_nat(0,?b,0),
+     def succeeds max_nat(0,?b,0) by completion,
+     ?b = 0,
+     0 = 0 & ?b = 0],
+    0 = 0 & ?b = 0),
+   all b: succeeds nat(?b) & succeeds max_nat(0,?b,0) => 0 = 0 & ?b = 0),
+  step([a],
+   [all [b]: succeeds nat(?b) & succeeds max_nat(?a,?b,0) =>
+      ?a = 0 & ?b = 0,
+    succeeds nat(?a)],
+   assume(succeeds nat(?b) & succeeds max_nat(s(?a),?b,0),
+    [succeeds max_nat(s(?a),?b,0),
+     def succeeds max_nat(s(?a),?b,0) by completion],
+    s(?a) = 0 & ?b = 0),
+   all [b]:
+     succeeds nat(?b) & succeeds max_nat(s(?a),?b,0) =>
+     s(?a) = 0 & ?b = 0)])
+).
+
+% ============================================================
+% 1b. Balanced height combinations
+% ============================================================
+
+:- lemma(almost_equal:zero_succ,
+all n: succeeds almost_equal(0,s(?n)) => ?n = 0,
+assume(succeeds almost_equal(0,s(?n)),
+ [def succeeds almost_equal(0,s(?n)) by completion],
+ ?n = 0)
+).
+
+:- lemma(almost_equal:succ_zero,
+all n: succeeds almost_equal(s(?n),0) => ?n = 0,
+assume(succeeds almost_equal(s(?n),0),
+ [def succeeds almost_equal(s(?n),0) by completion],
+ ?n = 0)
+).
+
+:- lemma(almost_equal:pred,
+all [a,b]: succeeds almost_equal(s(?a),s(?b)) =>
+  succeeds almost_equal(?a,?b),
+assume(succeeds almost_equal(s(?a),s(?b)),
+ [succeeds almost_equal(s(?a),s(?b)),
+  s(?b) = s(?a) \/ (s(?b) = s(s(?a)) \/ s(?a) = s(s(?b)))
+    by lemma(almost_equal:shape),
+  cases(
+   [case(s(?b) = s(?a),
+     [s(?b) = s(?a),
+      ?b = ?a,
+      succeeds almost_equal(?a,?b) by completion]),
+    case(s(?b) = s(s(?a)),
+     [s(?b) = s(s(?a)),
+      ?b = s(?a),
+      succeeds almost_equal(?a,s(?a)) by completion,
+      succeeds almost_equal(?a,?b)]),
+    case(s(?a) = s(s(?b)),
+     [s(?a) = s(s(?b)),
+      ?a = s(?b),
+      succeeds almost_equal(s(?b),?b) by completion,
+      succeeds almost_equal(?a,?b)])],
+   succeeds almost_equal(?a,?b))],
+ succeeds almost_equal(?a,?b))
+).
+
+% ============================================================
+% 1c. Balanced case lifting
+% ============================================================
+
+:- lemma(max_nat:balanced_lift,
+all [n,a0,b0]:
+  succeeds nat(?n) & succeeds nat(?a0) & succeeds nat(?b0) &
+  ((?a0 = ?n & ?b0 = ?n) \/
+   (ex k: ?n = s(?k) &
+     ((?a0 = ?n & ?b0 = ?k) \/ (?a0 = ?k & ?b0 = ?n)))) =>
+  ((s(?a0) = s(?n) & s(?b0) = s(?n)) \/
+   (ex k: s(?n) = s(?k) &
+     ((s(?a0) = s(?n) & s(?b0) = ?k) \/
+      (s(?a0) = ?k & s(?b0) = s(?n))))),
+assume(succeeds nat(?n) & succeeds nat(?a0) & succeeds nat(?b0) &
+       ((?a0 = ?n & ?b0 = ?n) \/
+        (ex k: ?n = s(?k) &
+          ((?a0 = ?n & ?b0 = ?k) \/ (?a0 = ?k & ?b0 = ?n)))),
+ [succeeds nat(?n),
+  succeeds nat(?a0),
+  succeeds nat(?b0),
+  ((?a0 = ?n & ?b0 = ?n) \/
+   (ex k: ?n = s(?k) &
+     ((?a0 = ?n & ?b0 = ?k) \/ (?a0 = ?k & ?b0 = ?n)))),
+  cases(
+   [case(?a0 = ?n & ?b0 = ?n,
+     [?a0 = ?n,
+      ?b0 = ?n,
+      s(?a0) = s(?n),
+      s(?b0) = s(?n),
+      (s(?a0) = s(?n) & s(?b0) = s(?n)) \/
+        (ex k: s(?n) = s(?k) &
+          ((s(?a0) = s(?n) & s(?b0) = ?k) \/
+           (s(?a0) = ?k & s(?b0) = s(?n))))]),
+    case(ex k: ?n = s(?k) &
+           ((?a0 = ?n & ?b0 = ?k) \/ (?a0 = ?k & ?b0 = ?n)),
+     [exist(k,
+       ?n = s(?k) &
+         ((?a0 = ?n & ?b0 = ?k) \/ (?a0 = ?k & ?b0 = ?n)),
+       [?n = s(?k),
+        ((?a0 = ?n & ?b0 = ?k) \/ (?a0 = ?k & ?b0 = ?n)),
+        cases(
+         [case(?a0 = ?n & ?b0 = ?k,
+           [?a0 = ?n,
+            ?b0 = ?k,
+            s(?a0) = s(?n),
+            s(?b0) = s(?k),
+            s(?b0) = ?n,
+            s(?n) = s(?n),
+            s(?n) = s(?n) &
+              ((s(?a0) = s(?n) & s(?b0) = ?n) \/
+               (s(?a0) = ?n & s(?b0) = s(?n))),
+            ex j: s(?n) = s(?j) &
+              ((s(?a0) = s(?n) & s(?b0) = ?j) \/
+               (s(?a0) = ?j & s(?b0) = s(?n))),
+            (s(?a0) = s(?n) & s(?b0) = s(?n)) \/
+              (ex j: s(?n) = s(?j) &
+                ((s(?a0) = s(?n) & s(?b0) = ?j) \/
+                 (s(?a0) = ?j & s(?b0) = s(?n))))]),
+          case(?a0 = ?k & ?b0 = ?n,
+           [?a0 = ?k,
+            ?b0 = ?n,
+            s(?a0) = s(?k),
+            s(?a0) = ?n,
+            s(?b0) = s(?n),
+            s(?n) = s(?n),
+            s(?n) = s(?n) &
+              ((s(?a0) = s(?n) & s(?b0) = ?n) \/
+               (s(?a0) = ?n & s(?b0) = s(?n))),
+            ex j: s(?n) = s(?j) &
+              ((s(?a0) = s(?n) & s(?b0) = ?j) \/
+               (s(?a0) = ?j & s(?b0) = s(?n))),
+            (s(?a0) = s(?n) & s(?b0) = s(?n)) \/
+              (ex j: s(?n) = s(?j) &
+                ((s(?a0) = s(?n) & s(?b0) = ?j) \/
+                 (s(?a0) = ?j & s(?b0) = s(?n))))])],
+         (s(?a0) = s(?n) & s(?b0) = s(?n)) \/
+           (ex j: s(?n) = s(?j) &
+             ((s(?a0) = s(?n) & s(?b0) = ?j) \/
+              (s(?a0) = ?j & s(?b0) = s(?n)))))],
+       (s(?a0) = s(?n) & s(?b0) = s(?n)) \/
+         (ex j: s(?n) = s(?j) &
+           ((s(?a0) = s(?n) & s(?b0) = ?j) \/
+            (s(?a0) = ?j & s(?b0) = s(?n)))))])],
+   (s(?a0) = s(?n) & s(?b0) = s(?n)) \/
+     (ex k: s(?n) = s(?k) &
+       ((s(?a0) = s(?n) & s(?b0) = ?k) \/
+        (s(?a0) = ?k & s(?b0) = s(?n)))))],
+ (s(?a0) = s(?n) & s(?b0) = s(?n)) \/
+   (ex k: s(?n) = s(?k) &
+     ((s(?a0) = s(?n) & s(?b0) = ?k) \/
+      (s(?a0) = ?k & s(?b0) = s(?n)))))
+).
+
+% ============================================================
+% 1d. Balanced height cases
+% ============================================================
+
+:- lemma(max_nat:balanced_cases,
+all n: succeeds nat(?n) =>
+  (all [a,b]:
+    succeeds nat(?a) & succeeds nat(?b) &
+    succeeds almost_equal(?a,?b) &
+    succeeds max_nat(?a,?b,?n) =>
+    ((?a = ?n & ?b = ?n) \/
+     (ex k: ?n = s(?k) &
+       ((?a = ?n & ?b = ?k) \/ (?a = ?k & ?b = ?n))))),
+induction(
+ [all n: succeeds nat(?n) =>
+   (all [a,b]:
+     succeeds nat(?a) & succeeds nat(?b) &
+     succeeds almost_equal(?a,?b) &
+     succeeds max_nat(?a,?b,?n) =>
+     ((?a = ?n & ?b = ?n) \/
+      (ex k: ?n = s(?k) &
+        ((?a = ?n & ?b = ?k) \/ (?a = ?k & ?b = ?n)))))],
+ [step([],
+   [],
+   assume(succeeds nat(?a) & succeeds nat(?b) &
+          succeeds almost_equal(?a,?b) & succeeds max_nat(?a,?b,0),
+    [succeeds nat(?a),
+     succeeds nat(?b),
+     succeeds max_nat(?a,?b,0),
+     ?a = 0 & ?b = 0 by lemma(max_nat:zero),
+     ?a = 0,
+     ?b = 0,
+     (?a = 0 & ?b = 0) \/
+       (ex k: 0 = s(?k) &
+         ((?a = 0 & ?b = ?k) \/ (?a = ?k & ?b = 0)))],
+    (?a = 0 & ?b = 0) \/
+      (ex k: 0 = s(?k) &
+        ((?a = 0 & ?b = ?k) \/ (?a = ?k & ?b = 0)))),
+   all [a,b]:
+     succeeds nat(?a) & succeeds nat(?b) &
+     succeeds almost_equal(?a,?b) &
+     succeeds max_nat(?a,?b,0) =>
+     ((?a = 0 & ?b = 0) \/
+      (ex k: 0 = s(?k) &
+        ((?a = 0 & ?b = ?k) \/ (?a = ?k & ?b = 0))))),
+  step([n],
+   [all [a,b]:
+      succeeds nat(?a) & succeeds nat(?b) &
+      succeeds almost_equal(?a,?b) &
+      succeeds max_nat(?a,?b,?n) =>
+      ((?a = ?n & ?b = ?n) \/
+       (ex k: ?n = s(?k) &
+         ((?a = ?n & ?b = ?k) \/ (?a = ?k & ?b = ?n)))),
+    succeeds nat(?n)],
+   assume(succeeds nat(?a) & succeeds nat(?b) &
+          succeeds almost_equal(?a,?b) & succeeds max_nat(?a,?b,s(?n)),
+    [succeeds nat(?a),
+     succeeds nat(?b),
+     succeeds almost_equal(?a,?b),
+     succeeds max_nat(?a,?b,s(?n)),
+     def succeeds nat(?a) by completion,
+     cases(
+      [case(?a = 0,
+        [?a = 0,
+         def succeeds max_nat(0,?b,s(?n)) by completion,
+         ?b = s(?n),
+         succeeds almost_equal(0,s(?n)),
+         ?n = 0 by lemma(almost_equal:zero_succ),
+         s(?n) = s(?n) &
+           ((?a = s(?n) & ?b = ?n) \/ (?a = ?n & ?b = s(?n))),
+         ex k: s(?n) = s(?k) &
+           ((?a = s(?n) & ?b = ?k) \/ (?a = ?k & ?b = s(?n))),
+         (?a = s(?n) & ?b = s(?n)) \/
+           (ex k: s(?n) = s(?k) &
+             ((?a = s(?n) & ?b = ?k) \/ (?a = ?k & ?b = s(?n))))]),
+       case(ex a0: ?a = s(?a0) & succeeds nat(?a0),
+        [exist(a0, ?a = s(?a0) & succeeds nat(?a0),
+          [?a = s(?a0),
+           succeeds nat(?a0),
+           def succeeds nat(?b) by completion,
+           cases(
+            [case(?b = 0,
+              [?b = 0,
+               def succeeds max_nat(s(?a0),0,s(?n)) by completion,
+               ?a0 = ?n,
+               ?a = s(?n),
+               succeeds almost_equal(s(?n),0),
+               ?n = 0 by lemma(almost_equal:succ_zero),
+               s(?n) = s(?n) &
+                 ((?a = s(?n) & ?b = ?n) \/ (?a = ?n & ?b = s(?n))),
+               ex k: s(?n) = s(?k) &
+                 ((?a = s(?n) & ?b = ?k) \/ (?a = ?k & ?b = s(?n))),
+               (?a = s(?n) & ?b = s(?n)) \/
+                 (ex k: s(?n) = s(?k) &
+                   ((?a = s(?n) & ?b = ?k) \/ (?a = ?k & ?b = s(?n))))]),
+             case(ex b0: ?b = s(?b0) & succeeds nat(?b0),
+              [exist(b0, ?b = s(?b0) & succeeds nat(?b0),
+                [?b = s(?b0),
+                 succeeds nat(?b0),
+                 def succeeds max_nat(s(?a0),s(?b0),s(?n)) by completion,
+                 succeeds max_nat(?a0,?b0,?n),
+                 succeeds almost_equal(s(?a0),s(?b0)),
+                 succeeds almost_equal(?a0,?b0) by lemma(almost_equal:pred),
+                 succeeds nat(?a0) & succeeds nat(?b0) &
+                   succeeds almost_equal(?a0,?b0) &
+                   succeeds max_nat(?a0,?b0,?n) =>
+                   ((?a0 = ?n & ?b0 = ?n) \/
+                    (ex k: ?n = s(?k) &
+                      ((?a0 = ?n & ?b0 = ?k) \/ (?a0 = ?k & ?b0 = ?n)))),
+                 ((?a0 = ?n & ?b0 = ?n) \/
+                  (ex k: ?n = s(?k) &
+                    ((?a0 = ?n & ?b0 = ?k) \/ (?a0 = ?k & ?b0 = ?n)))),
+                 succeeds nat(?n) & succeeds nat(?a0) & succeeds nat(?b0) &
+                   ((?a0 = ?n & ?b0 = ?n) \/
+                    (ex k: ?n = s(?k) &
+                      ((?a0 = ?n & ?b0 = ?k) \/ (?a0 = ?k & ?b0 = ?n)))),
+                 (s(?a0) = s(?n) & s(?b0) = s(?n)) \/
+                   (ex k: s(?n) = s(?k) &
+                     ((s(?a0) = s(?n) & s(?b0) = ?k) \/
+                      (s(?a0) = ?k & s(?b0) = s(?n))))
+                   by lemma(max_nat:balanced_lift),
+                 (?a = s(?n) & ?b = s(?n)) \/
+                   (ex k: s(?n) = s(?k) &
+                     ((?a = s(?n) & ?b = ?k) \/ (?a = ?k & ?b = s(?n))))],
+                (?a = s(?n) & ?b = s(?n)) \/
+                  (ex k: s(?n) = s(?k) &
+                    ((?a = s(?n) & ?b = ?k) \/ (?a = ?k & ?b = s(?n)))))])],
+            (?a = s(?n) & ?b = s(?n)) \/
+              (ex k: s(?n) = s(?k) &
+                ((?a = s(?n) & ?b = ?k) \/ (?a = ?k & ?b = s(?n)))))],
+           (?a = s(?n) & ?b = s(?n)) \/
+             (ex k: s(?n) = s(?k) &
+               ((?a = s(?n) & ?b = ?k) \/ (?a = ?k & ?b = s(?n)))))])],
+      (?a = s(?n) & ?b = s(?n)) \/
+        (ex k: s(?n) = s(?k) &
+          ((?a = s(?n) & ?b = ?k) \/ (?a = ?k & ?b = s(?n)))))],
+     (?a = s(?n) & ?b = s(?n)) \/
+       (ex k: s(?n) = s(?k) &
+         ((?a = s(?n) & ?b = ?k) \/ (?a = ?k & ?b = s(?n))))),
+   all [a,b]:
+     succeeds nat(?a) & succeeds nat(?b) &
+     succeeds almost_equal(?a,?b) &
+     succeeds max_nat(?a,?b,s(?n)) =>
+     ((?a = s(?n) & ?b = s(?n)) \/
+      (ex k: s(?n) = s(?k) &
+        ((?a = s(?n) & ?b = ?k) \/ (?a = ?k & ?b = s(?n))))))])
+).
+
+% ============================================================
+% 2. tree_height properties
+% ============================================================
+
+:- lemma(tree_height:types,
+all [t,h]: succeeds tree_height(?t,?h) => succeeds nat(?h),
+induction(
+ [all [t,h]: succeeds tree_height(?t,?h) => succeeds nat(?h)],
+ [step([],
+   [],
+   [succeeds nat(0) by completion],
+   succeeds nat(0)),
+  step([node,l,r,hl,hr,h],
+   [succeeds nat(?hl),
+    succeeds nat(?hr),
+    succeeds tree_height(?l,?hl),
+    succeeds tree_height(?r,?hr),
+    succeeds max_nat(?hl,?hr,?h)],
+   [succeeds nat(?hl),
+    succeeds nat(?hr),
+    succeeds nat(?h) by lemma(max_nat:types),
+    succeeds nat(s(?h)) by completion],
+   succeeds nat(s(?h)))])
+).
+
+:- lemma(tree_height:existence,
+all t: succeeds btree(?t) => (ex h: succeeds tree_height(?t,?h)),
+induction(
+ [all t: succeeds btree(?t) => (ex h: succeeds tree_height(?t,?h))],
+ [step([],
+   [],
+   [succeeds tree_height(nil,0) by completion,
+    ex h: succeeds tree_height(nil,?h)],
+   ex h: succeeds tree_height(nil,?h)),
+  step([node,l,r],
+   [ex h: succeeds tree_height(?l,?h),
+    ex h: succeeds tree_height(?r,?h),
+    succeeds btree(?l),
+    succeeds btree(?r)],
+   [ex h: succeeds tree_height(?l,?h),
+    exist(hl, succeeds tree_height(?l,?hl),
+     [succeeds nat(?hl) by lemma(tree_height:types),
+      ex h: succeeds tree_height(?r,?h),
+      exist(hr, succeeds tree_height(?r,?hr),
+       [succeeds nat(?hr) by lemma(tree_height:types),
+        all b: succeeds nat(?b) => (ex m: succeeds max_nat(?hl,?b,?m))
+          by lemma(max_nat:existence),
+        succeeds nat(?hr) => (ex m: succeeds max_nat(?hl,?hr,?m)),
+        ex m: succeeds max_nat(?hl,?hr,?m),
+        exist(m, succeeds max_nat(?hl,?hr,?m),
+         [succeeds max_nat(?hl,?hr,?m),
+          succeeds tree_height(t(?node,?l,?r),s(?m)) by completion,
+          ex h: succeeds tree_height(t(?node,?l,?r),?h)],
+         ex h: succeeds tree_height(t(?node,?l,?r),?h))],
+       ex h: succeeds tree_height(t(?node,?l,?r),?h))],
+     ex h: succeeds tree_height(t(?node,?l,?r),?h))],
+   ex h: succeeds tree_height(t(?node,?l,?r),?h))])
+).
+
+:- lemma(tree_height:uniqueness,
+all [t,h1,h2]:
+  succeeds tree_height(?t,?h1) & succeeds tree_height(?t,?h2) => ?h1 = ?h2,
+[induction(
+ [all [t,h1]: succeeds tree_height(?t,?h1) =>
+   (all h2: succeeds tree_height(?t,?h2) => ?h1 = ?h2)],
+ [step([],
+   [],
+   assume(succeeds tree_height(nil,?h2),
+    [def succeeds tree_height(nil,?h2) by completion,
+     ?h2 = 0,
+     0 = ?h2],
+    0 = ?h2),
+   all h2: succeeds tree_height(nil,?h2) => 0 = ?h2),
+  step([node,l,r,hl,hr,h],
+   [all h2: succeeds tree_height(?l,?h2) => ?hl = ?h2,
+    all h2: succeeds tree_height(?r,?h2) => ?hr = ?h2,
+    succeeds tree_height(?l,?hl),
+    succeeds tree_height(?r,?hr),
+    succeeds max_nat(?hl,?hr,?h)],
+   assume(succeeds tree_height(t(?node,?l,?r),?h2),
+    [def succeeds tree_height(t(?node,?l,?r),?h2) by completion,
+     ex [ml,mr,mh]:
+       ?h2 = s(?mh) & succeeds tree_height(?l,?ml) &
+       succeeds tree_height(?r,?mr) & succeeds max_nat(?ml,?mr,?mh),
+     exist([ml,mr,mh],
+      ?h2 = s(?mh) & succeeds tree_height(?l,?ml) &
+       succeeds tree_height(?r,?mr) & succeeds max_nat(?ml,?mr,?mh),
+      [succeeds tree_height(?l,?ml) => ?hl = ?ml,
+       ?hl = ?ml,
+       succeeds tree_height(?r,?mr) => ?hr = ?mr,
+       ?hr = ?mr,
+       succeeds nat(?hl) by lemma(tree_height:types),
+       succeeds nat(?hr) by lemma(tree_height:types),
+       succeeds max_nat(?hl,?hr,?mh),
+       succeeds nat(?hl) & succeeds nat(?hr) &
+         succeeds max_nat(?hl,?hr,?h) & succeeds max_nat(?hl,?hr,?mh),
+       ?h = ?mh by lemma(max_nat:uniqueness),
+       ?h2 = s(?mh) = s(?h)],
+      s(?h) = ?h2)],
+    s(?h) = ?h2),
+   all h2: succeeds tree_height(t(?node,?l,?r),?h2) => s(?h) = ?h2)]),
+ assume(succeeds tree_height(?t,?h1) & succeeds tree_height(?t,?h2),
+  [all h2: succeeds tree_height(?t,?h2) => ?h1 = ?h2,
+   succeeds tree_height(?t,?h2) => ?h1 = ?h2,
+   ?h1 = ?h2],
+  ?h1 = ?h2)]
+).
+
+% ============================================================
+% 4. hbal implies binary tree
+% ============================================================
+
+:- lemma(hbal:btree,
+all t: succeeds hbal(?t) => succeeds btree(?t),
+induction(
+ [all t: succeeds hbal(?t) => succeeds btree(?t)],
+ [step([],
+   [],
+   [succeeds btree(nil) by completion],
+   succeeds btree(nil)),
+  step([l,r,hl,hr],
+   [succeeds btree(?l),
+    succeeds btree(?r),
+    succeeds hbal(?l),
+    succeeds hbal(?r),
+    succeeds tree_height(?l,?hl),
+    succeeds tree_height(?r,?hr),
+    succeeds almost_equal(?hl,?hr)],
+   [],
+   succeeds btree(t(x,?l,?r)))])
+).
+
+% ============================================================
+% 5. hbal_tree soundness
+% ============================================================
+
+:- lemma(hbal_tree:zero:sound,
+all t: succeeds hbal_tree(0,?t) =>
+  succeeds btree(?t) & succeeds tree_height(?t,0) & succeeds hbal(?t),
+assume(succeeds hbal_tree(0,?t),
+ [def succeeds hbal_tree(0,?t) by completion,
+  ?t = nil,
+  succeeds btree(nil) by completion,
+  succeeds tree_height(nil,0) by completion,
+  succeeds hbal(nil) by completion,
+  succeeds btree(?t) & succeeds tree_height(?t,0) & succeeds hbal(?t)],
+ succeeds btree(?t) & succeeds tree_height(?t,0) & succeeds hbal(?t))
+).
+
+:- lemma(hbal_tree:one:sound,
+all t: succeeds hbal_tree(s(0),?t) =>
+  succeeds btree(?t) & succeeds tree_height(?t,s(0)) & succeeds hbal(?t),
+assume(succeeds hbal_tree(s(0),?t),
+ [def succeeds hbal_tree(s(0),?t) by completion,
+  ?t = t(x,nil,nil),
+  succeeds btree(nil) by completion,
+  succeeds btree(t(x,nil,nil)) by completion,
+  succeeds tree_height(nil,0) by completion,
+  succeeds max_nat(0,0,0) by completion,
+  succeeds tree_height(t(x,nil,nil),s(0)) by completion,
+  succeeds almost_equal(0,0) by completion,
+  succeeds hbal(nil) by completion,
+  succeeds hbal(t(x,nil,nil)) by completion,
+  succeeds btree(?t) & succeeds tree_height(?t,s(0)) & succeeds hbal(?t)],
+ succeeds btree(?t) & succeeds tree_height(?t,s(0)) & succeeds hbal(?t))
+).
+
+:- lemma(hbal_tree:node:sound,
+all [h,l,r,hl,hr,t]:
+  succeeds nat(?h) &
+  succeeds btree(?l) & succeeds btree(?r) &
+  succeeds tree_height(?l,?hl) & succeeds tree_height(?r,?hr) &
+  succeeds hbal(?l) & succeeds hbal(?r) &
+  succeeds almost_equal(?hl,?hr) &
+  succeeds max_nat(?hl,?hr,?h) &
+  ?t = t(x,?l,?r) =>
+  succeeds btree(?t) & succeeds tree_height(?t,s(?h)) & succeeds hbal(?t),
+assume(succeeds nat(?h) &
+       succeeds btree(?l) & succeeds btree(?r) &
+       succeeds tree_height(?l,?hl) & succeeds tree_height(?r,?hr) &
+       succeeds hbal(?l) & succeeds hbal(?r) &
+       succeeds almost_equal(?hl,?hr) &
+       succeeds max_nat(?hl,?hr,?h) &
+       ?t = t(x,?l,?r),
+ [succeeds nat(?h),
+  succeeds btree(?l),
+  succeeds btree(?r),
+  succeeds tree_height(?l,?hl),
+  succeeds tree_height(?r,?hr),
+  succeeds hbal(?l),
+  succeeds hbal(?r),
+  succeeds almost_equal(?hl,?hr),
+  succeeds max_nat(?hl,?hr,?h),
+  ?t = t(x,?l,?r),
+  succeeds btree(t(x,?l,?r)) by completion,
+  succeeds tree_height(t(x,?l,?r),s(?h)) by completion,
+  succeeds hbal(t(x,?l,?r)) by completion,
+  succeeds btree(?t) & succeeds tree_height(?t,s(?h)) & succeeds hbal(?t),
+  succeeds btree(?t) & succeeds tree_height(?t,s(?h)) & succeeds hbal(?t)],
+ succeeds btree(?t) & succeeds tree_height(?t,s(?h)) & succeeds hbal(?t))
+).
+
+:- lemma(hbal_tree:step:sound,
+all [h,t]:
+  succeeds nat(?h) &
+  (all t0: succeeds hbal_tree(?h,?t0) =>
+    (succeeds btree(?t0) & succeeds tree_height(?t0,?h) & succeeds hbal(?t0))) &
+  (all t0: succeeds hbal_tree(s(?h),?t0) =>
+    (succeeds btree(?t0) & succeeds tree_height(?t0,s(?h)) & succeeds hbal(?t0))) &
+  succeeds hbal_tree(s(s(?h)),?t) =>
+  succeeds btree(?t) & succeeds tree_height(?t,s(s(?h))) & succeeds hbal(?t),
+assume(succeeds nat(?h) &
+       (all t0: succeeds hbal_tree(?h,?t0) =>
+         (succeeds btree(?t0) & succeeds tree_height(?t0,?h) & succeeds hbal(?t0))) &
+       (all t0: succeeds hbal_tree(s(?h),?t0) =>
+         (succeeds btree(?t0) & succeeds tree_height(?t0,s(?h)) & succeeds hbal(?t0))) &
+       succeeds hbal_tree(s(s(?h)),?t),
+ [succeeds nat(?h),
+  (all t0: succeeds hbal_tree(?h,?t0) =>
+    (succeeds btree(?t0) & succeeds tree_height(?t0,?h) & succeeds hbal(?t0))),
+  (all t0: succeeds hbal_tree(s(?h),?t0) =>
+    (succeeds btree(?t0) & succeeds tree_height(?t0,s(?h)) & succeeds hbal(?t0))),
+  succeeds hbal_tree(s(s(?h)),?t),
+  succeeds nat(s(?h)) by completion,
+  succeeds max_nat(s(?h),s(?h),s(?h)) by lemma(max_nat:diag),
+  succeeds max_nat(s(?h),?h,s(?h)) by lemma(max_nat:step:left),
+  succeeds max_nat(?h,s(?h),s(?h)) by lemma(max_nat:step:right),
+  def succeeds hbal_tree(s(s(?h)),?t) by completion,
+  cases(
+   [case(ex [l,r]: ?t = t(x,?l,?r) &
+              succeeds hbal_tree(s(?h),?l) &
+              succeeds hbal_tree(s(?h),?r),
+     [exist([l,r],
+       ?t = t(x,?l,?r) &
+       succeeds hbal_tree(s(?h),?l) &
+       succeeds hbal_tree(s(?h),?r),
+       [?t = t(x,?l,?r),
+        succeeds hbal_tree(s(?h),?l),
+        succeeds hbal_tree(s(?h),?r),
+        succeeds hbal_tree(s(?h),?l) =>
+          (succeeds btree(?l) & succeeds tree_height(?l,s(?h)) & succeeds hbal(?l)),
+        succeeds btree(?l) & succeeds tree_height(?l,s(?h)) & succeeds hbal(?l),
+        succeeds btree(?l),
+        succeeds tree_height(?l,s(?h)),
+        succeeds hbal(?l),
+        succeeds hbal_tree(s(?h),?r) =>
+          (succeeds btree(?r) & succeeds tree_height(?r,s(?h)) & succeeds hbal(?r)),
+        succeeds btree(?r) & succeeds tree_height(?r,s(?h)) & succeeds hbal(?r),
+        succeeds btree(?r),
+        succeeds tree_height(?r,s(?h)),
+        succeeds hbal(?r),
+        succeeds almost_equal(s(?h),s(?h)) by completion,
+        succeeds nat(s(?h)) & succeeds btree(?l) & succeeds btree(?r) &
+          succeeds tree_height(?l,s(?h)) & succeeds tree_height(?r,s(?h)) &
+          succeeds hbal(?l) & succeeds hbal(?r) &
+          succeeds almost_equal(s(?h),s(?h)) &
+          succeeds max_nat(s(?h),s(?h),s(?h)) &
+          ?t = t(x,?l,?r),
+        succeeds btree(?t) & succeeds tree_height(?t,s(s(?h))) & succeeds hbal(?t)
+          by lemma(hbal_tree:node:sound),
+        succeeds btree(?t) & succeeds tree_height(?t,s(s(?h))) & succeeds hbal(?t)],
+       succeeds btree(?t) & succeeds tree_height(?t,s(s(?h))) & succeeds hbal(?t))]),
+    case(ex [l,r]: ?t = t(x,?l,?r) &
+              succeeds hbal_tree(s(?h),?l) &
+              succeeds hbal_tree(?h,?r),
+     [exist([l,r],
+       ?t = t(x,?l,?r) &
+       succeeds hbal_tree(s(?h),?l) &
+       succeeds hbal_tree(?h,?r),
+       [?t = t(x,?l,?r),
+        succeeds hbal_tree(s(?h),?l),
+        succeeds hbal_tree(?h,?r),
+        succeeds hbal_tree(s(?h),?l) =>
+          (succeeds btree(?l) & succeeds tree_height(?l,s(?h)) & succeeds hbal(?l)),
+        succeeds btree(?l) & succeeds tree_height(?l,s(?h)) & succeeds hbal(?l),
+        succeeds btree(?l),
+        succeeds tree_height(?l,s(?h)),
+        succeeds hbal(?l),
+        succeeds hbal_tree(?h,?r) =>
+          (succeeds btree(?r) & succeeds tree_height(?r,?h) & succeeds hbal(?r)),
+        succeeds btree(?r) & succeeds tree_height(?r,?h) & succeeds hbal(?r),
+        succeeds btree(?r),
+        succeeds tree_height(?r,?h),
+        succeeds hbal(?r),
+        succeeds almost_equal(s(?h),?h) by completion,
+        succeeds nat(s(?h)) & succeeds btree(?l) & succeeds btree(?r) &
+          succeeds tree_height(?l,s(?h)) & succeeds tree_height(?r,?h) &
+          succeeds hbal(?l) & succeeds hbal(?r) &
+          succeeds almost_equal(s(?h),?h) &
+          succeeds max_nat(s(?h),?h,s(?h)) &
+          ?t = t(x,?l,?r),
+        succeeds btree(?t) & succeeds tree_height(?t,s(s(?h))) & succeeds hbal(?t)
+          by lemma(hbal_tree:node:sound),
+        succeeds btree(?t) & succeeds tree_height(?t,s(s(?h))) & succeeds hbal(?t)],
+       succeeds btree(?t) & succeeds tree_height(?t,s(s(?h))) & succeeds hbal(?t))]),
+    case(ex [l,r]: ?t = t(x,?l,?r) &
+              succeeds hbal_tree(?h,?l) &
+              succeeds hbal_tree(s(?h),?r),
+     [exist([l,r],
+       ?t = t(x,?l,?r) &
+       succeeds hbal_tree(?h,?l) &
+       succeeds hbal_tree(s(?h),?r),
+       [?t = t(x,?l,?r),
+        succeeds hbal_tree(?h,?l),
+        succeeds hbal_tree(s(?h),?r),
+        succeeds hbal_tree(?h,?l) =>
+          (succeeds btree(?l) & succeeds tree_height(?l,?h) & succeeds hbal(?l)),
+        succeeds btree(?l) & succeeds tree_height(?l,?h) & succeeds hbal(?l),
+        succeeds btree(?l),
+        succeeds tree_height(?l,?h),
+        succeeds hbal(?l),
+        succeeds hbal_tree(s(?h),?r) =>
+          (succeeds btree(?r) & succeeds tree_height(?r,s(?h)) & succeeds hbal(?r)),
+        succeeds btree(?r) & succeeds tree_height(?r,s(?h)) & succeeds hbal(?r),
+        succeeds btree(?r),
+        succeeds tree_height(?r,s(?h)),
+        succeeds hbal(?r),
+        succeeds almost_equal(?h,s(?h)) by completion,
+        succeeds nat(s(?h)) & succeeds btree(?l) & succeeds btree(?r) &
+          succeeds tree_height(?l,?h) & succeeds tree_height(?r,s(?h)) &
+          succeeds hbal(?l) & succeeds hbal(?r) &
+          succeeds almost_equal(?h,s(?h)) &
+          succeeds max_nat(?h,s(?h),s(?h)) &
+          ?t = t(x,?l,?r),
+        succeeds btree(?t) & succeeds tree_height(?t,s(s(?h))) & succeeds hbal(?t)
+          by lemma(hbal_tree:node:sound),
+        succeeds btree(?t) & succeeds tree_height(?t,s(s(?h))) & succeeds hbal(?t)],
+       succeeds btree(?t) & succeeds tree_height(?t,s(s(?h))) & succeeds hbal(?t))])],
+   succeeds btree(?t) & succeeds tree_height(?t,s(s(?h))) & succeeds hbal(?t))],
+ succeeds btree(?t) & succeeds tree_height(?t,s(s(?h))) & succeeds hbal(?t))
+).
+
+:- lemma(hbal_tree:sound,
+all h: succeeds nat(?h) =>
+  ((all t: succeeds hbal_tree(?h,?t) =>
+      (succeeds btree(?t) & succeeds tree_height(?t,?h) & succeeds hbal(?t))) &
+   (all t: succeeds hbal_tree(s(?h),?t) =>
+      (succeeds btree(?t) & succeeds tree_height(?t,s(?h)) & succeeds hbal(?t)))),
+induction(
+ [all h: succeeds nat(?h) =>
+   ((all t: succeeds hbal_tree(?h,?t) =>
+       (succeeds btree(?t) & succeeds tree_height(?t,?h) & succeeds hbal(?t))) &
+    (all t: succeeds hbal_tree(s(?h),?t) =>
+       (succeeds btree(?t) & succeeds tree_height(?t,s(?h)) & succeeds hbal(?t))))],
+ [step([],
+   [],
+   [assume(succeeds hbal_tree(0,?t),
+     [succeeds btree(?t) & succeeds tree_height(?t,0) & succeeds hbal(?t)
+        by lemma(hbal_tree:zero:sound)],
+     succeeds btree(?t) & succeeds tree_height(?t,0) & succeeds hbal(?t)),
+    all t: succeeds hbal_tree(0,?t) =>
+      (succeeds btree(?t) & succeeds tree_height(?t,0) & succeeds hbal(?t)),
+    assume(succeeds hbal_tree(s(0),?t),
+     [succeeds btree(?t) & succeeds tree_height(?t,s(0)) & succeeds hbal(?t)
+        by lemma(hbal_tree:one:sound)],
+     succeeds btree(?t) & succeeds tree_height(?t,s(0)) & succeeds hbal(?t)),
+    all t: succeeds hbal_tree(s(0),?t) =>
+      (succeeds btree(?t) & succeeds tree_height(?t,s(0)) & succeeds hbal(?t)),
+    (all t: succeeds hbal_tree(0,?t) =>
+       (succeeds btree(?t) & succeeds tree_height(?t,0) & succeeds hbal(?t))) &
+    (all t: succeeds hbal_tree(s(0),?t) =>
+       (succeeds btree(?t) & succeeds tree_height(?t,s(0)) & succeeds hbal(?t)))],
+   (all t: succeeds hbal_tree(0,?t) =>
+      (succeeds btree(?t) & succeeds tree_height(?t,0) & succeeds hbal(?t))) &
+   (all t: succeeds hbal_tree(s(0),?t) =>
+      (succeeds btree(?t) & succeeds tree_height(?t,s(0)) & succeeds hbal(?t)))),
+  step([h],
+   [
+    (all t: succeeds hbal_tree(?h,?t) =>
+       (succeeds btree(?t) & succeeds tree_height(?t,?h) & succeeds hbal(?t))) &
+    (all t: succeeds hbal_tree(s(?h),?t) =>
+       (succeeds btree(?t) & succeeds tree_height(?t,s(?h)) & succeeds hbal(?t))),
+    succeeds nat(?h)],
+   [all t: succeeds hbal_tree(?h,?t) =>
+      (succeeds btree(?t) & succeeds tree_height(?t,?h) & succeeds hbal(?t)),
+    all t: succeeds hbal_tree(s(?h),?t) =>
+      (succeeds btree(?t) & succeeds tree_height(?t,s(?h)) & succeeds hbal(?t)),
+    assume(succeeds hbal_tree(s(s(?h)),?t),
+     [succeeds nat(?h) &
+        (all t0: succeeds hbal_tree(?h,?t0) =>
+          (succeeds btree(?t0) & succeeds tree_height(?t0,?h) & succeeds hbal(?t0))) &
+        (all t0: succeeds hbal_tree(s(?h),?t0) =>
+          (succeeds btree(?t0) & succeeds tree_height(?t0,s(?h)) & succeeds hbal(?t0))) &
+        succeeds hbal_tree(s(s(?h)),?t),
+      succeeds btree(?t) & succeeds tree_height(?t,s(s(?h))) & succeeds hbal(?t)
+        by lemma(hbal_tree:step:sound)],
+     succeeds btree(?t) & succeeds tree_height(?t,s(s(?h))) & succeeds hbal(?t)),
+    all t: succeeds hbal_tree(s(s(?h)),?t) =>
+      (succeeds btree(?t) & succeeds tree_height(?t,s(s(?h))) & succeeds hbal(?t)),
+    (all t: succeeds hbal_tree(s(?h),?t) =>
+       (succeeds btree(?t) & succeeds tree_height(?t,s(?h)) & succeeds hbal(?t))) &
+    (all t: succeeds hbal_tree(s(s(?h)),?t) =>
+       (succeeds btree(?t) & succeeds tree_height(?t,s(s(?h))) & succeeds hbal(?t)))],
+   (all t: succeeds hbal_tree(s(?h),?t) =>
+      (succeeds btree(?t) & succeeds tree_height(?t,s(?h)) & succeeds hbal(?t))) &
+   (all t: succeeds hbal_tree(s(s(?h)),?t) =>
+      (succeeds btree(?t) & succeeds tree_height(?t,s(s(?h))) & succeeds hbal(?t))))])
+).
+
+% ============================================================
+% 6. Helper shapes for completeness
+% ============================================================
+
+:- lemma(tree_height:zero,
+all t: succeeds tree_height(?t,0) => ?t = nil,
+assume(succeeds tree_height(?t,0),
+ [def succeeds tree_height(?t,0) by completion],
+ ?t = nil)
+).
+
+:- lemma(tree_height:succ:shape,
+all [t,h]: succeeds tree_height(?t,s(?h)) =>
+  (ex [node,l,r,hl,hr]:
+    ?t = t(?node,?l,?r) &
+    succeeds tree_height(?l,?hl) &
+    succeeds tree_height(?r,?hr) &
+    succeeds max_nat(?hl,?hr,?h)),
+assume(succeeds tree_height(?t,s(?h)),
+ [def succeeds tree_height(?t,s(?h)) by completion,
+  ex [node,l,r,hl,hr]:
+    ?t = t(?node,?l,?r) &
+    succeeds tree_height(?l,?hl) &
+    succeeds tree_height(?r,?hr) &
+    succeeds max_nat(?hl,?hr,?h)],
+ ex [node,l,r,hl,hr]:
+   ?t = t(?node,?l,?r) &
+   succeeds tree_height(?l,?hl) &
+   succeeds tree_height(?r,?hr) &
+   succeeds max_nat(?hl,?hr,?h))
+).
+
+:- lemma(hbal:shape,
+all t: succeeds hbal(?t) =>
+  (?t = nil \/
+   (ex [l,r,hl,hr]:
+     ?t = t(x,?l,?r) &
+     succeeds hbal(?l) & succeeds hbal(?r) &
+     succeeds tree_height(?l,?hl) &
+     succeeds tree_height(?r,?hr) &
+     succeeds almost_equal(?hl,?hr))),
+assume(succeeds hbal(?t),
+ [def succeeds hbal(?t) by completion,
+  ?t = nil \/
+  (ex [l,r,hl,hr]:
+    ?t = t(x,?l,?r) &
+    succeeds hbal(?l) & succeeds hbal(?r) &
+    succeeds tree_height(?l,?hl) &
+    succeeds tree_height(?r,?hr) &
+    succeeds almost_equal(?hl,?hr))],
+ ?t = nil \/
+ (ex [l,r,hl,hr]:
+   ?t = t(x,?l,?r) &
+   succeeds hbal(?l) & succeeds hbal(?r) &
+   succeeds tree_height(?l,?hl) &
+   succeeds tree_height(?r,?hr) &
+   succeeds almost_equal(?hl,?hr)))
+).
+
+:- lemma(hbal:node,
+all [node,l,r]: succeeds hbal(t(?node,?l,?r)) =>
+  (?node = x & succeeds hbal(?l) & succeeds hbal(?r)),
+assume(succeeds hbal(t(?node,?l,?r)),
+ [t(?node,?l,?r) = nil \/
+    (ex [l0,r0,hl,hr]:
+      t(?node,?l,?r) = t(x,?l0,?r0) &
+      succeeds hbal(?l0) & succeeds hbal(?r0) &
+      succeeds tree_height(?l0,?hl) &
+      succeeds tree_height(?r0,?hr) &
+      succeeds almost_equal(?hl,?hr)) by lemma(hbal:shape),
+  cases(
+   t(?node,?l,?r) = nil,
+   [ff],
+   ex [l0,r0,hl,hr]:
+     t(?node,?l,?r) = t(x,?l0,?r0) &
+     succeeds hbal(?l0) & succeeds hbal(?r0) &
+     succeeds tree_height(?l0,?hl) &
+     succeeds tree_height(?r0,?hr) &
+     succeeds almost_equal(?hl,?hr),
+   [exist([l0,r0,hl,hr],
+     t(?node,?l,?r) = t(x,?l0,?r0) &
+     succeeds hbal(?l0) & succeeds hbal(?r0) &
+     succeeds tree_height(?l0,?hl) &
+     succeeds tree_height(?r0,?hr) &
+     succeeds almost_equal(?hl,?hr),
+     [?node = x,
+      ?l = ?l0,
+      ?r = ?r0,
+      succeeds hbal(?l),
+      succeeds hbal(?r),
+      ?node = x & succeeds hbal(?l) & succeeds hbal(?r)],
+     ?node = x & succeeds hbal(?l) & succeeds hbal(?r))],
+   ?node = x & succeeds hbal(?l) & succeeds hbal(?r))],
+ ?node = x & succeeds hbal(?l) & succeeds hbal(?r))
+).
+
+:- lemma(hbal_tree:zero:complete,
+all t:
+  succeeds btree(?t) & succeeds tree_height(?t,0) & succeeds hbal(?t) =>
+  succeeds hbal_tree(0,?t),
+assume(succeeds btree(?t) & succeeds tree_height(?t,0) & succeeds hbal(?t),
+ [succeeds tree_height(?t,0),
+  ?t = nil by lemma(tree_height:zero),
+  succeeds hbal_tree(0,nil) by completion,
+  succeeds hbal_tree(0,?t)],
+ succeeds hbal_tree(0,?t))
+).
+
+:- lemma(hbal_tree:one:complete,
+all t:
+  succeeds btree(?t) & succeeds tree_height(?t,s(0)) & succeeds hbal(?t) =>
+  succeeds hbal_tree(s(0),?t),
+assume(succeeds btree(?t) & succeeds tree_height(?t,s(0)) & succeeds hbal(?t),
+ [succeeds tree_height(?t,s(0)),
+  succeeds hbal(?t),
+  ex [node,l,r,hl,hr]:
+    ?t = t(?node,?l,?r) &
+    succeeds tree_height(?l,?hl) &
+    succeeds tree_height(?r,?hr) &
+    succeeds max_nat(?hl,?hr,0) by lemma(tree_height:succ:shape),
+  exist([node,l,r,hl,hr],
+   ?t = t(?node,?l,?r) &
+   succeeds tree_height(?l,?hl) &
+   succeeds tree_height(?r,?hr) &
+   succeeds max_nat(?hl,?hr,0),
+   [?t = t(?node,?l,?r),
+    succeeds tree_height(?l,?hl),
+    succeeds tree_height(?r,?hr),
+    succeeds max_nat(?hl,?hr,0),
+    succeeds nat(?hl) by lemma(tree_height:types),
+    succeeds nat(?hr) by lemma(tree_height:types),
+    ?hl = 0 & ?hr = 0 by lemma(max_nat:zero),
+    ?hl = 0,
+    ?hr = 0,
+    succeeds tree_height(?l,0),
+    succeeds tree_height(?r,0),
+    ?l = nil by lemma(tree_height:zero),
+    ?r = nil by lemma(tree_height:zero),
+    ?t = t(?node,nil,nil),
+    succeeds hbal(t(?node,nil,nil)),
+    ?node = x & succeeds hbal(nil) & succeeds hbal(nil)
+      by lemma(hbal:node),
+    ?node = x,
+    ?t = t(x,nil,nil),
+    succeeds hbal_tree(s(0),t(x,nil,nil)) by completion,
+    succeeds hbal_tree(s(0),?t)],
+   succeeds hbal_tree(s(0),?t))],
+ succeeds hbal_tree(s(0),?t))
+).
+
+% ============================================================
+% 7. Children heights from hbal
+% ============================================================
+
+:- lemma(hbal:children,
+all [node,l,r,hl,hr]:
+  succeeds hbal(t(?node,?l,?r)) &
+  succeeds tree_height(?l,?hl) &
+  succeeds tree_height(?r,?hr) =>
+  (?node = x & succeeds hbal(?l) & succeeds hbal(?r) &
+   succeeds almost_equal(?hl,?hr)),
+assume(succeeds hbal(t(?node,?l,?r)) &
+       succeeds tree_height(?l,?hl) &
+       succeeds tree_height(?r,?hr),
+ [succeeds hbal(t(?node,?l,?r)),
+  succeeds tree_height(?l,?hl),
+  succeeds tree_height(?r,?hr),
+  ?node = x & succeeds hbal(?l) & succeeds hbal(?r) by lemma(hbal:node),
+  ?node = x,
+  succeeds hbal(?l),
+  succeeds hbal(?r),
+  t(?node,?l,?r) = nil \/
+    (ex [l0,r0,hl0,hr0]:
+      t(?node,?l,?r) = t(x,?l0,?r0) &
+      succeeds hbal(?l0) & succeeds hbal(?r0) &
+      succeeds tree_height(?l0,?hl0) &
+      succeeds tree_height(?r0,?hr0) &
+      succeeds almost_equal(?hl0,?hr0)) by lemma(hbal:shape),
+  cases(
+   t(?node,?l,?r) = nil,
+   [ff],
+   ex [l0,r0,hl0,hr0]:
+     t(?node,?l,?r) = t(x,?l0,?r0) &
+     succeeds hbal(?l0) & succeeds hbal(?r0) &
+     succeeds tree_height(?l0,?hl0) &
+     succeeds tree_height(?r0,?hr0) &
+     succeeds almost_equal(?hl0,?hr0),
+   [exist([l0,r0,hl0,hr0],
+     t(?node,?l,?r) = t(x,?l0,?r0) &
+     succeeds hbal(?l0) & succeeds hbal(?r0) &
+     succeeds tree_height(?l0,?hl0) &
+     succeeds tree_height(?r0,?hr0) &
+     succeeds almost_equal(?hl0,?hr0),
+     [?node = x,
+      ?l = ?l0,
+      ?r = ?r0,
+      succeeds tree_height(?l,?hl0),
+      succeeds tree_height(?r,?hr0),
+      ?hl = ?hl0 by lemma(tree_height:uniqueness),
+      ?hr = ?hr0 by lemma(tree_height:uniqueness),
+      succeeds almost_equal(?hl0,?hr0),
+      succeeds almost_equal(?hl,?hr),
+      ?node = x & succeeds hbal(?l) & succeeds hbal(?r) &
+        succeeds almost_equal(?hl,?hr)],
+     ?node = x & succeeds hbal(?l) & succeeds hbal(?r) &
+       succeeds almost_equal(?hl,?hr))],
+   ?node = x & succeeds hbal(?l) & succeeds hbal(?r) &
+     succeeds almost_equal(?hl,?hr))],
+ ?node = x & succeeds hbal(?l) & succeeds hbal(?r) &
+   succeeds almost_equal(?hl,?hr))
+).
+
+:- lemma(hbal_tree:step:complete,
+all [h,t]:
+  succeeds nat(?h) &
+  (all t0: succeeds btree(?t0) & succeeds tree_height(?t0,?h) &
+      succeeds hbal(?t0) => succeeds hbal_tree(?h,?t0)) &
+  (all t0: succeeds btree(?t0) & succeeds tree_height(?t0,s(?h)) &
+      succeeds hbal(?t0) => succeeds hbal_tree(s(?h),?t0)) &
+  succeeds btree(?t) &
+  succeeds tree_height(?t,s(s(?h))) &
+  succeeds hbal(?t) =>
+  succeeds hbal_tree(s(s(?h)),?t),
+assume(succeeds nat(?h) &
+       (all t0: succeeds btree(?t0) & succeeds tree_height(?t0,?h) &
+          succeeds hbal(?t0) => succeeds hbal_tree(?h,?t0)) &
+       (all t0: succeeds btree(?t0) & succeeds tree_height(?t0,s(?h)) &
+          succeeds hbal(?t0) => succeeds hbal_tree(s(?h),?t0)) &
+       succeeds btree(?t) &
+       succeeds tree_height(?t,s(s(?h))) &
+       succeeds hbal(?t),
+ [succeeds nat(?h),
+  all t0: succeeds btree(?t0) & succeeds tree_height(?t0,?h) &
+    succeeds hbal(?t0) => succeeds hbal_tree(?h,?t0),
+  all t0: succeeds btree(?t0) & succeeds tree_height(?t0,s(?h)) &
+    succeeds hbal(?t0) => succeeds hbal_tree(s(?h),?t0),
+  succeeds btree(?t),
+  succeeds tree_height(?t,s(s(?h))),
+  succeeds hbal(?t),
+  ex [node,l,r,hl,hr]:
+    ?t = t(?node,?l,?r) &
+    succeeds tree_height(?l,?hl) &
+    succeeds tree_height(?r,?hr) &
+    succeeds max_nat(?hl,?hr,s(?h)) by lemma(tree_height:succ:shape),
+  exist([node,l,r,hl,hr],
+    ?t = t(?node,?l,?r) &
+    succeeds tree_height(?l,?hl) &
+    succeeds tree_height(?r,?hr) &
+    succeeds max_nat(?hl,?hr,s(?h)),
+    [?t = t(?node,?l,?r),
+     succeeds tree_height(?l,?hl),
+     succeeds tree_height(?r,?hr),
+     succeeds max_nat(?hl,?hr,s(?h)),
+     succeeds hbal(t(?node,?l,?r)),
+     ?node = x & succeeds hbal(?l) & succeeds hbal(?r) &
+       succeeds almost_equal(?hl,?hr) by lemma(hbal:children),
+     ?node = x,
+     succeeds hbal(?l),
+     succeeds hbal(?r),
+     succeeds almost_equal(?hl,?hr),
+     ?t = t(x,?l,?r),
+     succeeds btree(?l) by lemma(hbal:btree),
+     succeeds btree(?r) by lemma(hbal:btree),
+     succeeds nat(?hl) by lemma(tree_height:types),
+     succeeds nat(?hr) by lemma(tree_height:types),
+     all [a,b]:
+       succeeds nat(?a) & succeeds nat(?b) &
+       succeeds almost_equal(?a,?b) &
+       succeeds max_nat(?a,?b,s(?h)) =>
+       ((?a = s(?h) & ?b = s(?h)) \/
+        (ex k: s(?h) = s(?k) &
+          ((?a = s(?h) & ?b = ?k) \/
+           (?a = ?k & ?b = s(?h))))) by lemma(max_nat:balanced_cases),
+     succeeds nat(?hl) & succeeds nat(?hr) &
+       succeeds almost_equal(?hl,?hr) &
+       succeeds max_nat(?hl,?hr,s(?h)) =>
+       ((?hl = s(?h) & ?hr = s(?h)) \/
+        (ex k: s(?h) = s(?k) &
+          ((?hl = s(?h) & ?hr = ?k) \/
+           (?hl = ?k & ?hr = s(?h))))),
+     succeeds nat(?hl) & succeeds nat(?hr) &
+       succeeds almost_equal(?hl,?hr) &
+       succeeds max_nat(?hl,?hr,s(?h)),
+     (?hl = s(?h) & ?hr = s(?h)) \/
+       (ex k: s(?h) = s(?k) &
+         ((?hl = s(?h) & ?hr = ?k) \/
+          (?hl = ?k & ?hr = s(?h)))),
+     cases(
+      [case(?hl = s(?h) & ?hr = s(?h),
+        [?hl = s(?h),
+         ?hr = s(?h),
+         succeeds tree_height(?l,s(?h)),
+         succeeds tree_height(?r,s(?h)),
+         all t0: succeeds btree(?t0) & succeeds tree_height(?t0,s(?h)) &
+           succeeds hbal(?t0) => succeeds hbal_tree(s(?h),?t0),
+         succeeds btree(?l) & succeeds tree_height(?l,s(?h)) &
+           succeeds hbal(?l) => succeeds hbal_tree(s(?h),?l),
+         succeeds btree(?l) & succeeds tree_height(?l,s(?h)) &
+           succeeds hbal(?l),
+         succeeds hbal_tree(s(?h),?l),
+         succeeds btree(?r) & succeeds tree_height(?r,s(?h)) &
+           succeeds hbal(?r) => succeeds hbal_tree(s(?h),?r),
+         succeeds btree(?r) & succeeds tree_height(?r,s(?h)) &
+           succeeds hbal(?r),
+         succeeds hbal_tree(s(?h),?r),
+         succeeds hbal_tree(s(s(?h)),t(x,?l,?r)) by completion,
+         succeeds hbal_tree(s(s(?h)),?t)]),
+       case(ex k: s(?h) = s(?k) &
+                ((?hl = s(?h) & ?hr = ?k) \/
+                 (?hl = ?k & ?hr = s(?h))),
+        [exist(k,
+          s(?h) = s(?k) &
+          ((?hl = s(?h) & ?hr = ?k) \/
+           (?hl = ?k & ?hr = s(?h))),
+          [s(?h) = s(?k),
+           ?k = ?h,
+           (?hl = s(?h) & ?hr = ?k) \/
+             (?hl = ?k & ?hr = s(?h)),
+           cases(
+            [case(?hl = s(?h) & ?hr = ?k,
+              [?hl = s(?h),
+               ?hr = ?k,
+               ?hr = ?h,
+               succeeds tree_height(?l,s(?h)),
+               succeeds tree_height(?r,?h),
+               all t0: succeeds btree(?t0) & succeeds tree_height(?t0,s(?h)) &
+                 succeeds hbal(?t0) => succeeds hbal_tree(s(?h),?t0),
+               succeeds btree(?l) & succeeds tree_height(?l,s(?h)) &
+                 succeeds hbal(?l) => succeeds hbal_tree(s(?h),?l),
+               succeeds btree(?l) & succeeds tree_height(?l,s(?h)) &
+                 succeeds hbal(?l),
+               succeeds hbal_tree(s(?h),?l),
+               all t0: succeeds btree(?t0) & succeeds tree_height(?t0,?h) &
+                 succeeds hbal(?t0) => succeeds hbal_tree(?h,?t0),
+               succeeds btree(?r) & succeeds tree_height(?r,?h) &
+                 succeeds hbal(?r) => succeeds hbal_tree(?h,?r),
+               succeeds btree(?r) & succeeds tree_height(?r,?h) &
+                 succeeds hbal(?r),
+               succeeds hbal_tree(?h,?r),
+               succeeds hbal_tree(s(s(?h)),t(x,?l,?r)) by completion,
+               succeeds hbal_tree(s(s(?h)),?t)]),
+             case(?hl = ?k & ?hr = s(?h),
+              [?hl = ?k,
+               ?hr = s(?h),
+               ?hl = ?h,
+               succeeds tree_height(?l,?h),
+               succeeds tree_height(?r,s(?h)),
+               all t0: succeeds btree(?t0) & succeeds tree_height(?t0,?h) &
+                 succeeds hbal(?t0) => succeeds hbal_tree(?h,?t0),
+               succeeds btree(?l) & succeeds tree_height(?l,?h) &
+                 succeeds hbal(?l) => succeeds hbal_tree(?h,?l),
+               succeeds btree(?l) & succeeds tree_height(?l,?h) &
+                 succeeds hbal(?l),
+               succeeds hbal_tree(?h,?l),
+               all t0: succeeds btree(?t0) & succeeds tree_height(?t0,s(?h)) &
+                 succeeds hbal(?t0) => succeeds hbal_tree(s(?h),?t0),
+               succeeds btree(?r) & succeeds tree_height(?r,s(?h)) &
+                 succeeds hbal(?r) => succeeds hbal_tree(s(?h),?r),
+               succeeds btree(?r) & succeeds tree_height(?r,s(?h)) &
+                 succeeds hbal(?r),
+               succeeds hbal_tree(s(?h),?r),
+               succeeds hbal_tree(s(s(?h)),t(x,?l,?r)) by completion,
+               succeeds hbal_tree(s(s(?h)),?t)])],
+            succeeds hbal_tree(s(s(?h)),?t))],
+          succeeds hbal_tree(s(s(?h)),?t))])],
+      succeeds hbal_tree(s(s(?h)),?t)),
+     succeeds hbal_tree(s(s(?h)),?t)],
+    succeeds hbal_tree(s(s(?h)),?t))],
+ succeeds hbal_tree(s(s(?h)),?t))
+).
+
+:- theorem(hbal_tree:complete,
+all h: succeeds nat(?h) =>
+  ((all t: succeeds btree(?t) & succeeds tree_height(?t,?h) &
+      succeeds hbal(?t) => succeeds hbal_tree(?h,?t)) &
+   (all t: succeeds btree(?t) & succeeds tree_height(?t,s(?h)) &
+      succeeds hbal(?t) => succeeds hbal_tree(s(?h),?t))),
+induction(
+ [all h: succeeds nat(?h) =>
+   ((all t: succeeds btree(?t) & succeeds tree_height(?t,?h) &
+       succeeds hbal(?t) => succeeds hbal_tree(?h,?t)) &
+    (all t: succeeds btree(?t) & succeeds tree_height(?t,s(?h)) &
+       succeeds hbal(?t) => succeeds hbal_tree(s(?h),?t)))],
+ [step([],
+   [],
+   [assume(succeeds btree(?t) & succeeds tree_height(?t,0) &
+           succeeds hbal(?t),
+     [succeeds btree(?t) & succeeds tree_height(?t,0) & succeeds hbal(?t),
+      succeeds hbal_tree(0,?t) by lemma(hbal_tree:zero:complete)],
+     succeeds hbal_tree(0,?t)),
+    all t: succeeds btree(?t) & succeeds tree_height(?t,0) &
+      succeeds hbal(?t) => succeeds hbal_tree(0,?t),
+    assume(succeeds btree(?t) & succeeds tree_height(?t,s(0)) &
+           succeeds hbal(?t),
+     [succeeds btree(?t) & succeeds tree_height(?t,s(0)) & succeeds hbal(?t),
+      succeeds hbal_tree(s(0),?t) by lemma(hbal_tree:one:complete)],
+     succeeds hbal_tree(s(0),?t)),
+    all t: succeeds btree(?t) & succeeds tree_height(?t,s(0)) &
+      succeeds hbal(?t) => succeeds hbal_tree(s(0),?t),
+    (all t: succeeds btree(?t) & succeeds tree_height(?t,0) &
+       succeeds hbal(?t) => succeeds hbal_tree(0,?t)) &
+    (all t: succeeds btree(?t) & succeeds tree_height(?t,s(0)) &
+       succeeds hbal(?t) => succeeds hbal_tree(s(0),?t))],
+   (all t: succeeds btree(?t) & succeeds tree_height(?t,0) &
+      succeeds hbal(?t) => succeeds hbal_tree(0,?t)) &
+   (all t: succeeds btree(?t) & succeeds tree_height(?t,s(0)) &
+      succeeds hbal(?t) => succeeds hbal_tree(s(0),?t))),
+  step([h],
+   [
+    (all t: succeeds btree(?t) & succeeds tree_height(?t,?h) &
+       succeeds hbal(?t) => succeeds hbal_tree(?h,?t)) &
+    (all t: succeeds btree(?t) & succeeds tree_height(?t,s(?h)) &
+       succeeds hbal(?t) => succeeds hbal_tree(s(?h),?t)),
+    succeeds nat(?h)],
+   [all t: succeeds btree(?t) & succeeds tree_height(?t,?h) &
+      succeeds hbal(?t) => succeeds hbal_tree(?h,?t),
+    all t: succeeds btree(?t) & succeeds tree_height(?t,s(?h)) &
+      succeeds hbal(?t) => succeeds hbal_tree(s(?h),?t),
+    assume(succeeds btree(?t) & succeeds tree_height(?t,s(s(?h))) &
+           succeeds hbal(?t),
+     [succeeds btree(?t) & succeeds tree_height(?t,s(s(?h))) &
+        succeeds hbal(?t),
+      all [h0,t0]:
+        succeeds nat(?h0) &
+        (all t1: succeeds btree(?t1) & succeeds tree_height(?t1,?h0) &
+          succeeds hbal(?t1) => succeeds hbal_tree(?h0,?t1)) &
+        (all t1: succeeds btree(?t1) &
+          succeeds tree_height(?t1,s(?h0)) &
+          succeeds hbal(?t1) => succeeds hbal_tree(s(?h0),?t1)) &
+        succeeds btree(?t0) &
+        succeeds tree_height(?t0,s(s(?h0))) &
+        succeeds hbal(?t0) =>
+        succeeds hbal_tree(s(s(?h0)),?t0)
+        by lemma(hbal_tree:step:complete),
+      succeeds nat(?h) &
+        (all t1: succeeds btree(?t1) & succeeds tree_height(?t1,?h) &
+          succeeds hbal(?t1) => succeeds hbal_tree(?h,?t1)) &
+        (all t1: succeeds btree(?t1) &
+          succeeds tree_height(?t1,s(?h)) &
+          succeeds hbal(?t1) => succeeds hbal_tree(s(?h),?t1)) &
+        succeeds btree(?t) &
+        succeeds tree_height(?t,s(s(?h))) &
+        succeeds hbal(?t) =>
+        succeeds hbal_tree(s(s(?h)),?t),
+      succeeds nat(?h) &
+        (all t1: succeeds btree(?t1) & succeeds tree_height(?t1,?h) &
+          succeeds hbal(?t1) => succeeds hbal_tree(?h,?t1)) &
+        (all t1: succeeds btree(?t1) &
+          succeeds tree_height(?t1,s(?h)) &
+          succeeds hbal(?t1) => succeeds hbal_tree(s(?h),?t1)) &
+        succeeds btree(?t) &
+        succeeds tree_height(?t,s(s(?h))) &
+        succeeds hbal(?t),
+      succeeds hbal_tree(s(s(?h)),?t)],
+     succeeds hbal_tree(s(s(?h)),?t)),
+    all t: succeeds btree(?t) & succeeds tree_height(?t,s(s(?h))) &
+      succeeds hbal(?t) => succeeds hbal_tree(s(s(?h)),?t),
+    (all t: succeeds btree(?t) & succeeds tree_height(?t,s(?h)) &
+       succeeds hbal(?t) => succeeds hbal_tree(s(?h),?t)) &
+    (all t: succeeds btree(?t) & succeeds tree_height(?t,s(s(?h))) &
+       succeeds hbal(?t) => succeeds hbal_tree(s(s(?h)),?t))],
+   (all t: succeeds btree(?t) & succeeds tree_height(?t,s(?h)) &
+      succeeds hbal(?t) => succeeds hbal_tree(s(?h),?t)) &
+   (all t: succeeds btree(?t) & succeeds tree_height(?t,s(s(?h))) &
+      succeeds hbal(?t) => succeeds hbal_tree(s(s(?h)),?t)))])
+).
+
+:- corollary(hbal_tree:sound:single,
+all [h,t]:
+  succeeds nat(?h) & succeeds hbal_tree(?h,?t) =>
+  (succeeds btree(?t) & succeeds tree_height(?t,?h) & succeeds hbal(?t)),
+assume(succeeds nat(?h) & succeeds hbal_tree(?h,?t),
+ [succeeds nat(?h),
+  succeeds hbal_tree(?h,?t),
+  all h0: succeeds nat(?h0) =>
+    ((all t0: succeeds hbal_tree(?h0,?t0) =>
+        (succeeds btree(?t0) & succeeds tree_height(?t0,?h0) & succeeds hbal(?t0))) &
+     (all t0: succeeds hbal_tree(s(?h0),?t0) =>
+        (succeeds btree(?t0) & succeeds tree_height(?t0,s(?h0)) &
+         succeeds hbal(?t0)))) by lemma(hbal_tree:sound),
+  succeeds nat(?h) =>
+    ((all t0: succeeds hbal_tree(?h,?t0) =>
+        (succeeds btree(?t0) & succeeds tree_height(?t0,?h) & succeeds hbal(?t0))) &
+     (all t0: succeeds hbal_tree(s(?h),?t0) =>
+        (succeeds btree(?t0) & succeeds tree_height(?t0,s(?h)) &
+         succeeds hbal(?t0)))),
+  (all t0: succeeds hbal_tree(?h,?t0) =>
+     (succeeds btree(?t0) & succeeds tree_height(?t0,?h) & succeeds hbal(?t0))) &
+  (all t0: succeeds hbal_tree(s(?h),?t0) =>
+     (succeeds btree(?t0) & succeeds tree_height(?t0,s(?h)) &
+      succeeds hbal(?t0))),
+  all t0: succeeds hbal_tree(?h,?t0) =>
+    (succeeds btree(?t0) & succeeds tree_height(?t0,?h) & succeeds hbal(?t0)),
+  succeeds hbal_tree(?h,?t) =>
+    (succeeds btree(?t) & succeeds tree_height(?t,?h) & succeeds hbal(?t)),
+  succeeds btree(?t) & succeeds tree_height(?t,?h) & succeeds hbal(?t)],
+ succeeds btree(?t) & succeeds tree_height(?t,?h) & succeeds hbal(?t))
+).
+
+:- corollary(hbal_tree:complete:single,
+all [h,t]:
+  succeeds nat(?h) & succeeds btree(?t) &
+  succeeds tree_height(?t,?h) & succeeds hbal(?t) =>
+  succeeds hbal_tree(?h,?t),
+assume(succeeds nat(?h) & succeeds btree(?t) &
+       succeeds tree_height(?t,?h) & succeeds hbal(?t),
+ [succeeds nat(?h),
+  succeeds btree(?t),
+  succeeds tree_height(?t,?h),
+  succeeds hbal(?t),
+  all h0: succeeds nat(?h0) =>
+    ((all t0: succeeds btree(?t0) & succeeds tree_height(?t0,?h0) &
+        succeeds hbal(?t0) => succeeds hbal_tree(?h0,?t0)) &
+     (all t0: succeeds btree(?t0) & succeeds tree_height(?t0,s(?h0)) &
+        succeeds hbal(?t0) => succeeds hbal_tree(s(?h0),?t0)))
+    by theorem(hbal_tree:complete),
+  succeeds nat(?h) =>
+    ((all t0: succeeds btree(?t0) & succeeds tree_height(?t0,?h) &
+        succeeds hbal(?t0) => succeeds hbal_tree(?h,?t0)) &
+     (all t0: succeeds btree(?t0) & succeeds tree_height(?t0,s(?h)) &
+        succeeds hbal(?t0) => succeeds hbal_tree(s(?h),?t0))),
+  (all t0: succeeds btree(?t0) & succeeds tree_height(?t0,?h) &
+     succeeds hbal(?t0) => succeeds hbal_tree(?h,?t0)) &
+  (all t0: succeeds btree(?t0) & succeeds tree_height(?t0,s(?h)) &
+     succeeds hbal(?t0) => succeeds hbal_tree(s(?h),?t0)),
+  all t0: succeeds btree(?t0) & succeeds tree_height(?t0,?h) &
+    succeeds hbal(?t0) => succeeds hbal_tree(?h,?t0),
+  succeeds btree(?t) & succeeds tree_height(?t,?h) & succeeds hbal(?t) =>
+    succeeds hbal_tree(?h,?t),
+  succeeds btree(?t) & succeeds tree_height(?t,?h) & succeeds hbal(?t),
+  succeeds hbal_tree(?h,?t)],
+ succeeds hbal_tree(?h,?t))
+).
+
+:- theorem(hbal_tree:specification,
+all [h,t]: succeeds nat(?h) =>
+  (succeeds hbal_tree(?h,?t) <=>
+   (succeeds btree(?t) & succeeds tree_height(?t,?h) & succeeds hbal(?t))),
+assume(succeeds nat(?h),
+ [succeeds nat(?h),
+  assume(succeeds hbal_tree(?h,?t),
+   [succeeds nat(?h) & succeeds hbal_tree(?h,?t),
+    succeeds btree(?t) & succeeds tree_height(?t,?h) & succeeds hbal(?t)
+      by corollary(hbal_tree:sound:single)],
+   succeeds btree(?t) & succeeds tree_height(?t,?h) & succeeds hbal(?t)),
+  assume(succeeds btree(?t) & succeeds tree_height(?t,?h) & succeeds hbal(?t),
+   [succeeds nat(?h) & succeeds btree(?t) &
+      succeeds tree_height(?t,?h) & succeeds hbal(?t),
+    succeeds hbal_tree(?h,?t) by corollary(hbal_tree:complete:single)],
+   succeeds hbal_tree(?h,?t)),
+  succeeds hbal_tree(?h,?t) <=>
+    (succeeds btree(?t) & succeeds tree_height(?t,?h) & succeeds hbal(?t))],
+ succeeds hbal_tree(?h,?t) <=>
+   (succeeds btree(?t) & succeeds tree_height(?t,?h) & succeeds hbal(?t)))
+).
+
+:- bye(p59).
