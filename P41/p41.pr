@@ -1,0 +1,813 @@
+/* p41.pr — Formal proofs for P41: A list of Goldbach compositions */
+
+:- initialize.
+
+:- tex_file($(tmp)/p41).
+:- thm_file($(tmp)/p41).
+
+:- needs_gr($(tmp)/p41).
+:- needs_gr($(tmp)/p40).           % goldbach/2
+:- needs_thm($(tmp)/p40).
+:- needs_gr($(tmp)/p39).           % range:nat
+:- needs_thm($(tmp)/p39).
+:- needs_gr($(tmp)/p22).           % range/3
+:- needs_thm($(tmp)/p22).
+:- needs_gr($(tmp)/p31).           % is_prime/1
+:- needs_thm($(tmp)/p31).
+:- needs_gr($(tmp)/p19).
+:- needs_gr($(tmp)/p17).
+:- needs_gr($(tmp)/p04).
+:- needs_gr($(lib)/nat/nat).
+:- needs_thm($(lib)/nat/nat).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/list/list).
+:- needs_gr($(lib)/nat/gcd).
+:- needs_thm($(tmp)/gcd).
+
+% ============================================================
+% Part A. even/1 and big_even/1
+% ============================================================
+
+:- lemma(even:termination,
+all n: succeeds nat(?n) => terminates even(?n) & terminates even(s(?n)),
+induction(
+ [all n: succeeds nat(?n) => terminates even(?n) & terminates even(s(?n))],
+ [step([], [],
+   [terminates even(0) by completion, terminates even(s(0)) by completion],
+   terminates even(0) & terminates even(s(0))),
+  step([n],
+   [terminates even(?n) & terminates even(s(?n)), succeeds nat(?n)],
+   [terminates even(s(s(?n))) by completion],
+   terminates even(s(?n)) & terminates even(s(s(?n))))])
+).
+
+:- lemma(big_even:termination,
+all n: succeeds nat(?n) => terminates big_even(?n),
+assume(succeeds nat(?n),
+ [succeeds nat(0), succeeds nat(s(0)), succeeds nat(s(s(0))),
+  succeeds nat(s(s(s(0)))), succeeds nat(s(s(s(s(0))))),
+  terminates s(s(s(s(0)))) @=< ?n by lemma(leq:termination:1),
+  terminates even(?n) & terminates even(s(?n)) by lemma(even:termination),
+  terminates (s(s(s(s(0)))) @=< ?n & even(?n)),
+  terminates big_even(?n) by completion],
+ terminates big_even(?n))
+).
+
+% ============================================================
+% Part B. gb_evens/2
+% ============================================================
+
+:- lemma(gb_evens:sound,
+all [r,l]: succeeds gb_evens(?r,?l) =>
+  (all e: succeeds member(?e,?l) =>
+    (ex [n0,p,q]: ?e = [?n0,?p,?q] & succeeds member(?n0,?r) & succeeds big_even(?n0) &
+     succeeds plus(?p,?q,?n0) & succeeds is_prime(?p) & succeeds is_prime(?q))),
+induction(
+ [all [r,l]: succeeds gb_evens(?r,?l) =>
+   (all e: succeeds member(?e,?l) =>
+    (ex [n0,p,q]: ?e = [?n0,?p,?q] & succeeds member(?n0,?r) & succeeds big_even(?n0) &
+     succeeds plus(?p,?q,?n0) & succeeds is_prime(?p) & succeeds is_prime(?q)))],
+ [step([], [],
+   assume(succeeds member(?e,[]),
+    [def succeeds member(?e,[]) by completion, ff],
+    (ex [n0,p,q]: ?e = [?n0,?p,?q] & succeeds member(?n0,[]) & succeeds big_even(?n0) &
+     succeeds plus(?p,?q,?n0) & succeeds is_prime(?p) & succeeds is_prime(?q))),
+   all e: succeeds member(?e,[]) =>
+    (ex [n0,p,q]: ?e = [?n0,?p,?q] & succeeds member(?n0,[]) & succeeds big_even(?n0) &
+     succeeds plus(?p,?q,?n0) & succeeds is_prime(?p) & succeeds is_prime(?q))),
+  step([n,ns,l,g,l1],
+   [all e: succeeds member(?e,?l1) =>
+    (ex [n0,p,q]: ?e = [?n0,?p,?q] & succeeds member(?n0,?ns) & succeeds big_even(?n0) &
+     succeeds plus(?p,?q,?n0) & succeeds is_prime(?p) & succeeds is_prime(?q)),
+    succeeds big_even(?n) & succeeds goldbach(?n,?g) & ?l = [[?n|?g]|?l1] \/
+     fails big_even(?n) & ?l = ?l1,
+    succeeds gb_evens(?ns,?l1)],
+   assume(succeeds member(?e,?l),
+    cases(
+     succeeds big_even(?n) & succeeds goldbach(?n,?g) & ?l = [[?n|?g]|?l1],
+     [ex [p,q]: ?g = [?p,?q] & succeeds plus(?p,?q,?n) &
+   succeeds is_prime(?p) & succeeds is_prime(?q) &
+   (all [c,d]: succeeds s(s(0)) @=< ?c & succeeds ?c @< ?p & succeeds plus(?c,?d,?n) =>
+     fails prime_pair(?c,?d)) by theorem(goldbach:sound),
+      exist([p,q],
+       ?g = [?p,?q] & succeeds plus(?p,?q,?n) &
+       succeeds is_prime(?p) & succeeds is_prime(?q) &
+       (all [c,d]: succeeds s(s(0)) @=< ?c & succeeds ?c @< ?p & succeeds plus(?c,?d,?n) =>
+         fails prime_pair(?c,?d)),
+       [succeeds member(?e,[[?n|?g]|?l1]),
+        def succeeds member(?e,[[?n|?g]|?l1]) by completion,
+        cases(
+         ?e = [?n|?g],
+         [?e = [?n,?p,?q],
+          succeeds member(?n,[?n|?ns]),
+          ?e = [?n,?p,?q] & succeeds member(?n,[?n|?ns]) & succeeds big_even(?n) &
+          succeeds plus(?p,?q,?n) & succeeds is_prime(?p) & succeeds is_prime(?q)],
+         succeeds member(?e,?l1),
+         [(ex [n0,p,q]: ?e = [?n0,?p,?q] & succeeds member(?n0,?ns) & succeeds big_even(?n0) &
+     succeeds plus(?p,?q,?n0) & succeeds is_prime(?p) & succeeds is_prime(?q)),
+          exist([n0,p1,q1],
+           ?e = [?n0,?p1,?q1] & succeeds member(?n0,?ns) & succeeds big_even(?n0) &
+           succeeds plus(?p1,?q1,?n0) & succeeds is_prime(?p1) & succeeds is_prime(?q1),
+           [succeeds member(?n0,[?n|?ns])],
+           (ex [n0,p,q]: ?e = [?n0,?p,?q] & succeeds member(?n0,[?n|?ns]) & succeeds big_even(?n0) &
+     succeeds plus(?p,?q,?n0) & succeeds is_prime(?p) & succeeds is_prime(?q)))],
+         (ex [n0,p,q]: ?e = [?n0,?p,?q] & succeeds member(?n0,[?n|?ns]) & succeeds big_even(?n0) &
+     succeeds plus(?p,?q,?n0) & succeeds is_prime(?p) & succeeds is_prime(?q)))],
+       (ex [n0,p,q]: ?e = [?n0,?p,?q] & succeeds member(?n0,[?n|?ns]) & succeeds big_even(?n0) &
+     succeeds plus(?p,?q,?n0) & succeeds is_prime(?p) & succeeds is_prime(?q)))],
+     fails big_even(?n) & ?l = ?l1,
+     [succeeds member(?e,?l1),
+      (ex [n0,p,q]: ?e = [?n0,?p,?q] & succeeds member(?n0,?ns) & succeeds big_even(?n0) &
+     succeeds plus(?p,?q,?n0) & succeeds is_prime(?p) & succeeds is_prime(?q)),
+      exist([n0,p1,q1],
+       ?e = [?n0,?p1,?q1] & succeeds member(?n0,?ns) & succeeds big_even(?n0) &
+       succeeds plus(?p1,?q1,?n0) & succeeds is_prime(?p1) & succeeds is_prime(?q1),
+       [succeeds member(?n0,[?n|?ns])],
+       (ex [n0,p,q]: ?e = [?n0,?p,?q] & succeeds member(?n0,[?n|?ns]) & succeeds big_even(?n0) &
+     succeeds plus(?p,?q,?n0) & succeeds is_prime(?p) & succeeds is_prime(?q)))],
+     (ex [n0,p,q]: ?e = [?n0,?p,?q] & succeeds member(?n0,[?n|?ns]) & succeeds big_even(?n0) &
+     succeeds plus(?p,?q,?n0) & succeeds is_prime(?p) & succeeds is_prime(?q))),
+    (ex [n0,p,q]: ?e = [?n0,?p,?q] & succeeds member(?n0,[?n|?ns]) & succeeds big_even(?n0) &
+     succeeds plus(?p,?q,?n0) & succeeds is_prime(?p) & succeeds is_prime(?q))),
+   all e: succeeds member(?e,?l) =>
+    (ex [n0,p,q]: ?e = [?n0,?p,?q] & succeeds member(?n0,[?n|?ns]) & succeeds big_even(?n0) &
+     succeeds plus(?p,?q,?n0) & succeeds is_prime(?p) & succeeds is_prime(?q)))])
+).
+
+:- lemma(gb_evens:complete,
+all [r,l]: succeeds gb_evens(?r,?l) =>
+  (all [m,g0]: succeeds member(?m,?r) & succeeds big_even(?m) & succeeds goldbach(?m,?g0) =>
+    succeeds member([?m|?g0],?l)),
+induction(
+ [all [r,l]: succeeds gb_evens(?r,?l) =>
+   (all [m,g0]: succeeds member(?m,?r) & succeeds big_even(?m) & succeeds goldbach(?m,?g0) =>
+    succeeds member([?m|?g0],?l))],
+ [step([], [],
+   assume(succeeds member(?m,[]) & succeeds big_even(?m) & succeeds goldbach(?m,?g0),
+    [def succeeds member(?m,[]) by completion, ff],
+    succeeds member([?m|?g0],[])),
+   all [m,g0]: succeeds member(?m,[]) & succeeds big_even(?m) & succeeds goldbach(?m,?g0) =>
+    succeeds member([?m|?g0],[])),
+  step([n,ns,l,g,l1],
+   [all [m,g0]: succeeds member(?m,?ns) & succeeds big_even(?m) & succeeds goldbach(?m,?g0) =>
+    succeeds member([?m|?g0],?l1),
+    succeeds big_even(?n) & succeeds goldbach(?n,?g) & ?l = [[?n|?g]|?l1] \/
+     fails big_even(?n) & ?l = ?l1,
+    succeeds gb_evens(?ns,?l1)],
+   assume(succeeds member(?m,[?n|?ns]) & succeeds big_even(?m) & succeeds goldbach(?m,?g0),
+    [def succeeds member(?m,[?n|?ns]) by completion,
+     cases(
+      ?m = ?n,
+      cases(
+       succeeds big_even(?n) & succeeds goldbach(?n,?g) & ?l = [[?n|?g]|?l1],
+       [succeeds goldbach(?n,?g0),
+        ?g = ?g0 by theorem(goldbach:uniqueness),
+        succeeds member([?n|?g],[[?n|?g]|?l1]),
+        succeeds member([?m|?g0],?l)],
+       fails big_even(?n) & ?l = ?l1,
+       [succeeds big_even(?n), ff],
+       succeeds member([?m|?g0],?l)),
+      succeeds member(?m,?ns),
+      [succeeds member([?m|?g0],?l1),
+       cases(
+        succeeds big_even(?n) & succeeds goldbach(?n,?g) & ?l = [[?n|?g]|?l1],
+        [succeeds member([?m|?g0],[[?n|?g]|?l1]), succeeds member([?m|?g0],?l)],
+        fails big_even(?n) & ?l = ?l1,
+        succeeds member([?m|?g0],?l),
+        succeeds member([?m|?g0],?l))],
+      succeeds member([?m|?g0],?l))],
+    succeeds member([?m|?g0],?l)),
+   all [m,g0]: succeeds member(?m,[?n|?ns]) & succeeds big_even(?m) & succeeds goldbach(?m,?g0) =>
+    succeeds member([?m|?g0],?l))])
+).
+
+:- lemma(gb_evens:types,
+all [r,l]: succeeds gb_evens(?r,?l) => succeeds list(?l),
+induction(
+ [all [r,l]: succeeds gb_evens(?r,?l) => succeeds list(?l)],
+ [step([], [], [], succeeds list([])),
+  step([n,ns,l,g,l1],
+   [succeeds list(?l1), succeeds big_even(?n) & succeeds goldbach(?n,?g) & ?l = [[?n|?g]|?l1] \/
+     fails big_even(?n) & ?l = ?l1, succeeds gb_evens(?ns,?l1)],
+   cases(
+    succeeds big_even(?n) & succeeds goldbach(?n,?g) & ?l = [[?n|?g]|?l1], succeeds list(?l),
+    fails big_even(?n) & ?l = ?l1, succeeds list(?l),
+    succeeds list(?l)),
+   succeeds list(?l))])
+).
+
+:- lemma(gb_evens:ground,
+all [r,l]: succeeds gb_evens(?r,?l) & gr(?r) => gr(?l),
+[induction(
+  [all [r,l]: succeeds gb_evens(?r,?l) => gr(?r) => gr(?l)],
+  [step([], [], [], gr([]) => gr([])),
+   step([n,ns,l,g,l1],
+    [gr(?ns) => gr(?l1), succeeds big_even(?n) & succeeds goldbach(?n,?g) & ?l = [[?n|?g]|?l1] \/
+     fails big_even(?n) & ?l = ?l1, succeeds gb_evens(?ns,?l1)],
+    assume(gr([?n|?ns]),
+     [gr(?n), gr(?ns), gr(?l1),
+      cases(
+       succeeds big_even(?n) & succeeds goldbach(?n,?g) & ?l = [[?n|?g]|?l1],
+       [gr(?g) by lemma(goldbach:ground), gr([[?n|?g]|?l1]), gr(?l)],
+       fails big_even(?n) & ?l = ?l1,
+       gr(?l),
+       gr(?l))],
+     gr(?l)),
+    gr([?n|?ns]) => gr(?l))]),
+ assume(succeeds gb_evens(?r,?l) & gr(?r), [gr(?r) => gr(?l), gr(?l)], gr(?l))]
+).
+
+:- lemma(gb_evens:termination,
+all [r,l]: succeeds list(?r) & (all x: succeeds member(?x,?r) => succeeds nat(?x)) => terminates gb_evens(?r,?l),
+[induction(
+  [all r: succeeds list(?r) => (all x: succeeds member(?x,?r) => succeeds nat(?x)) => (all l: terminates gb_evens(?r,?l))],
+  [step([], [],
+    assume((all x: succeeds member(?x,[]) => succeeds nat(?x)), terminates gb_evens([],?l) by completion, all l: terminates gb_evens([],?l)),
+    (all x: succeeds member(?x,[]) => succeeds nat(?x)) => (all l: terminates gb_evens([],?l))),
+   step([n,ns],
+    [(all x: succeeds member(?x,?ns) => succeeds nat(?x)) => (all l: terminates gb_evens(?ns,?l)), succeeds list(?ns)],
+    assume((all y: succeeds member(?y,[?n|?ns]) => succeeds nat(?y)),
+     [succeeds member(?n,[?n|?ns]),
+      succeeds nat(?n),
+      assume(succeeds member(?x,?ns),
+       [succeeds member(?x,[?n|?ns]), succeeds nat(?x)],
+       succeeds nat(?x)),
+      all l: terminates gb_evens(?ns,?l),
+      terminates big_even(?n) by lemma(big_even:termination),
+      gr(?n) by lemma(nat:ground),
+      assume(succeeds big_even(?n),
+       terminates goldbach(?n,?g) by theorem(goldbach:termination),
+       terminates goldbach(?n,?g)),
+      terminates (big_even(?n) & goldbach(?n,?g) & ?l = [[?n|?g]|?l1]),
+      terminates (~ big_even(?n) & ?l = ?l1),
+      terminates gb_evens(?ns,?l1),
+      terminates ((big_even(?n) & goldbach(?n,?g) & ?l = [[?n|?g]|?l1] \/
+                   ~ big_even(?n) & ?l = ?l1) & gb_evens(?ns,?l1)),
+      all [g,l1]: terminates ((big_even(?n) & goldbach(?n,?g) & ?l = [[?n|?g]|?l1] \/
+                   ~ big_even(?n) & ?l = ?l1) & gb_evens(?ns,?l1)),
+      terminates gb_evens([?n|?ns],?l) by completion],
+     all l: terminates gb_evens([?n|?ns],?l)),
+    (all y: succeeds member(?y,[?n|?ns]) => succeeds nat(?y)) => (all l: terminates gb_evens([?n|?ns],?l)))]),
+ assume(succeeds list(?r) & (all x: succeeds member(?x,?r) => succeeds nat(?x)),
+  [(all x: succeeds member(?x,?r) => succeeds nat(?x)) => (all l: terminates gb_evens(?r,?l)), terminates gb_evens(?r,?l)],
+  terminates gb_evens(?r,?l))]
+).
+
+:- lemma(gb_evens:existence,
+all r: succeeds list(?r) & (all x: succeeds member(?x,?r) => succeeds nat(?x)) & (all m: succeeds member(?m,?r) & succeeds big_even(?m) => (ex g: succeeds goldbach(?m,?g))) => (ex l: succeeds gb_evens(?r,?l)),
+[induction(
+  [all r: succeeds list(?r) => (all x: succeeds member(?x,?r) => succeeds nat(?x)) & (all m: succeeds member(?m,?r) & succeeds big_even(?m) => (ex g: succeeds goldbach(?m,?g))) => (ex l: succeeds gb_evens(?r,?l))],
+  [step([], [],
+    assume((all x: succeeds member(?x,[]) => succeeds nat(?x)) & (all m: succeeds member(?m,[]) & succeeds big_even(?m) => (ex g: succeeds goldbach(?m,?g))),
+     [succeeds gb_evens([],[]), ex l: succeeds gb_evens([],?l)],
+     ex l: succeeds gb_evens([],?l)),
+    (all x: succeeds member(?x,[]) => succeeds nat(?x)) & (all m: succeeds member(?m,[]) & succeeds big_even(?m) => (ex g: succeeds goldbach(?m,?g))) => (ex l: succeeds gb_evens([],?l))),
+   step([n,ns],
+    [(all x: succeeds member(?x,?ns) => succeeds nat(?x)) & (all m: succeeds member(?m,?ns) & succeeds big_even(?m) => (ex g: succeeds goldbach(?m,?g))) => (ex l: succeeds gb_evens(?ns,?l)), succeeds list(?ns)],
+    assume((all y: succeeds member(?y,[?n|?ns]) => succeeds nat(?y)) & (all m: succeeds member(?m,[?n|?ns]) & succeeds big_even(?m) => (ex g: succeeds goldbach(?m,?g))),
+     [succeeds member(?n,[?n|?ns]),
+      succeeds nat(?n),
+      assume(succeeds member(?x,?ns),
+       [succeeds member(?x,[?n|?ns]), succeeds nat(?x)],
+       succeeds nat(?x)),
+      assume(succeeds member(?m,?ns) & succeeds big_even(?m),
+       [succeeds member(?m,[?n|?ns]), ex g: succeeds goldbach(?m,?g)],
+       ex g: succeeds goldbach(?m,?g)),
+      ex l: succeeds gb_evens(?ns,?l),
+      exist(l1, succeeds gb_evens(?ns,?l1),
+       [terminates big_even(?n) by lemma(big_even:termination),
+        succeeds big_even(?n) \/ fails big_even(?n),
+        cases(
+         succeeds big_even(?n),
+         [ex g: succeeds goldbach(?n,?g),
+          exist(g, succeeds goldbach(?n,?g),
+           [[[?n|?g]|?l1] = [[?n|?g]|?l1],
+            succeeds gb_evens([?n|?ns],[[?n|?g]|?l1]) by sld,
+            ex l: succeeds gb_evens([?n|?ns],?l)],
+           ex l: succeeds gb_evens([?n|?ns],?l))],
+         fails big_even(?n),
+         [?l1 = ?l1,
+          succeeds gb_evens([?n|?ns],?l1) by sld,
+          ex l: succeeds gb_evens([?n|?ns],?l)],
+         ex l: succeeds gb_evens([?n|?ns],?l))],
+       ex l: succeeds gb_evens([?n|?ns],?l))],
+     ex l: succeeds gb_evens([?n|?ns],?l)),
+    (all y: succeeds member(?y,[?n|?ns]) => succeeds nat(?y)) & (all m: succeeds member(?m,[?n|?ns]) & succeeds big_even(?m) => (ex g: succeeds goldbach(?m,?g))) => (ex l: succeeds gb_evens([?n|?ns],?l)))]),
+ assume(succeeds list(?r) & (all x: succeeds member(?x,?r) => succeeds nat(?x)) & (all m: succeeds member(?m,?r) & succeeds big_even(?m) => (ex g: succeeds goldbach(?m,?g))),
+  [(all x: succeeds member(?x,?r) => succeeds nat(?x)) & (all m: succeeds member(?m,?r) & succeeds big_even(?m) => (ex g: succeeds goldbach(?m,?g))) => (ex l: succeeds gb_evens(?r,?l)), ex l: succeeds gb_evens(?r,?l)],
+  ex l: succeeds gb_evens(?r,?l))]
+).
+
+:- lemma(gb_evens:uniqueness,
+all [r,l1,l2]: succeeds gb_evens(?r,?l1) & succeeds gb_evens(?r,?l2) => ?l1 = ?l2,
+[induction(
+  [all [r,l1]: succeeds gb_evens(?r,?l1) => (all l2: succeeds gb_evens(?r,?l2) => ?l1 = ?l2)],
+  [step([], [],
+    assume(succeeds gb_evens([],?l2), [def succeeds gb_evens([],?l2) by completion], [] = ?l2),
+    all l2: succeeds gb_evens([],?l2) => [] = ?l2),
+   step([n,ns,l,g,l1],
+    [all l2: succeeds gb_evens(?ns,?l2) => ?l1 = ?l2, succeeds big_even(?n) & succeeds goldbach(?n,?g) & ?l = [[?n|?g]|?l1] \/
+     fails big_even(?n) & ?l = ?l1, succeeds gb_evens(?ns,?l1)],
+    assume(succeeds gb_evens([?n|?ns],?l2),
+     [def succeeds gb_evens([?n|?ns],?l2) by completion,
+      exist([g2,l3],
+       (succeeds big_even(?n) & succeeds goldbach(?n,?g2) & ?l2 = [[?n|?g2]|?l3] \/
+        fails big_even(?n) & ?l2 = ?l3) & succeeds gb_evens(?ns,?l3),
+       [?l1 = ?l3,
+        cases(
+         succeeds big_even(?n) & succeeds goldbach(?n,?g) & ?l = [[?n|?g]|?l1],
+         cases(
+          succeeds big_even(?n) & succeeds goldbach(?n,?g2) & ?l2 = [[?n|?g2]|?l3],
+          [?g = ?g2 by theorem(goldbach:uniqueness), ?l = ?l2],
+          fails big_even(?n) & ?l2 = ?l3, [ff], ?l = ?l2),
+         fails big_even(?n) & ?l = ?l1,
+         cases(
+          succeeds big_even(?n) & succeeds goldbach(?n,?g2) & ?l2 = [[?n|?g2]|?l3], [ff],
+          fails big_even(?n) & ?l2 = ?l3, ?l = ?l2, ?l = ?l2),
+         ?l = ?l2)],
+       ?l = ?l2)],
+     ?l = ?l2),
+    all l2: succeeds gb_evens([?n|?ns],?l2) => ?l = ?l2)]),
+ assume(succeeds gb_evens(?r,?l1) & succeeds gb_evens(?r,?l2),
+  [all l2: succeeds gb_evens(?r,?l2) => ?l1 = ?l2, ?l1 = ?l2], ?l1 = ?l2)]
+).
+
+
+% ============================================================
+% Part C. goldbach_list/3
+% ============================================================
+
+:- theorem(goldbach_list:sound,
+all [a,b,l]: succeeds goldbach_list(?a,?b,?l) =>
+  (all e: succeeds member(?e,?l) =>
+   (ex [n0,p,q]: ?e = [?n0,?p,?q] & succeeds ?a @=< ?n0 & succeeds ?n0 @=< ?b &
+    succeeds big_even(?n0) & succeeds plus(?p,?q,?n0) &
+    succeeds is_prime(?p) & succeeds is_prime(?q))),
+assume(succeeds goldbach_list(?a,?b,?l),
+ [def succeeds goldbach_list(?a,?b,?l) by completion,
+  exist(r, succeeds range(?a,?b,?r) & succeeds gb_evens(?r,?l),
+   [all e: succeeds member(?e,?l) =>
+    (ex [n0,p,q]: ?e = [?n0,?p,?q] & succeeds member(?n0,?r) & succeeds big_even(?n0) &
+     succeeds plus(?p,?q,?n0) & succeeds is_prime(?p) & succeeds is_prime(?q)) by lemma(gb_evens:sound),
+    assume(succeeds member(?e,?l),
+     [(ex [n0,p,q]: ?e = [?n0,?p,?q] & succeeds member(?n0,?r) & succeeds big_even(?n0) &
+     succeeds plus(?p,?q,?n0) & succeeds is_prime(?p) & succeeds is_prime(?q)),
+      exist([n0,p,q],
+       ?e = [?n0,?p,?q] & succeeds member(?n0,?r) & succeeds big_even(?n0) &
+       succeeds plus(?p,?q,?n0) & succeeds is_prime(?p) & succeeds is_prime(?q),
+       [succeeds member(?n0,?r) <=> succeeds ?a @=< ?n0 & succeeds ?n0 @=< ?b
+         by theorem(range:member),
+        succeeds ?a @=< ?n0 & succeeds ?n0 @=< ?b],
+       (ex [n0,p,q]: ?e = [?n0,?p,?q] & succeeds ?a @=< ?n0 & succeeds ?n0 @=< ?b &
+    succeeds big_even(?n0) & succeeds plus(?p,?q,?n0) &
+    succeeds is_prime(?p) & succeeds is_prime(?q)))],
+     (ex [n0,p,q]: ?e = [?n0,?p,?q] & succeeds ?a @=< ?n0 & succeeds ?n0 @=< ?b &
+    succeeds big_even(?n0) & succeeds plus(?p,?q,?n0) &
+    succeeds is_prime(?p) & succeeds is_prime(?q)))],
+   all e: succeeds member(?e,?l) =>
+   (ex [n0,p,q]: ?e = [?n0,?p,?q] & succeeds ?a @=< ?n0 & succeeds ?n0 @=< ?b &
+    succeeds big_even(?n0) & succeeds plus(?p,?q,?n0) &
+    succeeds is_prime(?p) & succeeds is_prime(?q)))],
+ all e: succeeds member(?e,?l) =>
+ (ex [n0,p,q]: ?e = [?n0,?p,?q] & succeeds ?a @=< ?n0 & succeeds ?n0 @=< ?b &
+    succeeds big_even(?n0) & succeeds plus(?p,?q,?n0) &
+    succeeds is_prime(?p) & succeeds is_prime(?q)))
+).
+
+
+:- theorem(goldbach_list:complete,
+all [a,b,l,m,g]: succeeds goldbach_list(?a,?b,?l) & succeeds ?a @=< ?m & succeeds ?m @=< ?b &
+  succeeds big_even(?m) & succeeds goldbach(?m,?g) => succeeds member([?m|?g],?l),
+assume(succeeds goldbach_list(?a,?b,?l) & succeeds ?a @=< ?m & succeeds ?m @=< ?b &
+  succeeds big_even(?m) & succeeds goldbach(?m,?g),
+ [def succeeds goldbach_list(?a,?b,?l) by completion,
+  exist(r, succeeds range(?a,?b,?r) & succeeds gb_evens(?r,?l),
+   [succeeds member(?m,?r) <=> succeeds ?a @=< ?m & succeeds ?m @=< ?b
+     by theorem(range:member),
+    succeeds ?a @=< ?m & succeeds ?m @=< ?b,
+    succeeds member(?m,?r),
+    all [m,g0]: succeeds member(?m,?r) & succeeds big_even(?m) & succeeds goldbach(?m,?g0) =>
+    succeeds member([?m|?g0],?l) by lemma(gb_evens:complete),
+    succeeds member([?m|?g],?l)],
+   succeeds member([?m|?g],?l))],
+ succeeds member([?m|?g],?l))
+).
+
+:- lemma(goldbach_list:types,
+all [a,b,l]: succeeds goldbach_list(?a,?b,?l) => succeeds list(?l) & gr(?l),
+assume(succeeds goldbach_list(?a,?b,?l),
+ [def succeeds goldbach_list(?a,?b,?l) by completion,
+  exist(r, succeeds range(?a,?b,?r) & succeeds gb_evens(?r,?l),
+   [succeeds list(?l) by lemma(gb_evens:types),
+    gr(?r) by lemma(range:ground),
+    gr(?l) by lemma(gb_evens:ground)],
+   succeeds list(?l) & gr(?l))],
+ succeeds list(?l) & gr(?l))
+).
+
+:- theorem(goldbach_list:termination,
+all [a,b,l]: succeeds nat(?a) & succeeds nat(?b) => terminates goldbach_list(?a,?b,?l),
+assume(succeeds nat(?a) & succeeds nat(?b),
+ [terminates range(?a,?b,?r) by lemma(range:termination),
+  assume(succeeds range(?a,?b,?r),
+   [succeeds nat(?a) & succeeds list(?r) & succeeds ?a @=< ?b by lemma(range:types),
+    (all x: succeeds member(?x,?r) => succeeds nat(?x)) by lemma(range:nat),
+    terminates gb_evens(?r,?l) by lemma(gb_evens:termination)],
+   terminates gb_evens(?r,?l)),
+  terminates (range(?a,?b,?r) & gb_evens(?r,?l)),
+  all r: terminates (range(?a,?b,?r) & gb_evens(?r,?l)),
+  terminates goldbach_list(?a,?b,?l) by completion],
+ terminates goldbach_list(?a,?b,?l))
+).
+
+% Existence, provided Goldbach's conjecture holds on the range.
+:- theorem(goldbach_list:existence,
+all [a,b]: succeeds nat(?b) & succeeds ?a @=< ?b &
+  (all m: succeeds ?a @=< ?m & succeeds ?m @=< ?b & succeeds big_even(?m) =>
+    (ex [c,d]: succeeds plus(?c,?d,?m) & succeeds is_prime(?c) & succeeds is_prime(?d))) => (ex l: succeeds goldbach_list(?a,?b,?l)),
+assume(succeeds nat(?b) & succeeds ?a @=< ?b & (all m: succeeds ?a @=< ?m & succeeds ?m @=< ?b & succeeds big_even(?m) =>
+    (ex [c,d]: succeeds plus(?c,?d,?m) & succeeds is_prime(?c) & succeeds is_prime(?d))),
+ [ex r: succeeds range(?a,?b,?r) by theorem(range:existence),
+  exist(r, succeeds range(?a,?b,?r),
+   [succeeds nat(?a) & succeeds list(?r) & succeeds ?a @=< ?b by lemma(range:types),
+    (all x: succeeds member(?x,?r) => succeeds nat(?x)) by lemma(range:nat),
+    assume(succeeds member(?m,?r) & succeeds big_even(?m),
+     [succeeds member(?m,?r) <=> succeeds ?a @=< ?m & succeeds ?m @=< ?b
+       by theorem(range:member),
+      succeeds ?a @=< ?m & succeeds ?m @=< ?b,
+      succeeds nat(?m),
+      ex [c,d]: succeeds plus(?c,?d,?m) & succeeds is_prime(?c) & succeeds is_prime(?d),
+      exist([c,d], succeeds plus(?c,?d,?m) & succeeds is_prime(?c) & succeeds is_prime(?d),
+       ex g: succeeds goldbach(?m,?g) by theorem(goldbach:complete),
+       ex g: succeeds goldbach(?m,?g))],
+     ex g: succeeds goldbach(?m,?g)),
+    ex l: succeeds gb_evens(?r,?l) by lemma(gb_evens:existence),
+    exist(l, succeeds gb_evens(?r,?l),
+     [succeeds goldbach_list(?a,?b,?l), ex l: succeeds goldbach_list(?a,?b,?l)],
+     ex l: succeeds goldbach_list(?a,?b,?l))],
+   ex l: succeeds goldbach_list(?a,?b,?l))],
+ ex l: succeeds goldbach_list(?a,?b,?l))
+).
+
+:- theorem(goldbach_list:uniqueness,
+all [a,b,l1,l2]: succeeds goldbach_list(?a,?b,?l1) & succeeds goldbach_list(?a,?b,?l2) =>
+  ?l1 = ?l2,
+assume(succeeds goldbach_list(?a,?b,?l1) & succeeds goldbach_list(?a,?b,?l2),
+ [def succeeds goldbach_list(?a,?b,?l1) by completion,
+  def succeeds goldbach_list(?a,?b,?l2) by completion,
+  exist(r1, succeeds range(?a,?b,?r1) & succeeds gb_evens(?r1,?l1),
+   exist(r2, succeeds range(?a,?b,?r2) & succeeds gb_evens(?r2,?l2),
+    [?r1 = ?r2 by lemma(range:uniqueness),
+     succeeds gb_evens(?r1,?l2),
+     ?l1 = ?l2 by lemma(gb_evens:uniqueness)],
+    ?l1 = ?l2),
+   ?l1 = ?l2)],
+ ?l1 = ?l2)
+).
+
+
+% ============================================================
+% Part D. above/3 and goldbach_list/4
+% ============================================================
+
+:- lemma(above:sound,
+all [l0,limit,l]: succeeds above(?l0,?limit,?l) => (all e: succeeds member(?e,?l) =>
+    succeeds member(?e,?l0) & (ex [n0,p0,q0]: ?e = [?n0,?p0,?q0] & succeeds ?limit @< ?p0)),
+induction(
+ [all [l0,limit,l]: succeeds above(?l0,?limit,?l) => (all e: succeeds member(?e,?l) =>
+    succeeds member(?e,?l0) & (ex [n0,p0,q0]: ?e = [?n0,?p0,?q0] & succeeds ?limit @< ?p0))],
+ [step([limit], [],
+   assume(succeeds member(?e,[]), [def succeeds member(?e,[]) by completion, ff],
+    succeeds member(?e,[]) & (ex [n0,p0,q0]: ?e = [?n0,?p0,?q0] & succeeds ?limit @< ?p0)),
+   all e: succeeds member(?e,[]) =>
+    succeeds member(?e,[]) & (ex [n0,p0,q0]: ?e = [?n0,?p0,?q0] & succeeds ?limit @< ?p0)),
+  step([n,p,q,es,limit,l,l1],
+   [all e: succeeds member(?e,?l1) =>
+    succeeds member(?e,?es) & (ex [n0,p0,q0]: ?e = [?n0,?p0,?q0] & succeeds ?limit @< ?p0), succeeds ?limit @< ?p & ?l = [[?n,?p,?q]|?l1] \/
+     fails ?limit @< ?p & ?l = ?l1, succeeds above(?es,?limit,?l1)],
+   assume(succeeds member(?e,?l),
+    cases(
+     succeeds ?limit @< ?p & ?l = [[?n,?p,?q]|?l1],
+     [succeeds member(?e,[[?n,?p,?q]|?l1]),
+      def succeeds member(?e,[[?n,?p,?q]|?l1]) by completion,
+      cases(
+       ?e = [?n,?p,?q],
+       [succeeds member([?n,?p,?q],[[?n,?p,?q]|?es]),
+        succeeds member(?e,[[?n,?p,?q]|?es]),
+        ?e = [?n,?p,?q] & succeeds ?limit @< ?p],
+       succeeds member(?e,?l1),
+       [succeeds member(?e,?es) & (ex [n0,p0,q0]: ?e = [?n0,?p0,?q0] & succeeds ?limit @< ?p0),
+        succeeds member(?e,[[?n,?p,?q]|?es])],
+       succeeds member(?e,[[?n,?p,?q]|?es]) &
+       (ex [n0,p0,q0]: ?e = [?n0,?p0,?q0] & succeeds ?limit @< ?p0))],
+     fails ?limit @< ?p & ?l = ?l1,
+     [succeeds member(?e,?l1),
+      succeeds member(?e,?es) & (ex [n0,p0,q0]: ?e = [?n0,?p0,?q0] & succeeds ?limit @< ?p0),
+      succeeds member(?e,[[?n,?p,?q]|?es])],
+     succeeds member(?e,[[?n,?p,?q]|?es]) &
+     (ex [n0,p0,q0]: ?e = [?n0,?p0,?q0] & succeeds ?limit @< ?p0)),
+    succeeds member(?e,[[?n,?p,?q]|?es]) &
+    (ex [n0,p0,q0]: ?e = [?n0,?p0,?q0] & succeeds ?limit @< ?p0)),
+   all e: succeeds member(?e,?l) =>
+    succeeds member(?e,[[?n,?p,?q]|?es]) & (ex [n0,p0,q0]: ?e = [?n0,?p0,?q0] & succeeds ?limit @< ?p0))])
+).
+
+
+:- lemma(above:complete,
+all [l0,limit,l]: succeeds above(?l0,?limit,?l) => (all [n0,p0,q0]: succeeds member([?n0,?p0,?q0],?l0) & succeeds ?limit @< ?p0 =>
+    succeeds member([?n0,?p0,?q0],?l)),
+induction(
+ [all [l0,limit,l]: succeeds above(?l0,?limit,?l) => (all [n0,p0,q0]: succeeds member([?n0,?p0,?q0],?l0) & succeeds ?limit @< ?p0 =>
+    succeeds member([?n0,?p0,?q0],?l))],
+ [step([limit], [],
+   assume(succeeds member([?n0,?p0,?q0],[]) & succeeds ?limit @< ?p0,
+    [def succeeds member([?n0,?p0,?q0],[]) by completion, ff],
+    succeeds member([?n0,?p0,?q0],[])),
+   all [n0,p0,q0]: succeeds member([?n0,?p0,?q0],[]) & succeeds ?limit @< ?p0 =>
+    succeeds member([?n0,?p0,?q0],[])),
+  step([n,p,q,es,limit,l,l1],
+   [all [n0,p0,q0]: succeeds member([?n0,?p0,?q0],?es) & succeeds ?limit @< ?p0 =>
+    succeeds member([?n0,?p0,?q0],?l1), succeeds ?limit @< ?p & ?l = [[?n,?p,?q]|?l1] \/
+     fails ?limit @< ?p & ?l = ?l1, succeeds above(?es,?limit,?l1)],
+   assume(succeeds member([?n0,?p0,?q0],[[?n,?p,?q]|?es]) & succeeds ?limit @< ?p0,
+    [def succeeds member([?n0,?p0,?q0],[[?n,?p,?q]|?es]) by completion,
+     cases(
+      ?n0 = ?n & ?p0 = ?p & ?q0 = ?q,
+      cases(
+       succeeds ?limit @< ?p & ?l = [[?n,?p,?q]|?l1],
+       [succeeds member([?n,?p,?q],[[?n,?p,?q]|?l1]), succeeds member([?n0,?p0,?q0],?l)],
+       fails ?limit @< ?p & ?l = ?l1,
+       [succeeds ?limit @< ?p, ff],
+       succeeds member([?n0,?p0,?q0],?l)),
+      succeeds member([?n0,?p0,?q0],?es),
+      [succeeds member([?n0,?p0,?q0],?l1),
+       cases(
+        succeeds ?limit @< ?p & ?l = [[?n,?p,?q]|?l1],
+        [succeeds member([?n0,?p0,?q0],[[?n,?p,?q]|?l1]), succeeds member([?n0,?p0,?q0],?l)],
+        fails ?limit @< ?p & ?l = ?l1,
+        succeeds member([?n0,?p0,?q0],?l),
+        succeeds member([?n0,?p0,?q0],?l))],
+      succeeds member([?n0,?p0,?q0],?l))],
+    succeeds member([?n0,?p0,?q0],?l)),
+   all [n0,p0,q0]: succeeds member([?n0,?p0,?q0],[[?n,?p,?q]|?es]) & succeeds ?limit @< ?p0 =>
+    succeeds member([?n0,?p0,?q0],?l))])
+).
+
+
+:- lemma(above:termination,
+all [l0,limit,l]: succeeds list(?l0) & gr(?l0) & succeeds nat(?limit) =>
+  terminates above(?l0,?limit,?l),
+[induction(
+  [all l0: succeeds list(?l0) => gr(?l0) & succeeds nat(?limit) =>
+    (all l: terminates above(?l0,?limit,?l))],
+  [step([], [],
+    assume(gr([]) & succeeds nat(?limit), terminates above([],?limit,?l) by completion,
+     all l: terminates above([],?limit,?l)),
+    gr([]) & succeeds nat(?limit) => (all l: terminates above([],?limit,?l))),
+   step([y,es],
+    [gr(?es) & succeeds nat(?limit) => (all l: terminates above(?es,?limit,?l)),
+     succeeds list(?es)],
+    assume(gr([?y|?es]) & succeeds nat(?limit),
+     [gr(?y), gr(?es),
+      all l: terminates above(?es,?limit,?l),
+      gr(?limit) by lemma(nat:ground),
+      assume(?y = [?n,?p,?q],
+       [gr([?n,?p,?q]), gr(?p),
+        terminates ?limit @< ?p by lemma(less:termination:1),
+        terminates (?limit @< ?p & ?l = [[?n,?p,?q]|?l1]),
+        terminates (~ ?limit @< ?p & ?l = ?l1),
+        terminates above(?es,?limit,?l1),
+        terminates ((?limit @< ?p & ?l = [[?n,?p,?q]|?l1] \/ ~ ?limit @< ?p & ?l = ?l1) &
+                    above(?es,?limit,?l1))],
+       terminates ((?limit @< ?p & ?l = [[?n,?p,?q]|?l1] \/ ~ ?limit @< ?p & ?l = ?l1) &
+                   above(?es,?limit,?l1))),
+      all [n,p,q,l1]: ?y = [?n,?p,?q] =>
+       terminates ((?limit @< ?p & ?l = [[?n,?p,?q]|?l1] \/ ~ ?limit @< ?p & ?l = ?l1) &
+                   above(?es,?limit,?l1)),
+      terminates above([?y|?es],?limit,?l) by completion],
+     all l: terminates above([?y|?es],?limit,?l)),
+    gr([?y|?es]) & succeeds nat(?limit) => (all l: terminates above([?y|?es],?limit,?l)))]),
+ assume(succeeds list(?l0) & gr(?l0) & succeeds nat(?limit),
+  [gr(?l0) & succeeds nat(?limit) => (all l: terminates above(?l0,?limit,?l)),
+   terminates above(?l0,?limit,?l)],
+  terminates above(?l0,?limit,?l))]
+).
+
+:- lemma(above:existence,
+all [l0,limit]: succeeds list(?l0) & (all e: succeeds member(?e,?l0) => (ex [n0,p,q]: ?e = [?n0,?p,?q])) & succeeds nat(?limit) =>
+  (ex l: succeeds above(?l0,?limit,?l)),
+[induction(
+  [all l0: succeeds list(?l0) => (all e: succeeds member(?e,?l0) => (ex [n0,p,q]: ?e = [?n0,?p,?q])) & succeeds nat(?limit) =>
+    (ex l: succeeds above(?l0,?limit,?l))],
+  [step([], [],
+    assume((all e: succeeds member(?e,[]) => (ex [n0,p,q]: ?e = [?n0,?p,?q])) & succeeds nat(?limit),
+     [succeeds above([],?limit,[]), ex l: succeeds above([],?limit,?l)],
+     ex l: succeeds above([],?limit,?l)),
+    (all e: succeeds member(?e,[]) => (ex [n0,p,q]: ?e = [?n0,?p,?q])) & succeeds nat(?limit) => (ex l: succeeds above([],?limit,?l))),
+   step([y,es],
+    [(all e: succeeds member(?e,?es) => (ex [n0,p,q]: ?e = [?n0,?p,?q])) & succeeds nat(?limit) => (ex l: succeeds above(?es,?limit,?l)),
+     succeeds list(?es)],
+    assume((all e: succeeds member(?e,[?y|?es]) => (ex [n0,p,q]: ?e = [?n0,?p,?q])) & succeeds nat(?limit),
+     [assume(succeeds member(?e,?es),
+       [succeeds member(?e,[?y|?es]), ex [n0,p,q]: ?e = [?n0,?p,?q]],
+       ex [n0,p,q]: ?e = [?n0,?p,?q]),
+      ex l: succeeds above(?es,?limit,?l),
+      succeeds member(?y,[?y|?es]),
+      ex [n0,p,q]: ?y = [?n0,?p,?q],
+      exist([n0,p,q], ?y = [?n0,?p,?q],
+       exist(l1, succeeds above(?es,?limit,?l1),
+        [terminates ?limit @< ?p by lemma(less:termination:1),
+         succeeds ?limit @< ?p \/ fails ?limit @< ?p,
+         cases(
+          succeeds ?limit @< ?p,
+          [[[?n0,?p,?q]|?l1] = [[?n0,?p,?q]|?l1],
+           succeeds above([[?n0,?p,?q]|?es],?limit,[[?n0,?p,?q]|?l1]) by sld,
+           succeeds above([?y|?es],?limit,[[?n0,?p,?q]|?l1]),
+           ex l: succeeds above([?y|?es],?limit,?l)],
+          fails ?limit @< ?p,
+          [?l1 = ?l1,
+           succeeds above([[?n0,?p,?q]|?es],?limit,?l1) by sld,
+           succeeds above([?y|?es],?limit,?l1),
+           ex l: succeeds above([?y|?es],?limit,?l)],
+          ex l: succeeds above([?y|?es],?limit,?l))],
+        ex l: succeeds above([?y|?es],?limit,?l)),
+       ex l: succeeds above([?y|?es],?limit,?l))],
+     ex l: succeeds above([?y|?es],?limit,?l)),
+    (all e: succeeds member(?e,[?y|?es]) => (ex [n0,p,q]: ?e = [?n0,?p,?q])) & succeeds nat(?limit) => (ex l: succeeds above([?y|?es],?limit,?l)))]),
+ assume(succeeds list(?l0) & (all e: succeeds member(?e,?l0) => (ex [n0,p,q]: ?e = [?n0,?p,?q])) & succeeds nat(?limit),
+  [(all e: succeeds member(?e,?l0) => (ex [n0,p,q]: ?e = [?n0,?p,?q])) & succeeds nat(?limit) => (ex l: succeeds above(?l0,?limit,?l)),
+   ex l: succeeds above(?l0,?limit,?l)],
+  ex l: succeeds above(?l0,?limit,?l))]
+).
+
+:- lemma(above:uniqueness,
+all [l0,limit,l1,l2]: succeeds above(?l0,?limit,?l1) & succeeds above(?l0,?limit,?l2) =>
+  ?l1 = ?l2,
+[induction(
+  [all [l0,limit,l1]: succeeds above(?l0,?limit,?l1) =>
+    (all l2: succeeds above(?l0,?limit,?l2) => ?l1 = ?l2)],
+  [step([limit], [],
+    assume(succeeds above([],?limit,?l2),
+     [def succeeds above([],?limit,?l2) by completion], [] = ?l2),
+    all l2: succeeds above([],?limit,?l2) => [] = ?l2),
+   step([n,p,q,es,limit,l,l1],
+    [all l2: succeeds above(?es,?limit,?l2) => ?l1 = ?l2, succeeds ?limit @< ?p & ?l = [[?n,?p,?q]|?l1] \/
+     fails ?limit @< ?p & ?l = ?l1,
+     succeeds above(?es,?limit,?l1)],
+    assume(succeeds above([[?n,?p,?q]|?es],?limit,?l2),
+     [def succeeds above([[?n,?p,?q]|?es],?limit,?l2) by completion,
+      exist(l3,
+       (succeeds ?limit @< ?p & ?l2 = [[?n,?p,?q]|?l3] \/
+        fails ?limit @< ?p & ?l2 = ?l3) & succeeds above(?es,?limit,?l3),
+       [?l1 = ?l3,
+        cases(
+         succeeds ?limit @< ?p & ?l = [[?n,?p,?q]|?l1],
+         cases(
+          succeeds ?limit @< ?p & ?l2 = [[?n,?p,?q]|?l3], ?l = ?l2,
+          fails ?limit @< ?p & ?l2 = ?l3, [ff], ?l = ?l2),
+         fails ?limit @< ?p & ?l = ?l1,
+         cases(
+          succeeds ?limit @< ?p & ?l2 = [[?n,?p,?q]|?l3], [ff],
+          fails ?limit @< ?p & ?l2 = ?l3, ?l = ?l2, ?l = ?l2),
+         ?l = ?l2)],
+       ?l = ?l2)],
+     ?l = ?l2),
+    all l2: succeeds above([[?n,?p,?q]|?es],?limit,?l2) => ?l = ?l2)]),
+ assume(succeeds above(?l0,?limit,?l1) & succeeds above(?l0,?limit,?l2),
+  [all l2: succeeds above(?l0,?limit,?l2) => ?l1 = ?l2, ?l1 = ?l2], ?l1 = ?l2)]
+).
+
+
+:- theorem(goldbach_list4:sound,
+all [a,b,lim,l]: succeeds goldbach_list(?a,?b,?lim,?l) =>
+  (all e: succeeds member(?e,?l) =>
+   (ex [n0,p,q]: ?e = [?n0,?p,?q] & succeeds ?a @=< ?n0 & succeeds ?n0 @=< ?b &
+    succeeds big_even(?n0) & succeeds plus(?p,?q,?n0) &
+    succeeds is_prime(?p) & succeeds is_prime(?q) &
+    succeeds ?lim @< ?p)),
+assume(succeeds goldbach_list(?a,?b,?lim,?l),
+ [def succeeds goldbach_list(?a,?b,?lim,?l) by completion,
+  exist(l0, succeeds goldbach_list(?a,?b,?l0) & succeeds above(?l0,?lim,?l),
+   [assume(succeeds member(?e,?l),
+     [all e: succeeds member(?e,?l) =>
+       succeeds member(?e,?l0) & (ex [n0,p0,q0]: ?e = [?n0,?p0,?q0] & succeeds ?lim @< ?p0)
+       by lemma(above:sound),
+      succeeds member(?e,?l0) & (ex [n0,p0,q0]: ?e = [?n0,?p0,?q0] & succeeds ?lim @< ?p0),
+      all e: succeeds member(?e,?l0) =>
+      (ex [n0,p,q]: ?e = [?n0,?p,?q] & succeeds ?a @=< ?n0 & succeeds ?n0 @=< ?b &
+    succeeds big_even(?n0) & succeeds plus(?p,?q,?n0) &
+    succeeds is_prime(?p) & succeeds is_prime(?q)) by theorem(goldbach_list:sound),
+      (ex [n0,p,q]: ?e = [?n0,?p,?q] & succeeds ?a @=< ?n0 & succeeds ?n0 @=< ?b &
+    succeeds big_even(?n0) & succeeds plus(?p,?q,?n0) &
+    succeeds is_prime(?p) & succeeds is_prime(?q)),
+      exist([n0,p,q],
+       ?e = [?n0,?p,?q] & succeeds ?a @=< ?n0 & succeeds ?n0 @=< ?b &
+       succeeds big_even(?n0) & succeeds plus(?p,?q,?n0) &
+       succeeds is_prime(?p) & succeeds is_prime(?q),
+       exist([n1,p0,q0], ?e = [?n1,?p0,?q0] & succeeds ?lim @< ?p0,
+        [?p = ?p0, succeeds ?lim @< ?p],
+        (ex [n0,p,q]: ?e = [?n0,?p,?q] & succeeds ?a @=< ?n0 & succeeds ?n0 @=< ?b &
+    succeeds big_even(?n0) & succeeds plus(?p,?q,?n0) &
+    succeeds is_prime(?p) & succeeds is_prime(?q) &
+    succeeds ?lim @< ?p)),
+       (ex [n0,p,q]: ?e = [?n0,?p,?q] & succeeds ?a @=< ?n0 & succeeds ?n0 @=< ?b &
+    succeeds big_even(?n0) & succeeds plus(?p,?q,?n0) &
+    succeeds is_prime(?p) & succeeds is_prime(?q) &
+    succeeds ?lim @< ?p))],
+     (ex [n0,p,q]: ?e = [?n0,?p,?q] & succeeds ?a @=< ?n0 & succeeds ?n0 @=< ?b &
+    succeeds big_even(?n0) & succeeds plus(?p,?q,?n0) &
+    succeeds is_prime(?p) & succeeds is_prime(?q) &
+    succeeds ?lim @< ?p))],
+   all e: succeeds member(?e,?l) =>
+   (ex [n0,p,q]: ?e = [?n0,?p,?q] & succeeds ?a @=< ?n0 & succeeds ?n0 @=< ?b &
+    succeeds big_even(?n0) & succeeds plus(?p,?q,?n0) &
+    succeeds is_prime(?p) & succeeds is_prime(?q) &
+    succeeds ?lim @< ?p))],
+ all e: succeeds member(?e,?l) =>
+ (ex [n0,p,q]: ?e = [?n0,?p,?q] & succeeds ?a @=< ?n0 & succeeds ?n0 @=< ?b &
+    succeeds big_even(?n0) & succeeds plus(?p,?q,?n0) &
+    succeeds is_prime(?p) & succeeds is_prime(?q) &
+    succeeds ?lim @< ?p))
+).
+
+:- theorem(goldbach_list4:complete,
+all [a,b,lim,l,m,p,q]: succeeds goldbach_list(?a,?b,?lim,?l) & succeeds ?a @=< ?m &
+  succeeds ?m @=< ?b & succeeds big_even(?m) & succeeds goldbach(?m,[?p,?q]) &
+  succeeds ?lim @< ?p => succeeds member([?m,?p,?q],?l),
+assume(succeeds goldbach_list(?a,?b,?lim,?l) & succeeds ?a @=< ?m &
+  succeeds ?m @=< ?b & succeeds big_even(?m) & succeeds goldbach(?m,[?p,?q]) &
+  succeeds ?lim @< ?p,
+ [def succeeds goldbach_list(?a,?b,?lim,?l) by completion,
+  exist(l0, succeeds goldbach_list(?a,?b,?l0) & succeeds above(?l0,?lim,?l),
+   [succeeds member([?m,?p,?q],?l0) by theorem(goldbach_list:complete),
+    all [n0,p0,q0]: succeeds member([?n0,?p0,?q0],?l0) & succeeds ?lim @< ?p0 =>
+     succeeds member([?n0,?p0,?q0],?l) by lemma(above:complete),
+    succeeds member([?m,?p,?q],?l)],
+   succeeds member([?m,?p,?q],?l))],
+ succeeds member([?m,?p,?q],?l))
+).
+
+:- theorem(goldbach_list4:termination,
+all [a,b,lim,l]: succeeds nat(?a) & succeeds nat(?b) & succeeds nat(?lim) =>
+  terminates goldbach_list(?a,?b,?lim,?l),
+assume(succeeds nat(?a) & succeeds nat(?b) & succeeds nat(?lim),
+ [terminates goldbach_list(?a,?b,?l0) by theorem(goldbach_list:termination),
+  assume(succeeds goldbach_list(?a,?b,?l0),
+   [succeeds list(?l0) & gr(?l0) by lemma(goldbach_list:types),
+    terminates above(?l0,?lim,?l) by lemma(above:termination)],
+   terminates above(?l0,?lim,?l)),
+  terminates (goldbach_list(?a,?b,?l0) & above(?l0,?lim,?l)),
+  all l0: terminates (goldbach_list(?a,?b,?l0) & above(?l0,?lim,?l)),
+  terminates goldbach_list(?a,?b,?lim,?l) by completion],
+ terminates goldbach_list(?a,?b,?lim,?l))
+).
+
+:- theorem(goldbach_list4:existence,
+all [a,b,lim]: succeeds nat(?b) & succeeds ?a @=< ?b & succeeds nat(?lim) &
+  (all m: succeeds ?a @=< ?m & succeeds ?m @=< ?b & succeeds big_even(?m) =>
+    (ex [c,d]: succeeds plus(?c,?d,?m) & succeeds is_prime(?c) & succeeds is_prime(?d))) => (ex l: succeeds goldbach_list(?a,?b,?lim,?l)),
+assume(succeeds nat(?b) & succeeds ?a @=< ?b & succeeds nat(?lim) & (all m: succeeds ?a @=< ?m & succeeds ?m @=< ?b & succeeds big_even(?m) =>
+    (ex [c,d]: succeeds plus(?c,?d,?m) & succeeds is_prime(?c) & succeeds is_prime(?d))),
+ [ex l0: succeeds goldbach_list(?a,?b,?l0) by theorem(goldbach_list:existence),
+  exist(l0, succeeds goldbach_list(?a,?b,?l0),
+   [succeeds list(?l0) & gr(?l0) by lemma(goldbach_list:types),
+    all e: succeeds member(?e,?l0) =>
+    (ex [n0,p,q]: ?e = [?n0,?p,?q] & succeeds ?a @=< ?n0 & succeeds ?n0 @=< ?b &
+    succeeds big_even(?n0) & succeeds plus(?p,?q,?n0) &
+    succeeds is_prime(?p) & succeeds is_prime(?q)) by theorem(goldbach_list:sound),
+    assume(succeeds member(?e,?l0),
+     [(ex [n0,p,q]: ?e = [?n0,?p,?q] & succeeds ?a @=< ?n0 & succeeds ?n0 @=< ?b &
+    succeeds big_even(?n0) & succeeds plus(?p,?q,?n0) &
+    succeeds is_prime(?p) & succeeds is_prime(?q)),
+      exist([n0,p,q],
+       ?e = [?n0,?p,?q] & succeeds ?a @=< ?n0 & succeeds ?n0 @=< ?b &
+       succeeds big_even(?n0) & succeeds plus(?p,?q,?n0) &
+       succeeds is_prime(?p) & succeeds is_prime(?q),
+       ex [n0,p,q]: ?e = [?n0,?p,?q],
+       ex [n0,p,q]: ?e = [?n0,?p,?q])],
+     ex [n0,p,q]: ?e = [?n0,?p,?q]),
+    ex l: succeeds above(?l0,?lim,?l) by lemma(above:existence),
+    exist(l, succeeds above(?l0,?lim,?l),
+     [succeeds goldbach_list(?a,?b,?lim,?l), ex l: succeeds goldbach_list(?a,?b,?lim,?l)],
+     ex l: succeeds goldbach_list(?a,?b,?lim,?l))],
+   ex l: succeeds goldbach_list(?a,?b,?lim,?l))],
+ ex l: succeeds goldbach_list(?a,?b,?lim,?l))
+).
+
+:- theorem(goldbach_list4:uniqueness,
+all [a,b,lim,l1,l2]: succeeds goldbach_list(?a,?b,?lim,?l1) &
+  succeeds goldbach_list(?a,?b,?lim,?l2) => ?l1 = ?l2,
+assume(succeeds goldbach_list(?a,?b,?lim,?l1) & succeeds goldbach_list(?a,?b,?lim,?l2),
+ [def succeeds goldbach_list(?a,?b,?lim,?l1) by completion,
+  def succeeds goldbach_list(?a,?b,?lim,?l2) by completion,
+  exist(k1, succeeds goldbach_list(?a,?b,?k1) & succeeds above(?k1,?lim,?l1),
+   exist(k2, succeeds goldbach_list(?a,?b,?k2) & succeeds above(?k2,?lim,?l2),
+    [?k1 = ?k2 by theorem(goldbach_list:uniqueness),
+     succeeds above(?k1,?lim,?l2),
+     ?l1 = ?l2 by lemma(above:uniqueness)],
+    ?l1 = ?l2),
+   ?l1 = ?l2)],
+ ?l1 = ?l2)
+).
+
+:- bye(p41).

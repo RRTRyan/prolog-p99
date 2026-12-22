@@ -1,0 +1,50 @@
+:- assert_clauses(n(goldbach_list,3),[
+ clause([n(goldbach_list,3),$(a),$(b),$(l)],
+  [&,[n(range,3),$(a),$(b),$(r)],[n(gb_evens,2),$(r),$(l)]],
+  [a,b,l,r]/0)
+]).
+
+:- assert_clauses(n(goldbach_list,4),[
+ clause([n(goldbach_list,4),$(a),$(b),$(limit),$(l)],
+  [&,[n(goldbach_list,3),$(a),$(b),$(l0)],[n(above,3),$(l0),$(limit),$(l)]],
+  [a,b,limit,l,l0]/0)
+]).
+
+:- assert_clauses(n(gb_evens,2),[
+ clause([n(gb_evens,2),[n([],0)],[n([],0)]],
+  [&],
+  []/0),
+ clause([n(gb_evens,2),[n('.',2),$(n),$(ns)],$(l)],
+  [&,[\/,[&,[n(big_even,1),$(n)],[n(goldbach,2),$(n),$(g)],
+             [=,$(l),[n('.',2),[n('.',2),$(n),$(g)],$(l1)]]],
+         [&,[~,[n(big_even,1),$(n)]],[=,$(l),$(l1)]]],
+     [n(gb_evens,2),$(ns),$(l1)]],
+  [n,ns,l,g,l1]/0)
+]).
+
+:- assert_clauses(n(big_even,1),[
+ clause([n(big_even,1),$(n)],
+  [&,[n(@=<,2),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(0,0)]]]]],$(n)],[n(even,1),$(n)]],
+  [n]/0)
+]).
+
+:- assert_clauses(n(even,1),[
+ clause([n(even,1),[n(0,0)]],
+  [&],
+  []/0),
+ clause([n(even,1),[n(s,1),[n(s,1),$(n)]]],
+  [n(even,1),$(n)],
+  [n]/0)
+]).
+
+:- assert_clauses(n(above,3),[
+ clause([n(above,3),[n([],0)],$(limit),[n([],0)]],
+  [&],
+  [limit]/0),
+ clause([n(above,3),[n('.',2),[n('.',2),$(n),[n('.',2),$(p),[n('.',2),$(q),[n([],0)]]]],$(es)],$(limit),$(l)],
+  [&,[\/,[&,[n(@<,2),$(limit),$(p)],
+             [=,$(l),[n('.',2),[n('.',2),$(n),[n('.',2),$(p),[n('.',2),$(q),[n([],0)]]]],$(l1)]]],
+         [&,[~,[n(@<,2),$(limit),$(p)]],[=,$(l),$(l1)]]],
+     [n(above,3),$(es),$(limit),$(l1)]],
+  [n,p,q,es,limit,l,l1]/0)
+]).
