@@ -1,0 +1,17 @@
+:- assert_clauses(n(btree,1),[
+ clause([n(btree,1),[n(nil,0)]],
+  [&],
+  []/0),
+ clause([n(btree,1),[n(t,3),$(node),$(l),$(r)]],
+  [&,[n(btree,1),$(l)],[n(btree,1),$(r)]],
+  [node,l,r]/0)
+]).
+
+:- assert_clauses(n(istree,1),[
+ clause([n(istree,1),[n(nil,0)]],
+  [&],
+  []/0),
+ clause([n(istree,1),[n(t,3),$(node),$(l),$(r)]],
+  [&,[n(istree,1),$(l)],[n(istree,1),$(r)]],
+  [node,l,r]/0)
+]).

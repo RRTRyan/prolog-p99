@@ -1,0 +1,121 @@
+/* p54.pr — Formal proofs for P54: Check whether a term is a binary tree */
+
+:- initialize.
+
+:- tex_file($(tmp)/p54).
+:- thm_file($(tmp)/p54).
+
+:- needs_gr($(tmp)/p54).
+
+% ============================================================
+% 1. Shape of accepted terms
+% ============================================================
+
+:- lemma(istree:shape,
+all t: succeeds istree(?t) =>
+  (?t = nil \/
+   (ex [node,l,r]: ?t = t(?node,?l,?r) &
+     succeeds istree(?l) & succeeds istree(?r))),
+assume(succeeds istree(?t),
+ [def succeeds istree(?t) by completion],
+ ?t = nil \/
+ (ex [node,l,r]: ?t = t(?node,?l,?r) &
+   succeeds istree(?l) & succeeds istree(?r)))
+).
+
+:- lemma(btree:shape,
+all t: succeeds btree(?t) =>
+  (?t = nil \/
+   (ex [node,l,r]: ?t = t(?node,?l,?r) &
+     succeeds btree(?l) & succeeds btree(?r))),
+assume(succeeds btree(?t),
+ [def succeeds btree(?t) by completion],
+ ?t = nil \/
+ (ex [node,l,r]: ?t = t(?node,?l,?r) &
+   succeeds btree(?l) & succeeds btree(?r)))
+).
+
+% ============================================================
+% 2. Equivalence of recognizer and specification
+% ============================================================
+
+:- lemma(istree:to_btree,
+all t: succeeds istree(?t) => succeeds btree(?t),
+induction(
+ [all t: succeeds istree(?t) => succeeds btree(?t)],
+ [step([],
+   [],
+   succeeds btree(nil) by completion,
+   succeeds btree(nil)),
+  step([node,l,r],
+   [succeeds btree(?l),
+    succeeds btree(?r),
+    succeeds istree(?l),
+    succeeds istree(?r)],
+   succeeds btree(t(?node,?l,?r)) by completion,
+   succeeds btree(t(?node,?l,?r)))])
+).
+
+:- lemma(btree:to_istree,
+all t: succeeds btree(?t) => succeeds istree(?t),
+induction(
+ [all t: succeeds btree(?t) => succeeds istree(?t)],
+ [step([],
+   [],
+   succeeds istree(nil) by completion,
+   succeeds istree(nil)),
+  step([node,l,r],
+   [succeeds istree(?l),
+    succeeds istree(?r),
+    succeeds btree(?l),
+    succeeds btree(?r)],
+   succeeds istree(t(?node,?l,?r)) by completion,
+   succeeds istree(t(?node,?l,?r)))])
+).
+
+:- theorem(istree:equivalence,
+all t: succeeds istree(?t) <=> succeeds btree(?t),
+[assume(succeeds istree(?t),
+  [succeeds btree(?t) by lemma(istree:to_btree)],
+  succeeds btree(?t)),
+ assume(succeeds btree(?t),
+  [succeeds istree(?t) by lemma(btree:to_istree)],
+  succeeds istree(?t)),
+ succeeds istree(?t) <=> succeeds btree(?t)]
+).
+
+% ============================================================
+% 3. Termination on accepted trees
+% ============================================================
+
+:- lemma(istree:termination,
+all t: succeeds istree(?t) => terminates istree(?t),
+induction(
+ [all t: succeeds istree(?t) => terminates istree(?t)],
+ [step([],
+   [],
+   terminates istree(nil) by completion,
+   terminates istree(nil)),
+  step([node,l,r],
+   [terminates istree(?l),
+    terminates istree(?r),
+    succeeds istree(?l),
+    succeeds istree(?r)],
+   terminates istree(t(?node,?l,?r)) by completion,
+   terminates istree(t(?node,?l,?r)))])
+).
+
+% ============================================================
+% 4. Existence of a verdict for accepted trees
+% ============================================================
+
+:- corollary(istree:verdict,
+all t: succeeds istree(?t) =>
+  succeeds istree(?t) \/ fails istree(?t),
+assume(succeeds istree(?t),
+ [terminates istree(?t) by lemma(istree:termination),
+  succeeds istree(?t) \/ fails istree(?t)],
+ succeeds istree(?t) \/ fails istree(?t))
+).
+
+:- bye(p54).
