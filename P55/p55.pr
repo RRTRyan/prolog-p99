@@ -1,0 +1,296 @@
+/* p55.pr — Formal proofs for P55: Completely balanced binary trees */
+
+:- initialize.
+
+:- tex_file($(tmp)/p55).
+:- thm_file($(tmp)/p55).
+
+:- needs_gr($(tmp)/p55).
+:- needs_gr($(lib)/nat/nat).
+:- needs_thm($(lib)/nat/nat).
+:- needs_gr($(tmp)/p54).
+:- needs_thm($(tmp)/p54).
+
+% ============================================================
+% 1. almost_equal properties
+% ============================================================
+
+:- lemma(almost_equal:shape,
+all [a,b]: succeeds almost_equal(?a,?b) =>
+  (?b = ?a \/ (?b = s(?a) \/ ?a = s(?b))),
+assume(succeeds almost_equal(?a,?b),
+ [def succeeds almost_equal(?a,?b) by completion],
+ (?b = ?a \/ (?b = s(?a) \/ ?a = s(?b))))
+).
+
+:- lemma(almost_equal:nat,
+all [a,b]: succeeds nat(?a) & succeeds almost_equal(?a,?b) =>
+  succeeds nat(?b),
+assume(succeeds nat(?a) & succeeds almost_equal(?a,?b),
+ [def succeeds almost_equal(?a,?b) by completion,
+  cases(
+   [case(?b = ?a,
+     [succeeds nat(?a),
+      succeeds nat(?b)]),
+    case(?b = s(?a),
+     [succeeds nat(s(?a)) by completion,
+      succeeds nat(?b)]),
+    case(?a = s(?b),
+     [succeeds nat(s(?b)),
+      def succeeds nat(s(?b)) by completion,
+      succeeds nat(?b)])],
+   succeeds nat(?b))],
+ succeeds nat(?b))
+).
+
+:- lemma(almost_equal:symmetric,
+all [a,b]: succeeds almost_equal(?a,?b) => succeeds almost_equal(?b,?a),
+assume(succeeds almost_equal(?a,?b),
+ [def succeeds almost_equal(?a,?b) by completion,
+  cases(
+   [case(?b = ?a,
+     [succeeds almost_equal(?a,?a) by completion,
+      succeeds almost_equal(?b,?a)]),
+    case(?b = s(?a),
+     [succeeds almost_equal(s(?a),?a) by completion,
+      succeeds almost_equal(?b,?a)]),
+    case(?a = s(?b),
+     [succeeds almost_equal(?b,s(?b)) by completion,
+      succeeds almost_equal(?b,?a)])],
+   succeeds almost_equal(?b,?a))],
+ succeeds almost_equal(?b,?a))
+).
+
+:- lemma(almost_equal:termination,
+all [a,b]: terminates almost_equal(?a,?b),
+terminates almost_equal(?a,?b) by completion
+).
+
+
+% ============================================================
+% 2. tree_size properties
+% ============================================================
+
+:- lemma(tree_size:types,
+all [t,n]: succeeds tree_size(?t,?n) => succeeds nat(?n),
+induction(
+ [all [t,n]: succeeds tree_size(?t,?n) => succeeds nat(?n)],
+ [step([],
+   [],
+   [succeeds nat(0) by completion],
+   succeeds nat(0)),
+  step([node,l,r,nl,nr,n],
+   [succeeds nat(?nl),
+    succeeds nat(?nr),
+    succeeds tree_size(?l,?nl),
+    succeeds tree_size(?r,?nr),
+    succeeds plus(?nl,?nr,?n)],
+   [succeeds nat(?n) by lemma(plus:types:2),
+    succeeds nat(s(?n)) by completion],
+   succeeds nat(s(?n)))] )
+).
+
+:- lemma(tree_size:existence,
+all t: succeeds btree(?t) => (ex n: succeeds tree_size(?t,?n)),
+induction(
+ [all t: succeeds btree(?t) => (ex n: succeeds tree_size(?t,?n))],
+ [step([],
+   [],
+   [succeeds tree_size(nil,0) by completion,
+    ex n: succeeds tree_size(nil,?n)],
+   ex n: succeeds tree_size(nil,?n)),
+  step([node,l,r],
+   [ex n: succeeds tree_size(?l,?n),
+    ex n: succeeds tree_size(?r,?n),
+    succeeds btree(?l),
+    succeeds btree(?r)],
+   [ex n: succeeds tree_size(?l,?n),
+    exist(nl,
+     succeeds tree_size(?l,?nl),
+     [succeeds nat(?nl) by lemma(tree_size:types),
+      ex n: succeeds tree_size(?r,?n),
+      exist(nr,
+       succeeds tree_size(?r,?nr),
+       [succeeds nat(?nr) by lemma(tree_size:types),
+        succeeds plus(?nl,?nr,?nl @+ ?nr) by existence(@+,2),
+        succeeds tree_size(t(?node,?l,?r),s(?nl @+ ?nr)) by completion,
+        ex n: succeeds tree_size(t(?node,?l,?r),?n)],
+       ex n: succeeds tree_size(t(?node,?l,?r),?n))],
+     ex n: succeeds tree_size(t(?node,?l,?r),?n))],
+   ex n: succeeds tree_size(t(?node,?l,?r),?n))])
+).
+
+
+:- lemma(tree_size:uniqueness,
+all [t,n1,n2]: succeeds tree_size(?t,?n1) & succeeds tree_size(?t,?n2) =>
+  ?n1 = ?n2,
+[induction(
+ [all [t,n1]: succeeds tree_size(?t,?n1) =>
+   (all n2: succeeds tree_size(?t,?n2) => ?n1 = ?n2)],
+ [step([],
+   [],
+   assume(succeeds tree_size(nil,?n2),
+    [def succeeds tree_size(nil,?n2) by completion,
+     ?n2 = 0,
+     0 = ?n2],
+    0 = ?n2),
+   all n2: succeeds tree_size(nil,?n2) => 0 = ?n2),
+  step([node,l,r,nl,nr,n],
+   [all n2: succeeds tree_size(?l,?n2) => ?nl = ?n2,
+    all n2: succeeds tree_size(?r,?n2) => ?nr = ?n2,
+    succeeds tree_size(?l,?nl),
+    succeeds tree_size(?r,?nr),
+    succeeds plus(?nl,?nr,?n)],
+   assume(succeeds tree_size(t(?node,?l,?r),?n2),
+    [def succeeds tree_size(t(?node,?l,?r),?n2) by completion,
+     ex [ml,mr,mn]:
+       ?n2 = s(?mn) & succeeds tree_size(?l,?ml) &
+       succeeds tree_size(?r,?mr) & succeeds plus(?ml,?mr,?mn),
+     exist([ml,mr,mn],
+      ?n2 = s(?mn) & succeeds tree_size(?l,?ml) &
+       succeeds tree_size(?r,?mr) & succeeds plus(?ml,?mr,?mn),
+      [succeeds tree_size(?l,?ml) => ?nl = ?ml,
+       ?nl = ?ml,
+       succeeds tree_size(?r,?mr) => ?nr = ?mr,
+       ?nr = ?mr,
+       succeeds plus(?nl,?nr,?mn),
+       succeeds plus(?nl,?nr,?n) => ?mn = ?n by lemma(plus:uniqueness),
+       ?mn = ?n,
+       ?n2 = s(?mn) = s(?n)],
+      s(?n) = ?n2)],
+    s(?n) = ?n2),
+   all n2: succeeds tree_size(t(?node,?l,?r),?n2) => s(?n) = ?n2)]),
+ assume(succeeds tree_size(?t,?n1) & succeeds tree_size(?t,?n2),
+  [all n2: succeeds tree_size(?t,?n2) => ?n1 = ?n2,
+   succeeds tree_size(?t,?n2) => ?n1 = ?n2,
+   ?n1 = ?n2],
+  ?n1 = ?n2)]
+).
+
+% ============================================================
+% 3. cbal_tree types and soundness
+% ============================================================
+
+:- lemma(cbal_tree:types,
+all [n,t]: succeeds cbal_tree(?n,?t) =>
+  succeeds nat(?n) & succeeds btree(?t),
+induction(
+ [all [n,t]: succeeds cbal_tree(?n,?t) =>
+   succeeds nat(?n) & succeeds btree(?t)],
+ [step([],
+   [],
+   [succeeds nat(0) by completion,
+    succeeds btree(nil) by completion],
+   succeeds nat(0) & succeeds btree(nil)),
+  step([n,nl,nr,l,r],
+   [succeeds nat(?nl) & succeeds btree(?l),
+    succeeds nat(?nr) & succeeds btree(?r),
+    succeeds plus(?nl,?nr,?n),
+    succeeds almost_equal(?nl,?nr),
+    succeeds cbal_tree(?nl,?l),
+    succeeds cbal_tree(?nr,?r)],
+   [succeeds nat(?n) by lemma(plus:types:2),
+    succeeds nat(s(?n)) by completion,
+    succeeds btree(t(x,?l,?r)) by completion],
+   succeeds nat(s(?n)) & succeeds btree(t(x,?l,?r)))])
+).
+
+:- lemma(cbal_tree:sound,
+all [n,t]: succeeds cbal_tree(?n,?t) =>
+  succeeds tree_size(?t,?n) & succeeds cbal(?t),
+induction(
+ [all [n,t]: succeeds cbal_tree(?n,?t) =>
+   succeeds tree_size(?t,?n) & succeeds cbal(?t)],
+ [step([],
+   [],
+   [succeeds tree_size(nil,0) by completion,
+    succeeds cbal(nil) by completion],
+   succeeds tree_size(nil,0) & succeeds cbal(nil)),
+  step([n,nl,nr,l,r],
+   [succeeds tree_size(?l,?nl) & succeeds cbal(?l),
+    succeeds tree_size(?r,?nr) & succeeds cbal(?r),
+    succeeds plus(?nl,?nr,?n),
+    succeeds almost_equal(?nl,?nr),
+    succeeds cbal_tree(?nl,?l),
+    succeeds cbal_tree(?nr,?r)],
+   [succeeds tree_size(?l,?nl),
+    succeeds tree_size(?r,?nr),
+    succeeds cbal(?l),
+    succeeds cbal(?r),
+    succeeds tree_size(t(x,?l,?r),s(?n)) by completion,
+    succeeds cbal(t(x,?l,?r)) by completion],
+   succeeds tree_size(t(x,?l,?r),s(?n)) & succeeds cbal(t(x,?l,?r)))])
+).
+
+
+% ============================================================
+% 4. Completeness of cbal_tree
+% ============================================================
+
+:- lemma(cbal_tree:complete,
+all t: succeeds cbal(?t) =>
+  (all n: succeeds tree_size(?t,?n) => succeeds cbal_tree(?n,?t)),
+[induction(
+ [all t: succeeds cbal(?t) =>
+   (all n: succeeds tree_size(?t,?n) => succeeds cbal_tree(?n,?t))],
+ [step([],
+   [],
+   assume(succeeds tree_size(nil,?n),
+    [def succeeds tree_size(nil,?n) by completion,
+     ?n = 0,
+     succeeds cbal_tree(0,nil) by completion,
+     succeeds cbal_tree(?n,nil)],
+    succeeds cbal_tree(?n,nil)),
+   all n: succeeds tree_size(nil,?n) => succeeds cbal_tree(?n,nil)),
+  step([l,r,nl,nr],
+   [all n: succeeds tree_size(?l,?n) => succeeds cbal_tree(?n,?l),
+    all n: succeeds tree_size(?r,?n) => succeeds cbal_tree(?n,?r),
+    succeeds cbal(?l),
+    succeeds cbal(?r),
+    succeeds tree_size(?l,?nl),
+    succeeds tree_size(?r,?nr),
+    succeeds almost_equal(?nl,?nr)],
+   [assume(succeeds tree_size(t(x,?l,?r),?n),
+    [def succeeds tree_size(t(x,?l,?r),?n) by completion,
+     ex [ml,mr,mn]:
+       ?n = s(?mn) & succeeds tree_size(?l,?ml) &
+       succeeds tree_size(?r,?mr) & succeeds plus(?ml,?mr,?mn),
+     exist([ml,mr,mn],
+      ?n = s(?mn) & succeeds tree_size(?l,?ml) &
+       succeeds tree_size(?r,?mr) & succeeds plus(?ml,?mr,?mn),
+      [succeeds tree_size(?l,?nl) & succeeds tree_size(?l,?ml) =>
+        ?nl = ?ml by lemma(tree_size:uniqueness),
+       ?nl = ?ml,
+       succeeds tree_size(?r,?nr) & succeeds tree_size(?r,?mr) =>
+        ?nr = ?mr by lemma(tree_size:uniqueness),
+       ?nr = ?mr,
+       succeeds plus(?nl,?nr,?mn),
+       succeeds tree_size(?l,?nl) => succeeds cbal_tree(?nl,?l),
+       succeeds cbal_tree(?nl,?l),
+       succeeds tree_size(?r,?nr) => succeeds cbal_tree(?nr,?r),
+       succeeds cbal_tree(?nr,?r),
+       succeeds cbal_tree(s(?mn), t(x,?l,?r)) by completion,
+       succeeds cbal_tree(?n, t(x,?l,?r))],
+      succeeds cbal_tree(?n, t(x,?l,?r)))],
+    succeeds cbal_tree(?n, t(x,?l,?r)))],
+   all n: succeeds tree_size(t(x,?l,?r),?n) =>
+     succeeds cbal_tree(?n, t(x,?l,?r)))])]
+).
+
+:- theorem(cbal_tree:specification,
+all [n,t]: succeeds cbal_tree(?n,?t) <=>
+  (succeeds cbal(?t) & succeeds tree_size(?t,?n)),
+[assume(succeeds cbal_tree(?n,?t),
+  [succeeds tree_size(?t,?n) & succeeds cbal(?t)
+    by lemma(cbal_tree:sound)],
+  succeeds cbal(?t) & succeeds tree_size(?t,?n)),
+ assume(succeeds cbal(?t) & succeeds tree_size(?t,?n),
+  [succeeds tree_size(?t,?n) => succeeds cbal_tree(?n,?t)
+    by lemma(cbal_tree:complete),
+   succeeds cbal_tree(?n,?t)],
+  succeeds cbal_tree(?n,?t)),
+ succeeds cbal_tree(?n,?t) <=>
+  (succeeds cbal(?t) & succeeds tree_size(?t,?n))]
+).
+
+:- bye(p55).

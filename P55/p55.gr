@@ -1,0 +1,47 @@
+:- assert_clauses(n(cbal_tree,2),[
+ clause([n(cbal_tree,2),[n(0,0)],[n(nil,0)]],
+  [&],
+  []/0),
+ clause([n(cbal_tree,2),[n(s,1),$(n)],[n(t,3),[n(x,0)],$(l),$(r)]],
+  [&,[n(plus,3),$(nl),$(nr),$(n)],
+     [n(almost_equal,2),$(nl),$(nr)],
+     [n(cbal_tree,2),$(nl),$(l)],
+     [n(cbal_tree,2),$(nr),$(r)]],
+  [n,nl,nr,l,r]/0)
+]).
+
+:- assert_clauses(n(almost_equal,2),[
+ clause([n(almost_equal,2),$(n),$(n)],
+  [&],
+  [n]/0),
+ clause([n(almost_equal,2),$(n),[n(s,1),$(n)]],
+  [&],
+  [n]/0),
+ clause([n(almost_equal,2),[n(s,1),$(n)],$(n)],
+  [&],
+  [n]/0)
+]).
+
+:- assert_clauses(n(tree_size,2),[
+ clause([n(tree_size,2),[n(nil,0)],[n(0,0)]],
+  [&],
+  []/0),
+ clause([n(tree_size,2),[n(t,3),$(node),$(l),$(r)],[n(s,1),$(n)]],
+  [&,[n(tree_size,2),$(l),$(nl)],
+     [n(tree_size,2),$(r),$(nr)],
+     [n(plus,3),$(nl),$(nr),$(n)]],
+  [node,l,r,nl,nr,n]/0)
+]).
+
+:- assert_clauses(n(cbal,1),[
+ clause([n(cbal,1),[n(nil,0)]],
+  [&],
+  []/0),
+ clause([n(cbal,1),[n(t,3),[n(x,0)],$(l),$(r)]],
+  [&,[n(cbal,1),$(l)],
+     [n(cbal,1),$(r)],
+     [n(tree_size,2),$(l),$(nl)],
+     [n(tree_size,2),$(r),$(nr)],
+     [n(almost_equal,2),$(nl),$(nr)]],
+  [l,r,nl,nr]/0)
+]).
