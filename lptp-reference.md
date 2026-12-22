@@ -258,6 +258,27 @@ each clause (the `/0` indicates no additional meta-information).
 | `by sld` | Direct SLD-resolution |
 | `by gap` | Placeholder (proof obligation left open) |
 
+### Induction-step hypothesis order for multi-recursive constructors
+
+When a constructor has two recursive arguments (for example `t/3` with
+left and right subtrees), LPTP expects the `step` hypothesis list to contain
+first **all** induction conclusions for the recursive subterms, and only
+then **all** corresponding premise facts. Interleaving each child's
+conclusion and premise gives `LPTP-Warning: mismatch in induction step`.
+Example order: `[IH(left), IH(right), premise(left), premise(right)]`.
+
+### Completion with unconstrained head variables
+
+If a recursive clause ignores a head variable (for example `mirror/2`
+ignores node labels), a `terminates` goal with an output variable may not
+close by completion even when the variable is equated to a compound term
+elsewhere. State the concrete output term first (`terminates p(t(...)) by
+completion`) and then rewrite to the output variable. Also, term uniqueness
+must be replaced by structural uniqueness when ignored labels create
+multiple output terms.
+
+
+
 ## 9. Available Library Theorems
 
 ### From `nat` (natural numbers)
@@ -1588,6 +1609,71 @@ This differs from recursive clauses where the main work is showing body
 termination. For facts, `terminates (head-unification)` is trivially true but
 must be stated explicitly.
 
+### `cases` syntax: list of `case`
+
+LPTP's `cases` step takes a **list** of `case(Formula, ProofSteps)` and a
+conclusion formula, not alternating condition/branch arguments:
+
+```prolog
+cases(
+ [case(?b = ?a,
+   [step1, step2]),
+  case(?b = s(?a),
+   [step3]),
+  case(?a = s(?b),
+   [step4, step5])],
+ Conclusion)
+```
+
+### Bracket every `step(...)` proof-steps argument
+
+In `induction(FormL, [step(Vars, Hyps, Steps, Concl), ...])`, the third
+argument `Steps` must always be a list `[...]`. When the step body is a
+single `assume(...)`, write `[assume(...)]`, not bare `assume(...)`.
+Omitting the bracket produces a syntax error near the end of the whole
+block (not at the missing bracket), so check bracket balance when the
+parser complains after a valid-looking line.
+
+### Strong induction/quantified induction on a predicate with a parameter
+
+To prove `all t: P(t) => (all n: Q(t,n) => R(t,n))` by induction on a
+recursive predicate `P`, state the induction formula as the whole
+assertion (with inner `all n`), give induction hypotheses of the form
+`all n: Q(child,n) => R(child,n)`, and instantiate an IH as a full
+formula step `succeeds Q(child,?n) => succeeds R(child,?n)` before using
+modus ponens. In the step, derive the existential witness sizes from
+completed recursive calls and identify them with known sizes via
+uniqueness lemmas before invoking IH conclusions.
+
+### Chaining termination of helper calls with output guards
+
+When proving termination of a clause whose body calls helper `A` and then
+recursive predicate `P` on `A`'s output, completion of
+`terminates P(...)` yields obligations for `terminates A(...)` and an
+implication `succeeds A(...) => terminates P(...)`. Discharge the second
+obligation inside an `assume(succeeds A(...), [...], ...)` block, so type
+or invariant facts about the output (via a helper lemma) can establish the
+induction-hypothesis guard:
+
+```prolog
+assume(succeeds bst(?a),
+ [succeeds bst(?a),
+  succeeds btree(?a) by lemma(bst:btree),
+  terminates add(?x,?a,?a1) by lemma(add:termination),
+  assume(succeeds add(?x,?a,?a1),
+   [succeeds add(?x,?a,?a1),
+    succeeds bst(?a1) by lemma(add:bst),
+    terminates construct_acc(?xs,?a1,?t)],
+   terminates construct_acc(?xs,?a1,?t)),
+  terminates construct_acc([?x|?xs],?a,?t) by completion],
+ terminates construct_acc([?x|?xs],?a,?t))
+```
+
+Also, bind every output variable in a termination lemma's quantifier:
+write `all [l,t]: succeeds all_nat(?l) => terminates construct(?l,?t)`,
+not `all l: ... terminates construct(?l,?t)` (which warns about a free
+variable `t`).
+
 ## 12. Workflow Summary
 
 1. Write the Prolog program (`foo.pl`).
@@ -1597,3 +1683,119 @@ must be stated explicitly.
 5. Run: `cd /home/TRyan/Documents/HEI/ALT/LPTP && printf "io__exec_file('tmp/foo.pr').\nhalt.\n" | swipl --traditional bin/lptp.qlf 2>&1`
 6. Check for the "o.k." message **and** the absence of `LPTP-Error` / `ERROR:` lines; fix any errors and re-run.
 7. Copy generated `.thm` and `.tex` back to the project directory if desired.
+
+## 13. More P58 Tips (list generation, bounded induction, `.gr` facts)
+
+### Keep `.gr` list constants exact
+
+A singleton list `[nil]` in `.pl` must be encoded as a cons cell:
+
+```prolog
+[n('.',2),[n(nil,0)],[n([],0)]]
+```
+
+not as `[n(nil,0)]` (which is the bare constant `nil`). If `.gr` uses the
+wrong term, `def succeeds P(...) by completion` derives `?x = nil` while
+the `.pr` proof tries `?x = [nil]`, and LPTP reports the equality as
+underivable. Check fact clauses that return list literals first.
+
+### Completion of `nat/1` includes the recursive body
+
+After `def succeeds nat(?n) by completion`, the cases are
+
+```prolog
+cases(
+ ?n = 0,
+ [...],
+ ex j: ?n = s(?j) & succeeds nat(?j),
+ [exist(j, ?n = s(?j) & succeeds nat(?j), [...], ...)],
+ ...
+)
+```
+
+The `succeeds nat(?j)` conjunct is required; with only `ex j: ?n = s(?j)`
+the disjunction itself is reported underivable.
+
+### Bounded induction for `all n <= bound`
+
+Prove properties of recursive generators by induction on a natural bound:
+
+```prolog
+:- lemma(P:sound:bound,
+all bound: succeeds nat(?bound) =>
+  (all [n,ts,t]:
+    succeeds nat(?n) & succeeds ?n @=< ?bound &
+    succeeds P(?n,?ts) & succeeds member(?t,?ts) =>
+    succeeds Q(?n,?t)),
+induction(
+ [all bound: succeeds nat(?bound) => (... ?bound ...)],
+ [step([], [], assume(... ?n @=< 0 ..., [...], ...), all ... @=< 0 ...),
+  step([bound],
+   [all ... ?n @=< ?bound ..., succeeds nat(?bound)],
+   assume(... ?n @=< s(?bound) ...,
+    [..., def succeeds nat(?n) by completion,
+     cases(?n = 0, [...], ex j: ?n = s(?j) & succeeds nat(?j),
+      [exist(j, ..., [..., def succeeds s(?j) @=< s(?bound) by completion,
+                       succeeds ?j @=< ?bound, ...], ...)], ...)],
+    ...),
+   all ... ?n @=< s(?bound) ...)])
+).
+```
+
+Use the unbounded theorem later by instantiating `bound := ?n`:
+`theorem(leq:reflexive)` gives `?n @=< ?n`, then state the specialized
+`all ...` instance from the bounded lemma.
+
+### Curry nested induction hypotheses
+
+When an IH has the form
+`all [n,ts,t]: A(n,ts) & member(t,ts) => Q(n,t)` but a helper lemma needs
+`all [m,ls]: A(m,ls) => (all t0: member(t0,ls) => Q(m,t0))`, prove a small
+currying lemma:
+
+```prolog
+:- lemma(curry_sound,
+all bound:
+  (all [n,ts,t]: succeeds nat(?n) & succeeds ?n @=< ?bound &
+     succeeds P(?n,?ts) & succeeds member(?t,?ts) =>
+     succeeds Q(?n,?t)) =>
+  (all [m,ls]: succeeds nat(?m) & succeeds ?m @=< ?bound &
+     succeeds P(?m,?ls) =>
+     (all t0: succeeds member(?t0,?ls) => succeeds Q(?m,?t0))),
+assume((all [n,ts,t]: ...),
+ [assume(succeeds nat(?m) & succeeds ?m @=< ?bound & succeeds P(?m,?ls),
+   [..., assume(succeeds member(?t0,?ls),
+     [..., succeeds Q(?m,?t0)], succeeds Q(?m,?t0)),
+    all t0: succeeds member(?t0,?ls) => succeeds Q(?m,?t0)],
+   all t0: succeeds member(?t0,?ls) => succeeds Q(?m,?t0))],
+ all [m,ls]: ...)
+).
+```
+
+Then in the induction step `by lemma(curry_sound)` derives the helper
+shape directly from the IH.
+
+### Flattened bounded universals for helper specs
+
+Instead of nesting `all bound: all n: ...`, flatten the helper statement:
+
+```prolog
+all [ps,ts]: succeeds helper(?ps,?ts) =>
+  (all [bound,n,t]:
+    (H_children(bound) & PairInvariant(ps,n) &
+     succeeds nat(?n) & succeeds ?n @=< ?bound & succeeds member(?t,?ts)) =>
+    succeeds Q(s(?n),?t))
+```
+
+(`H_children` itself is `all [m,ls]: nat(m) & m<=bound & P(m,ls) =>
+all t0: member(t0,ls) => Q(m,t0)`.) This avoids variable-goal issues and
+lets the induction step instantiate both child calls using
+`plus:leq:children` + `leq:transitive`.
+
+### `by lemma` in bounded helper applications
+
+Before invoking a lemma with a flattened universal antecedent, restate
+the predicate witness and the specialized universal hypotheses in the
+branch, form the exact conjunction antecedent as a proof step, then apply
+`by lemma(helper:sound)`. This is more robust than relying on automatic
+search through nested existentials.
