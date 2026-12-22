@@ -1,0 +1,50 @@
+/* p47.pr — Formal proofs for P47: Truth tables with operators */
+
+:- initialize.
+
+:- tex_file($(tmp)/p47).
+:- thm_file($(tmp)/p47).
+
+:- needs_gr($(tmp)/p47).
+:- needs_gr($(tmp)/p46).
+:- needs_thm($(tmp)/p46).
+:- needs_gr($(lib)/nat/nat).
+:- needs_thm($(lib)/nat/nat).
+
+% ============================================================
+% 1. not_t
+% ============================================================
+
+:- lemma(not_t:true,
+all a: succeeds not_t(?a,true) => ?a = fail,
+assume(succeeds not_t(?a,true),
+ [def succeeds not_t(?a,true) by completion],
+ ?a = fail)
+).
+
+% ============================================================
+% 2. not/1
+% ============================================================
+
+:- lemma(not:specification,
+all a: (succeeds not(?a) <=> succeeds expr(?a,fail)),
+[assume(succeeds not(?a),
+  [def succeeds not(?a) by completion,
+   ex ta: succeeds expr(?a,?ta) & succeeds not_t(?ta,true),
+   exist(ta,
+    succeeds expr(?a,?ta) & succeeds not_t(?ta,true),
+    [succeeds not_t(?ta,true),
+     ?ta = fail by lemma(not_t:true),
+     succeeds expr(?a,fail)],
+    succeeds expr(?a,fail))],
+  succeeds expr(?a,fail)),
+ assume(succeeds expr(?a,fail),
+  [succeeds expr(?a,fail),
+   succeeds not_t(fail,true) by completion,
+   ex ta: succeeds expr(?a,?ta) & succeeds not_t(?ta,true),
+   succeeds not(?a) by completion],
+  succeeds not(?a)),
+ succeeds not(?a) <=> succeeds expr(?a,fail)]
+).
+
+:- bye(p47).

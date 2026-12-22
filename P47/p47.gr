@@ -1,0 +1,5 @@
+:- assert_clauses(n(not,1),[
+ clause([n(not,1),$(a)],
+  [&,[n(expr,2),$(a),$(ta)],[n(not_t,2),$(ta),[n(true,0)]]],
+  [a,ta]/0)
+]).
