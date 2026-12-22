@@ -1,0 +1,152 @@
+/* p60.pr — Formal proofs for P60: Height-balanced trees with N nodes */
+
+:- initialize.
+
+:- tex_file($(tmp)/p60).
+:- thm_file($(tmp)/p60).
+
+:- needs_gr($(tmp)/p60).
+:- needs_gr($(lib)/nat/nat).
+:- needs_thm($(lib)/nat/nat).
+:- needs_gr($(tmp)/p54).
+:- needs_thm($(tmp)/p54).
+:- needs_gr($(tmp)/p55).
+:- needs_thm($(tmp)/p55).
+:- needs_gr($(tmp)/p59).
+:- needs_thm($(tmp)/p59).
+
+% ============================================================
+% 1. Arithmetic helper
+% ============================================================
+
+:- lemma(plus:leq:sum,
+all [a,b,c]: succeeds plus(?a,?b,?c) => succeeds ?a @=< ?c,
+assume(succeeds plus(?a,?b,?c),
+ [succeeds nat(?a) by lemma(plus:types:1),
+  succeeds plus(?a,?b,?a @+ ?b) by existence(@+,2),
+  ?c = ?a @+ ?b by uniqueness(@+,2),
+  succeeds ?a @=< ?a by theorem(leq:reflexive),
+  succeeds 0 @=< ?b by completion,
+  succeeds ?a @+ 0 @=< ?a @+ ?b by lemma(plus:leq:leq),
+  ?a @+ 0 = ?a by lemma(plus:zero),
+  succeeds ?a @=< ?a @+ ?b,
+  succeeds ?a @=< ?c],
+ succeeds ?a @=< ?c)
+).
+
+% ============================================================
+% 2. hbal_tree_nodes soundness
+% ============================================================
+
+:- lemma(hbal_tree_nodes:sound,
+all [n,t]: succeeds hbal_tree_nodes(?n,?t) =>
+  (succeeds btree(?t) & succeeds hbal(?t) & succeeds tree_size(?t,?n)),
+induction(
+ [all [n,t]: succeeds hbal_tree_nodes(?n,?t) =>
+   (succeeds btree(?t) & succeeds hbal(?t) & succeeds tree_size(?t,?n))],
+ [step([],
+   [],
+   [succeeds btree(nil) by completion,
+    succeeds hbal(nil) by completion,
+    succeeds tree_size(nil,0) by completion],
+   succeeds btree(nil) & succeeds hbal(nil) & succeeds tree_size(nil,0)),
+  step([n,l,r,nl,nr,hl,hr],
+   [succeeds btree(?l) & succeeds hbal(?l) & succeeds tree_size(?l,?nl),
+    succeeds btree(?r) & succeeds hbal(?r) & succeeds tree_size(?r,?nr),
+    succeeds plus(?nl,?nr,?n),
+    succeeds hbal_tree_nodes(?nl,?l),
+    succeeds hbal_tree_nodes(?nr,?r),
+    succeeds tree_height(?l,?hl),
+    succeeds tree_height(?r,?hr),
+    succeeds almost_equal(?hl,?hr)],
+   [succeeds btree(t(x,?l,?r)) by completion,
+    succeeds hbal(t(x,?l,?r)) by completion,
+    succeeds tree_size(t(x,?l,?r),s(?n)) by completion],
+   succeeds btree(t(x,?l,?r)) & succeeds hbal(t(x,?l,?r)) &
+     succeeds tree_size(t(x,?l,?r),s(?n)))])
+).
+
+:- lemma(hbal_tree_nodes:complete,
+all [t,n]: succeeds tree_size(?t,?n) => succeeds hbal(?t) =>
+  succeeds hbal_tree_nodes(?n,?t),
+induction(
+ [all [t,n]: succeeds tree_size(?t,?n) => succeeds hbal(?t) =>
+   succeeds hbal_tree_nodes(?n,?t)],
+ [step([],
+   [],
+   [assume(succeeds hbal(nil),
+     [def succeeds hbal(nil) by completion,
+      succeeds hbal_tree_nodes(0,nil) by completion],
+     succeeds hbal_tree_nodes(0,nil))],
+   succeeds hbal(nil) => succeeds hbal_tree_nodes(0,nil)),
+  step([node,l,r,nl,nr,n],
+   [succeeds hbal(?l) => succeeds hbal_tree_nodes(?nl,?l),
+    succeeds hbal(?r) => succeeds hbal_tree_nodes(?nr,?r),
+    succeeds tree_size(?l,?nl),
+    succeeds tree_size(?r,?nr),
+    succeeds plus(?nl,?nr,?n)],
+   assume(succeeds hbal(t(?node,?l,?r)),
+    [t(?node,?l,?r) = nil \/
+       (ex [l0,r0,hl0,hr0]:
+         t(?node,?l,?r) = t(x,?l0,?r0) &
+         succeeds hbal(?l0) & succeeds hbal(?r0) &
+         succeeds tree_height(?l0,?hl0) &
+         succeeds tree_height(?r0,?hr0) &
+         succeeds almost_equal(?hl0,?hr0)) by lemma(hbal:shape),
+     cases(
+      t(?node,?l,?r) = nil,
+      [ff],
+      ex [l0,r0,hl0,hr0]:
+        t(?node,?l,?r) = t(x,?l0,?r0) &
+        succeeds hbal(?l0) & succeeds hbal(?r0) &
+        succeeds tree_height(?l0,?hl0) &
+        succeeds tree_height(?r0,?hr0) &
+        succeeds almost_equal(?hl0,?hr0),
+      [exist([l0,r0,hl0,hr0],
+        t(?node,?l,?r) = t(x,?l0,?r0) &
+        succeeds hbal(?l0) & succeeds hbal(?r0) &
+        succeeds tree_height(?l0,?hl0) &
+        succeeds tree_height(?r0,?hr0) &
+        succeeds almost_equal(?hl0,?hr0),
+        [?node = x,
+         ?l = ?l0,
+         ?r = ?r0,
+         succeeds hbal(?l),
+         succeeds hbal(?r),
+         succeeds hbal(?l) => succeeds hbal_tree_nodes(?nl,?l),
+         succeeds hbal_tree_nodes(?nl,?l),
+         succeeds hbal(?r) => succeeds hbal_tree_nodes(?nr,?r),
+         succeeds hbal_tree_nodes(?nr,?r),
+         succeeds tree_height(?l,?hl0),
+         succeeds tree_height(?r,?hr0),
+         succeeds almost_equal(?hl0,?hr0),
+         succeeds hbal_tree_nodes(s(?n),t(x,?l,?r)) by completion,
+         succeeds hbal_tree_nodes(s(?n),t(?node,?l,?r))],
+        succeeds hbal_tree_nodes(s(?n),t(?node,?l,?r)))],
+      succeeds hbal_tree_nodes(s(?n),t(?node,?l,?r)))],
+    succeeds hbal_tree_nodes(s(?n),t(?node,?l,?r))),
+   succeeds hbal(t(?node,?l,?r)) =>
+     succeeds hbal_tree_nodes(s(?n),t(?node,?l,?r)))])
+).
+
+:- theorem(hbal_tree_nodes:specification,
+all [n,t]: succeeds nat(?n) =>
+  (succeeds hbal_tree_nodes(?n,?t) <=>
+   (succeeds btree(?t) & succeeds hbal(?t) & succeeds tree_size(?t,?n))),
+assume(succeeds nat(?n),
+ [succeeds nat(?n),
+  assume(succeeds hbal_tree_nodes(?n,?t),
+   [succeeds btree(?t) & succeeds hbal(?t) & succeeds tree_size(?t,?n)
+      by lemma(hbal_tree_nodes:sound)],
+   succeeds btree(?t) & succeeds hbal(?t) & succeeds tree_size(?t,?n)),
+  assume(succeeds btree(?t) & succeeds hbal(?t) & succeeds tree_size(?t,?n),
+   [succeeds btree(?t) & succeeds hbal(?t) & succeeds tree_size(?t,?n),
+    succeeds hbal_tree_nodes(?n,?t) by lemma(hbal_tree_nodes:complete)],
+   succeeds hbal_tree_nodes(?n,?t)),
+  succeeds hbal_tree_nodes(?n,?t) <=>
+    (succeeds btree(?t) & succeeds hbal(?t) & succeeds tree_size(?t,?n))],
+ succeeds hbal_tree_nodes(?n,?t) <=>
+   (succeeds btree(?t) & succeeds hbal(?t) & succeeds tree_size(?t,?n)))
+).
+
+:- bye(p60).
