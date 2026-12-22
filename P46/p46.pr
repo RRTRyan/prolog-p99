@@ -1,0 +1,63 @@
+/* p46.pr — Formal proofs for P46: Truth tables for logical expressions */
+
+:- initialize.
+
+:- tex_file($(tmp)/p46).
+:- thm_file($(tmp)/p46).
+
+:- needs_gr($(tmp)/p46).
+:- needs_gr($(lib)/nat/nat).
+:- needs_thm($(lib)/nat/nat).
+
+% ============================================================
+% 1. Truth values
+% ============================================================
+
+:- lemma(truth:exhaustive,
+all t: succeeds truth(?t) => (?t = true \/ ?t = fail),
+assume(succeeds truth(?t),
+ [def succeeds truth(?t) by completion],
+ ?t = true \/ ?t = fail)
+).
+
+% ============================================================
+% 2. Connectives versus the evaluator
+% ============================================================
+
+:- lemma(and:specification,
+all [a,b]:
+  (succeeds and(?a,?b) <=>
+   (succeeds expr(?a,true) & succeeds expr(?b,true))),
+[assume(succeeds and(?a,?b),
+  [def succeeds and(?a,?b) by completion],
+  succeeds expr(?a,true) & succeeds expr(?b,true)),
+ assume(succeeds expr(?a,true) & succeeds expr(?b,true),
+  [succeeds and(?a,?b) by completion],
+  succeeds and(?a,?b)),
+ succeeds and(?a,?b) <=>
+   (succeeds expr(?a,true) & succeeds expr(?b,true))]
+).
+
+:- lemma(or:specification,
+all [a,b]:
+  (succeeds or(?a,?b) <=>
+   (ex [ta,tb]:
+     succeeds expr(?a,?ta) & succeeds expr(?b,?tb) &
+     succeeds or_t(?ta,?tb,true))),
+[assume(succeeds or(?a,?b),
+  [def succeeds or(?a,?b) by completion],
+  ex [ta,tb]:
+    succeeds expr(?a,?ta) & succeeds expr(?b,?tb) &
+    succeeds or_t(?ta,?tb,true)),
+ assume(ex [ta,tb]:
+   succeeds expr(?a,?ta) & succeeds expr(?b,?tb) &
+   succeeds or_t(?ta,?tb,true),
+  [succeeds or(?a,?b) by completion],
+  succeeds or(?a,?b)),
+ succeeds or(?a,?b) <=>
+   (ex [ta,tb]:
+     succeeds expr(?a,?ta) & succeeds expr(?b,?tb) &
+     succeeds or_t(?ta,?tb,true))]
+).
+
+:- bye(p46).

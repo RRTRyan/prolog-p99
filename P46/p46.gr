@@ -1,0 +1,154 @@
+:- assert_clauses(n(truth,1),[
+ clause([n(truth,1),[n(true,0)]],[&],[]/0),
+ clause([n(truth,1),[n(fail,0)]],[&],[]/0)
+]).
+
+:- assert_clauses(n(not_t,2),[
+ clause([n(not_t,2),[n(true,0)],[n(fail,0)]],[&],[]/0),
+ clause([n(not_t,2),[n(fail,0)],[n(true,0)]],[&],[]/0)
+]).
+
+:- assert_clauses(n(and_t,3),[
+ clause([n(and_t,3),[n(true,0)],[n(true,0)],[n(true,0)]],[&],[]/0),
+ clause([n(and_t,3),[n(true,0)],[n(fail,0)],[n(fail,0)]],[&],[]/0),
+ clause([n(and_t,3),[n(fail,0)],$(a),[n(fail,0)]],[&],[a]/0)
+]).
+
+:- assert_clauses(n(or_t,3),[
+ clause([n(or_t,3),[n(true,0)],$(b),[n(true,0)]],[&],[b]/0),
+ clause([n(or_t,3),[n(fail,0)],[n(true,0)],[n(true,0)]],[&],[]/0),
+ clause([n(or_t,3),[n(fail,0)],[n(fail,0)],[n(fail,0)]],[&],[]/0)
+]).
+
+:- assert_clauses(n(nand_t,3),[
+ clause([n(nand_t,3),$(a),$(b),$(t)],
+  [&,[n(and_t,3),$(a),$(b),$(c)],[n(not_t,2),$(c),$(t)]],
+  [a,b,c,t]/0)
+]).
+
+:- assert_clauses(n(nor_t,3),[
+ clause([n(nor_t,3),$(a),$(b),$(t)],
+  [&,[n(or_t,3),$(a),$(b),$(c)],[n(not_t,2),$(c),$(t)]],
+  [a,b,c,t]/0)
+]).
+
+:- assert_clauses(n(xor_t,3),[
+ clause([n(xor_t,3),[n(true,0)],[n(fail,0)],[n(true,0)]],[&],[]/0),
+ clause([n(xor_t,3),[n(fail,0)],[n(true,0)],[n(true,0)]],[&],[]/0),
+ clause([n(xor_t,3),[n(true,0)],[n(true,0)],[n(fail,0)]],[&],[]/0),
+ clause([n(xor_t,3),[n(fail,0)],[n(fail,0)],[n(fail,0)]],[&],[]/0)
+]).
+
+:- assert_clauses(n(impl_t,3),[
+ clause([n(impl_t,3),[n(true,0)],[n(fail,0)],[n(fail,0)]],[&],[]/0),
+ clause([n(impl_t,3),[n(true,0)],[n(true,0)],[n(true,0)]],[&],[]/0),
+ clause([n(impl_t,3),[n(fail,0)],[n(true,0)],[n(true,0)]],[&],[]/0),
+ clause([n(impl_t,3),[n(fail,0)],[n(fail,0)],[n(true,0)]],[&],[]/0)
+]).
+
+:- assert_clauses(n(equ_t,3),[
+ clause([n(equ_t,3),[n(true,0)],[n(true,0)],[n(true,0)]],[&],[]/0),
+ clause([n(equ_t,3),[n(fail,0)],[n(fail,0)],[n(true,0)]],[&],[]/0),
+ clause([n(equ_t,3),[n(true,0)],[n(fail,0)],[n(fail,0)]],[&],[]/0),
+ clause([n(equ_t,3),[n(fail,0)],[n(true,0)],[n(fail,0)]],[&],[]/0)
+]).
+
+:- assert_clauses(n(expr,2),[
+ clause([n(expr,2),[n(true,0)],[n(true,0)]],[&],[]/0),
+ clause([n(expr,2),[n(fail,0)],[n(fail,0)]],[&],[]/0),
+ clause([n(expr,2),[n(var,1),$(v)],$(v)],
+  [&,[n(truth,1),$(v)]],
+  [v]/0),
+ clause([n(expr,2),[n(not,1),$(a)],$(t)],
+  [&,[n(expr,2),$(a),$(ta)],[n(not_t,2),$(ta),$(t)]],
+  [a,ta,t]/0),
+ clause([n(expr,2),[n(and,2),$(a),$(b)],$(t)],
+  [&,[n(expr,2),$(a),$(ta)],[n(expr,2),$(b),$(tb)],
+     [n(and_t,3),$(ta),$(tb),$(t)]],
+  [a,b,ta,tb,t]/0),
+ clause([n(expr,2),[n(or,2),$(a),$(b)],$(t)],
+  [&,[n(expr,2),$(a),$(ta)],[n(expr,2),$(b),$(tb)],
+     [n(or_t,3),$(ta),$(tb),$(t)]],
+  [a,b,ta,tb,t]/0),
+ clause([n(expr,2),[n(nand,2),$(a),$(b)],$(t)],
+  [&,[n(expr,2),$(a),$(ta)],[n(expr,2),$(b),$(tb)],
+     [n(nand_t,3),$(ta),$(tb),$(t)]],
+  [a,b,ta,tb,t]/0),
+ clause([n(expr,2),[n(nor,2),$(a),$(b)],$(t)],
+  [&,[n(expr,2),$(a),$(ta)],[n(expr,2),$(b),$(tb)],
+     [n(nor_t,3),$(ta),$(tb),$(t)]],
+  [a,b,ta,tb,t]/0),
+ clause([n(expr,2),[n(xor,2),$(a),$(b)],$(t)],
+  [&,[n(expr,2),$(a),$(ta)],[n(expr,2),$(b),$(tb)],
+     [n(xor_t,3),$(ta),$(tb),$(t)]],
+  [a,b,ta,tb,t]/0),
+ clause([n(expr,2),[n(impl,2),$(a),$(b)],$(t)],
+  [&,[n(expr,2),$(a),$(ta)],[n(expr,2),$(b),$(tb)],
+     [n(impl_t,3),$(ta),$(tb),$(t)]],
+  [a,b,ta,tb,t]/0),
+ clause([n(expr,2),[n(equ,2),$(a),$(b)],$(t)],
+  [&,[n(expr,2),$(a),$(ta)],[n(expr,2),$(b),$(tb)],
+     [n(equ_t,3),$(ta),$(tb),$(t)]],
+  [a,b,ta,tb,t]/0)
+]).
+
+:- assert_clauses(n(and,2),[
+ clause([n(and,2),$(a),$(b)],
+  [&,[n(expr,2),$(a),[n(true,0)]],
+     [n(expr,2),$(b),[n(true,0)]]],
+  [a,b]/0)
+]).
+
+:- assert_clauses(n(or,2),[
+ clause([n(or,2),$(a),$(b)],
+  [&,[n(expr,2),$(a),$(ta)],
+     [n(expr,2),$(b),$(tb)],
+     [n(or_t,3),$(ta),$(tb),[n(true,0)]]],
+  [a,b,ta,tb]/0)
+]).
+
+:- assert_clauses(n(nand,2),[
+ clause([n(nand,2),$(a),$(b)],
+  [&,[n(expr,2),$(a),$(ta)],
+     [n(expr,2),$(b),$(tb)],
+     [n(nand_t,3),$(ta),$(tb),[n(true,0)]]],
+  [a,b,ta,tb]/0)
+]).
+
+:- assert_clauses(n(nor,2),[
+ clause([n(nor,2),$(a),$(b)],
+  [&,[n(expr,2),$(a),$(ta)],
+     [n(expr,2),$(b),$(tb)],
+     [n(nor_t,3),$(ta),$(tb),[n(true,0)]]],
+  [a,b,ta,tb]/0)
+]).
+
+:- assert_clauses(n(xor,2),[
+ clause([n(xor,2),$(a),$(b)],
+  [&,[n(expr,2),$(a),$(ta)],
+     [n(expr,2),$(b),$(tb)],
+     [n(xor_t,3),$(ta),$(tb),[n(true,0)]]],
+  [a,b,ta,tb]/0)
+]).
+
+:- assert_clauses(n(impl,2),[
+ clause([n(impl,2),$(a),$(b)],
+  [&,[n(expr,2),$(a),$(ta)],
+     [n(expr,2),$(b),$(tb)],
+     [n(impl_t,3),$(ta),$(tb),[n(true,0)]]],
+  [a,b,ta,tb]/0)
+]).
+
+:- assert_clauses(n(equ,2),[
+ clause([n(equ,2),$(a),$(b)],
+  [&,[n(expr,2),$(a),$(ta)],
+     [n(expr,2),$(b),$(tb)],
+     [n(equ_t,3),$(ta),$(tb),[n(true,0)]]],
+  [a,b,ta,tb]/0)
+]).
+
+:- assert_clauses(n(table,4),[
+ clause([n(table,4),$(a),$(b),$(e),$(t)],
+  [&,[n(truth,1),$(a)],[n(truth,1),$(b)],[n(expr,2),$(e),$(t)]],
+  [a,b,e,t]/0)
+]).
