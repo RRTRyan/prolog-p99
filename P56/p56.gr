@@ -1,0 +1,35 @@
+:- assert_clauses(n(btree,1),[
+ clause([n(btree,1),[n(nil,0)]],
+  [&],
+  []/0),
+ clause([n(btree,1),[n(t,3),$(node),$(l),$(r)]],
+  [&,[n(btree,1),$(l)],[n(btree,1),$(r)]],
+  [node,l,r]/0)
+]).
+
+:- assert_clauses(n(same_shape,2),[
+ clause([n(same_shape,2),[n(nil,0)],[n(nil,0)]],
+  [&],
+  []/0),
+ clause([n(same_shape,2),[n(t,3),$(n1),$(l1),$(r1)],[n(t,3),$(n2),$(l2),$(r2)]],
+  [&,[n(same_shape,2),$(l1),$(l2)],[n(same_shape,2),$(r1),$(r2)]],
+  [n1,n2,l1,r1,l2,r2]/0)
+]).
+
+:- assert_clauses(n(mirror,2),[
+ clause([n(mirror,2),[n(nil,0)],[n(nil,0)]],
+  [&],
+  []/0),
+ clause([n(mirror,2),[n(t,3),$(n1),$(l),$(r)],[n(t,3),$(n2),$(rl),$(lr)]],
+  [&,[n(mirror,2),$(l),$(lr)],[n(mirror,2),$(r),$(rl)]],
+  [n1,n2,l,r,rl,lr]/0)
+]).
+
+:- assert_clauses(n(symmetric,1),[
+ clause([n(symmetric,1),[n(nil,0)]],
+  [&],
+  []/0),
+ clause([n(symmetric,1),[n(t,3),$(node),$(l),$(r)]],
+  [n(mirror,2),$(l),$(r)],
+  [node,l,r]/0)
+]).

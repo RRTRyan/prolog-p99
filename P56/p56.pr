@@ -1,0 +1,333 @@
+/* p56.pr — Formal proofs for P56: Symmetric binary trees */
+
+:- initialize.
+
+:- tex_file($(tmp)/p56).
+:- thm_file($(tmp)/p56).
+
+:- needs_gr($(tmp)/p56).
+:- needs_gr($(lib)/nat/nat).
+:- needs_gr($(lib)/list/list).
+
+% ============================================================
+% 1. Shape of mirror/2
+% ============================================================
+
+:- lemma(mirror:shape,
+all [t1,t2]: succeeds mirror(?t1,?t2) =>
+  ((?t1 = nil & ?t2 = nil) \/
+   (ex [n1,n2,l,r,rl,lr]:
+      ?t1 = t(?n1,?l,?r) & ?t2 = t(?n2,?rl,?lr) &
+      succeeds mirror(?l,?lr) & succeeds mirror(?r,?rl))),
+assume(succeeds mirror(?t1,?t2),
+ [def succeeds mirror(?t1,?t2) by completion],
+ (?t1 = nil & ?t2 = nil) \/
+ (ex [n1,n2,l,r,rl,lr]:
+    ?t1 = t(?n1,?l,?r) & ?t2 = t(?n2,?rl,?lr) &
+    succeeds mirror(?l,?lr) & succeeds mirror(?r,?rl)))
+).
+
+% ============================================================
+% 2. Types
+% ============================================================
+
+:- lemma(mirror:types,
+all [t1,t2]: succeeds mirror(?t1,?t2) =>
+  succeeds btree(?t1) & succeeds btree(?t2),
+induction(
+ [all [t1,t2]: succeeds mirror(?t1,?t2) =>
+    succeeds btree(?t1) & succeeds btree(?t2)],
+ [step([],
+   [],
+   succeeds btree(nil) & succeeds btree(nil),
+   succeeds btree(nil) & succeeds btree(nil)),
+  step([n1,n2,l,r,rl,lr],
+   [succeeds btree(?l) & succeeds btree(?lr),
+    succeeds btree(?r) & succeeds btree(?rl),
+    succeeds mirror(?l,?lr),
+    succeeds mirror(?r,?rl)],
+   [],
+   succeeds btree(t(?n1,?l,?r)) & succeeds btree(t(?n2,?rl,?lr)))])
+).
+
+% ============================================================
+% 3. Symmetric root characterization
+% ============================================================
+
+:- lemma(symmetric:root,
+all [node,l,r]:
+  succeeds symmetric(t(?node,?l,?r)) <=> succeeds mirror(?l,?r),
+[assume(succeeds symmetric(t(?node,?l,?r)),
+  [def succeeds symmetric(t(?node,?l,?r)) by completion,
+   succeeds mirror(?l,?r)],
+  succeeds mirror(?l,?r)),
+ assume(succeeds mirror(?l,?r),
+  [succeeds symmetric(t(?node,?l,?r)) by completion],
+  succeeds symmetric(t(?node,?l,?r))),
+ succeeds symmetric(t(?node,?l,?r)) <=> succeeds mirror(?l,?r)]
+).
+
+% ============================================================
+% 4. Termination of mirror/2 on all tree pairs
+% ============================================================
+
+:- lemma(mirror:termination,
+all t1: succeeds btree(?t1) =>
+  (all t2: succeeds btree(?t2) => terminates mirror(?t1,?t2)),
+induction(
+ [all t1: succeeds btree(?t1) =>
+   (all t2: succeeds btree(?t2) => terminates mirror(?t1,?t2))],
+ [step([],
+   [],
+   assume(succeeds btree(?t2),
+    [def succeeds btree(?t2) by completion,
+     cases(
+      ?t2 = nil,
+      [terminates mirror(nil,nil) by completion,
+       terminates mirror(nil,?t2)],
+      ex [n2,l2,r2]: ?t2 = t(?n2,?l2,?r2) &
+        succeeds btree(?l2) & succeeds btree(?r2),
+      [exist([n2,l2,r2],
+        ?t2 = t(?n2,?l2,?r2) &
+         succeeds btree(?l2) & succeeds btree(?r2),
+        [terminates mirror(nil,?t2) by completion],
+        terminates mirror(nil,?t2))],
+      terminates mirror(nil,?t2))],
+     terminates mirror(nil,?t2)),
+   all t2: succeeds btree(?t2) => terminates mirror(nil,?t2)),
+  step([node,l,r],
+   [all t2: succeeds btree(?t2) => terminates mirror(?l,?t2),
+    all t2: succeeds btree(?t2) => terminates mirror(?r,?t2),
+    succeeds btree(?l),
+    succeeds btree(?r)],
+   assume(succeeds btree(?t2),
+    [def succeeds btree(?t2) by completion,
+     cases(
+      ?t2 = nil,
+      [terminates mirror(t(?node,?l,?r),nil) by completion,
+       terminates mirror(t(?node,?l,?r),?t2)],
+      ex [n2,l2,r2]: ?t2 = t(?n2,?l2,?r2) &
+        succeeds btree(?l2) & succeeds btree(?r2),
+      [exist([n2,l2,r2],
+        ?t2 = t(?n2,?l2,?r2) &
+         succeeds btree(?l2) & succeeds btree(?r2),
+        [terminates mirror(?l,?r2),
+         terminates mirror(?r,?l2),
+         terminates mirror(t(?node,?l,?r), t(?n2,?l2,?r2))
+           by completion,
+         terminates mirror(t(?node,?l,?r),?t2)],
+        terminates mirror(t(?node,?l,?r),?t2))],
+      terminates mirror(t(?node,?l,?r),?t2))],
+     terminates mirror(t(?node,?l,?r),?t2)),
+   all t2: succeeds btree(?t2) =>
+     terminates mirror(t(?node,?l,?r),?t2))])
+).
+
+% ============================================================
+% 5. Existence of a mirror image
+% ============================================================
+
+:- lemma(mirror:existence,
+all t1: succeeds btree(?t1) => (ex t2: succeeds mirror(?t1,?t2)),
+induction(
+ [all t1: succeeds btree(?t1) => (ex t2: succeeds mirror(?t1,?t2))],
+ [step([],
+   [],
+   [succeeds mirror(nil,nil) by completion,
+    ex t2: succeeds mirror(nil,?t2)],
+   ex t2: succeeds mirror(nil,?t2)),
+  step([node,l,r],
+   [ex t2: succeeds mirror(?l,?t2),
+    ex t2: succeeds mirror(?r,?t2),
+    succeeds btree(?l),
+    succeeds btree(?r)],
+   exist(lr,
+    succeeds mirror(?l,?lr),
+    [exist(rl,
+      succeeds mirror(?r,?rl),
+      [succeeds mirror(t(?node,?l,?r), t(?node,?rl,?lr))
+        by completion,
+       ex t2: succeeds mirror(t(?node,?l,?r),?t2)],
+      ex t2: succeeds mirror(t(?node,?l,?r),?t2))],
+    ex t2: succeeds mirror(t(?node,?l,?r),?t2)),
+   ex t2: succeeds mirror(t(?node,?l,?r),?t2))])
+).
+
+% ============================================================
+% 6. Shape uniqueness of mirror images (labels ignored)
+% ============================================================
+
+:- lemma(mirror:shape_unique,
+all [t1,t2]: succeeds mirror(?t1,?t2) =>
+  (all t3: succeeds mirror(?t1,?t3) =>
+    succeeds same_shape(?t2,?t3)),
+induction(
+ [all [t1,t2]: succeeds mirror(?t1,?t2) =>
+   (all t3: succeeds mirror(?t1,?t3) =>
+     succeeds same_shape(?t2,?t3))],
+ [step([],
+   [],
+   assume(succeeds mirror(nil,?t3),
+    [def succeeds mirror(nil,?t3) by completion,
+     ?t3 = nil,
+     succeeds same_shape(nil,nil) by completion,
+     succeeds same_shape(nil,?t3)],
+    succeeds same_shape(nil,?t3)),
+   all t3: succeeds mirror(nil,?t3) => succeeds same_shape(nil,?t3)),
+  step([n1,n2,l,r,rl,lr],
+   [all t3: succeeds mirror(?l,?t3) =>
+      succeeds same_shape(?lr,?t3),
+    all t3: succeeds mirror(?r,?t3) =>
+      succeeds same_shape(?rl,?t3),
+    succeeds mirror(?l,?lr),
+    succeeds mirror(?r,?rl)],
+   assume(succeeds mirror(t(?n1,?l,?r),?t3),
+    [def succeeds mirror(t(?n1,?l,?r),?t3) by completion,
+     exist([n3,rl3,lr3],
+      ?t3 = t(?n3,?rl3,?lr3) &
+       succeeds mirror(?l,?lr3) & succeeds mirror(?r,?rl3),
+      [succeeds same_shape(?lr,?lr3),
+       succeeds same_shape(?rl,?rl3),
+       succeeds same_shape(t(?n2,?rl,?lr),
+         t(?n3,?rl3,?lr3)) by completion,
+       succeeds same_shape(t(?n2,?rl,?lr),?t3)],
+      succeeds same_shape(t(?n2,?rl,?lr),?t3))],
+    succeeds same_shape(t(?n2,?rl,?lr),?t3)),
+   all t3: succeeds mirror(t(?n1,?l,?r),?t3) =>
+     succeeds same_shape(t(?n2,?rl,?lr),?t3))])
+).
+
+% ============================================================
+% 7. Mirror is an involution
+% ============================================================
+
+:- lemma(mirror:involution,
+all [t1,t2]: succeeds mirror(?t1,?t2) => succeeds mirror(?t2,?t1),
+induction(
+ [all [t1,t2]: succeeds mirror(?t1,?t2) => succeeds mirror(?t2,?t1)],
+ [step([],
+   [],
+   succeeds mirror(nil,nil) by completion,
+   succeeds mirror(nil,nil)),
+  step([n1,n2,l,r,rl,lr],
+   [succeeds mirror(?lr,?l),
+    succeeds mirror(?rl,?r),
+    succeeds mirror(?l,?lr),
+    succeeds mirror(?r,?rl)],
+   succeeds mirror(t(?n2,?rl,?lr), t(?n1,?l,?r)) by completion,
+   succeeds mirror(t(?n2,?rl,?lr), t(?n1,?l,?r)))])
+).
+
+% ============================================================
+% 8. Symmetric trees are trees and termination
+% ============================================================
+
+:- lemma(symmetric:tree,
+all t: succeeds symmetric(?t) => succeeds btree(?t),
+assume(succeeds symmetric(?t),
+ [def succeeds symmetric(?t) by completion,
+  cases(
+   ?t = nil,
+   [succeeds btree(nil) by completion,
+    succeeds btree(?t)],
+   ex [node,l,r]: ?t = t(?node,?l,?r) & succeeds mirror(?l,?r),
+   [exist([node,l,r],
+     ?t = t(?node,?l,?r) & succeeds mirror(?l,?r),
+     [succeeds btree(?l) & succeeds btree(?r) by lemma(mirror:types),
+      succeeds btree(t(?node,?l,?r)),
+      succeeds btree(?t)],
+     succeeds btree(?t))],
+   succeeds btree(?t))],
+ succeeds btree(?t))
+).
+
+:- lemma(symmetric:termination,
+all t: succeeds btree(?t) => terminates symmetric(?t),
+induction(
+ [all t: succeeds btree(?t) => terminates symmetric(?t)],
+ [step([],
+   [],
+   terminates symmetric(nil) by completion,
+   terminates symmetric(nil)),
+  step([node,l,r],
+   [terminates symmetric(?l),
+    terminates symmetric(?r),
+    succeeds btree(?l),
+    succeeds btree(?r)],
+   [terminates mirror(?l,?r) by lemma(mirror:termination),
+    terminates symmetric(t(?node,?l,?r)) by completion],
+   terminates symmetric(t(?node,?l,?r)))])
+).
+
+% ============================================================
+% 9. Equivalence with mirror(T,T)
+% ============================================================
+
+:- lemma(symmetric:to_mirror,
+all t: succeeds symmetric(?t) => succeeds mirror(?t,?t),
+assume(succeeds symmetric(?t),
+ [def succeeds symmetric(?t) by completion,
+  cases(
+   ?t = nil,
+   [succeeds mirror(nil,nil) by completion,
+    succeeds mirror(?t,?t)],
+   ex [node,l,r]: ?t = t(?node,?l,?r) & succeeds mirror(?l,?r),
+   [exist([node,l,r],
+     ?t = t(?node,?l,?r) & succeeds mirror(?l,?r),
+     [succeeds mirror(?r,?l) by lemma(mirror:involution),
+      succeeds mirror(t(?node,?l,?r), t(?node,?l,?r)) by completion,
+      succeeds mirror(?t,?t)],
+     succeeds mirror(?t,?t))],
+   succeeds mirror(?t,?t))],
+ succeeds mirror(?t,?t))
+).
+
+:- lemma(mirror:to_symmetric,
+all t: succeeds mirror(?t,?t) => succeeds symmetric(?t),
+assume(succeeds mirror(?t,?t),
+ [(?t = nil & ?t = nil) \/
+   (ex [n1,n2,l,r,rl,lr]:
+     ?t = t(?n1,?l,?r) & ?t = t(?n2,?rl,?lr) &
+     succeeds mirror(?l,?lr) & succeeds mirror(?r,?rl))
+    by lemma(mirror:shape),
+  cases(
+   ?t = nil & ?t = nil,
+   [succeeds symmetric(nil) by completion,
+    succeeds symmetric(?t)],
+   ex [n1,n2,l,r,rl,lr]:
+     ?t = t(?n1,?l,?r) & ?t = t(?n2,?rl,?lr) &
+     succeeds mirror(?l,?lr) & succeeds mirror(?r,?rl),
+   [exist([n1,n2,l,r,rl,lr],
+     ?t = t(?n1,?l,?r) & ?t = t(?n2,?rl,?lr) &
+      succeeds mirror(?l,?lr) & succeeds mirror(?r,?rl),
+     [?l = ?rl,
+      ?r = ?lr,
+      succeeds mirror(?l,?r),
+      succeeds symmetric(t(?n1,?l,?r)) by lemma(symmetric:root),
+      succeeds symmetric(?t)],
+     succeeds symmetric(?t))],
+   succeeds symmetric(?t))],
+ succeeds symmetric(?t))
+).
+
+:- theorem(symmetric:equivalence,
+all t: succeeds symmetric(?t) <=> succeeds mirror(?t,?t),
+[assume(succeeds symmetric(?t),
+  [succeeds mirror(?t,?t) by lemma(symmetric:to_mirror)],
+  succeeds mirror(?t,?t)),
+ assume(succeeds mirror(?t,?t),
+  [succeeds symmetric(?t) by lemma(mirror:to_symmetric)],
+  succeeds symmetric(?t)),
+ succeeds symmetric(?t) <=> succeeds mirror(?t,?t)]
+).
+
+:- corollary(symmetric:verdict,
+all t: succeeds btree(?t) =>
+  (succeeds symmetric(?t) \/ fails symmetric(?t)),
+assume(succeeds btree(?t),
+ [terminates symmetric(?t) by lemma(symmetric:termination),
+  succeeds symmetric(?t) \/ fails symmetric(?t)],
+ succeeds symmetric(?t) \/ fails symmetric(?t))
+).
+
+:- bye(p56).
