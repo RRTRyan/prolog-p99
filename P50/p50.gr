@@ -1,0 +1,80 @@
+:- assert_clauses(n(huffman,2),[
+ clause([n(huffman,2),$(fs),$(hs)],
+  [&,[n(huffman_tree,2),$(fs),$(tt)],
+     [n(codes,3),$(tt),[n([],0)],$(hs)]],
+  [fs,hs,tt]/0)
+]).
+
+:- assert_clauses(n(huffman_tree,2),[
+ clause([n(huffman_tree,2),[n('.',2),$(t),[n([],0)]],$(t)],
+  [&],
+  [t]/0),
+ clause([n(huffman_tree,2),$(fs),$(t)],
+  [&,[n(pick_two,4),$(fs),$(a),$(b),$(rest)],
+     [n(weight,2),$(a),$(wa)],
+     [n(weight,2),$(b),$(wb)],
+     [n(plus,3),$(wa),$(wb),$(w)],
+     [n(insert,3),[n(nd,3),$(w),$(a),$(b)],$(rest),$(fs1)],
+     [n(huffman_tree,2),$(fs1),$(t)]],
+  [fs,t,a,b,rest,wa,wb,w,fs1]/0)
+]).
+
+:- assert_clauses(n(weight,2),[
+ clause([n(weight,2),[n(fr,2),$(s0),$(f)],$(f)],[&],[s0,f]/0),
+ clause([n(weight,2),[n(nd,3),$(f),$(l),$(r)],$(f)],[&],[f,l,r]/0)
+]).
+
+:- assert_clauses(n(pick_two,4),[
+ clause([n(pick_two,4),$(fs),$(a),$(b),$(rest)],
+  [&,[n(remove_min,3),$(fs),$(a),$(fs1)],
+     [n(remove_min,3),$(fs1),$(b),$(rest)]],
+  [fs,a,b,rest,fs1]/0)
+]).
+
+:- assert_clauses(n(remove_min,3),[
+ clause([n(remove_min,3),[n('.',2),$(x),[n([],0)]],$(x),[n([],0)]],
+  [&],[x]/0),
+ clause([n(remove_min,3),[n('.',2),$(x),$(xs)],$(x),
+          [n('.',2),$(min0),$(rest0)]],
+  [&,[n(remove_min,3),$(xs),$(min0),$(rest0)],
+     [n(weight,2),$(x),$(wx)],
+     [n(weight,2),$(min0),$(wm)],
+     [n(@=<,2),$(wx),$(wm)]],
+  [x,xs,min0,rest0,wx,wm]/0),
+ clause([n(remove_min,3),[n('.',2),$(x),$(xs)],$(min0),
+          [n('.',2),$(x),$(rest0)]],
+  [&,[n(remove_min,3),$(xs),$(min0),$(rest0)],
+     [n(weight,2),$(x),$(wx)],
+     [n(weight,2),$(min0),$(wm)],
+     [~,[n(@=<,2),$(wx),$(wm)]]],
+  [x,xs,min0,rest0,wx,wm]/0)
+]).
+
+:- assert_clauses(n(insert,3),[
+ clause([n(insert,3),$(x),[n([],0)],[n('.',2),$(x),[n([],0)]]],
+  [&],[x]/0),
+ clause([n(insert,3),$(x),[n('.',2),$(y),$(ys)],
+          [n('.',2),$(x),[n('.',2),$(y),$(ys)]]],
+  [&,[n(weight,2),$(x),$(wx)],
+     [n(weight,2),$(y),$(wy)],
+     [n(@=<,2),$(wx),$(wy)]],
+  [x,y,ys,wx,wy]/0),
+ clause([n(insert,3),$(x),[n('.',2),$(y),$(ys)],
+          [n('.',2),$(y),$(zs)]],
+  [&,[n(weight,2),$(x),$(wx)],
+     [n(weight,2),$(y),$(wy)],
+     [~,[n(@=<,2),$(wx),$(wy)]],
+     [n(insert,3),$(x),$(ys),$(zs)]],
+  [x,y,ys,zs,wx,wy]/0)
+]).
+
+:- assert_clauses(n(codes,3),[
+ clause([n(codes,3),[n(fr,2),$(s0),$(f)],$(code),
+          [n('.',2),[n(hc,2),$(s0),$(code)],[n([],0)]]],
+  [&],[s0,f,code]/0),
+ clause([n(codes,3),[n(nd,3),$(f),$(l),$(r)],$(code),$(hs)],
+  [&,[n(codes,3),$(l),[n('.',2),[n(zero,0)],$(code)],$(hs1)],
+     [n(codes,3),$(r),[n('.',2),[n(one,0)],$(code)],$(hs2)],
+     [n(append,3),$(hs1),$(hs2),$(hs)]],
+  [f,l,r,code,hs,hs1,hs2]/0)
+]).

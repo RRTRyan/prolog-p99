@@ -1,0 +1,28 @@
+/* p50.pr — Formal proofs for P50: Huffman code */
+
+:- initialize.
+
+:- tex_file($(tmp)/p50).
+:- thm_file($(tmp)/p50).
+
+:- needs_gr($(tmp)/p50).
+:- needs_gr($(lib)/nat/nat).
+:- needs_thm($(lib)/nat/nat).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/list/list).
+
+:- lemma(huffman:specification,
+all [fs,hs]:
+  (succeeds huffman(?fs,?hs) <=>
+   (ex tr: succeeds huffman_tree(?fs,?tr) & succeeds codes(?tr,[],?hs))),
+[assume(succeeds huffman(?fs,?hs),
+  [def succeeds huffman(?fs,?hs) by completion],
+  ex tr: succeeds huffman_tree(?fs,?tr) & succeeds codes(?tr,[],?hs)),
+ assume(ex tr: succeeds huffman_tree(?fs,?tr) & succeeds codes(?tr,[],?hs),
+  [succeeds huffman(?fs,?hs) by completion],
+  succeeds huffman(?fs,?hs)),
+ succeeds huffman(?fs,?hs) <=>
+   (ex tr: succeeds huffman_tree(?fs,?tr) & succeeds codes(?tr,[],?hs))]
+).
+
+:- bye(p50).
