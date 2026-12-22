@@ -1,0 +1,1609 @@
+/* p58.pr — Formal proofs for P58: symmetric completely balanced trees */
+
+:- initialize.
+
+:- tex_file($(tmp)/p58).
+:- thm_file($(tmp)/p58).
+
+:- needs_gr($(tmp)/p58).
+:- needs_gr($(lib)/nat/nat).
+:- needs_thm($(lib)/nat/nat).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/list/list).
+:- needs_gr($(tmp)/p55).
+:- needs_thm($(tmp)/p55).
+:- needs_gr($(tmp)/p56).
+:- needs_thm($(tmp)/p56).
+
+% ============================================================
+% 1. shift_pairs membership
+% ============================================================
+
+:- lemma(shift_pairs:member:1,
+all [ps,rs]: succeeds shift_pairs(?ps,?rs) =>
+  (all [l,r]: succeeds member(p(?l,?r), ?rs) =>
+    (ex l0: ?l = s(?l0) & succeeds member(p(?l0,?r), ?ps))),
+induction(
+ [all [ps,rs]: succeeds shift_pairs(?ps,?rs) =>
+   (all [l,r]: succeeds member(p(?l,?r), ?rs) =>
+     (ex l0: ?l = s(?l0) & succeeds member(p(?l0,?r), ?ps)))],
+ [step([],
+   [],
+   [assume(succeeds member(p(?l,?r), []),
+     [fails member(p(?l,?r),[]) by completion,
+      ff],
+     ex l0: ?l = s(?l0) & succeeds member(p(?l0,?r), []))],
+   all [l,r]: succeeds member(p(?l,?r), []) =>
+     (ex l0: ?l = s(?l0) & succeeds member(p(?l0,?r), []))),
+  step([l,r,ps,rest],
+   [all [x,y]: succeeds member(p(?x,?y), ?rest) =>
+      (ex l0: ?x = s(?l0) & succeeds member(p(?l0,?y), ?ps)),
+    succeeds shift_pairs(?ps,?rest)],
+   [assume(succeeds member(p(?x,?y), [p(s(?l),?r)|?rest]),
+     [def succeeds member(p(?x,?y), [p(s(?l),?r)|?rest]) by completion,
+      cases(
+       ?x = s(?l) & ?y = ?r,
+       [succeeds member(p(?l,?y), [p(?l,?r)|?ps]) by completion,
+        ex l0: ?x = s(?l0) &
+          succeeds member(p(?l0,?y), [p(?l,?r)|?ps])],
+       succeeds member(p(?x,?y), ?rest),
+       [succeeds member(p(?x,?y), ?rest) =>
+          (ex l0: ?x = s(?l0) &
+            succeeds member(p(?l0,?y), ?ps)),
+        ex l0: ?x = s(?l0) & succeeds member(p(?l0,?y), ?ps),
+        exist(l0,
+         ?x = s(?l0) & succeeds member(p(?l0,?y), ?ps),
+         [succeeds member(p(?l0,?y), [p(?l,?r)|?ps]) by completion,
+          ex l1: ?x = s(?l1) &
+            succeeds member(p(?l1,?y), [p(?l,?r)|?ps])],
+         ex l1: ?x = s(?l1) &
+           succeeds member(p(?l1,?y), [p(?l,?r)|?ps]))],
+       ex l0: ?x = s(?l0) &
+         succeeds member(p(?l0,?y), [p(?l,?r)|?ps]))],
+     ex l0: ?x = s(?l0) &
+       succeeds member(p(?l0,?y), [p(?l,?r)|?ps]))],
+   all [x,y]: succeeds member(p(?x,?y), [p(s(?l),?r)|?rest]) =>
+     (ex l0: ?x = s(?l0) &
+       succeeds member(p(?l0,?y), [p(?l,?r)|?ps])))])
+).
+
+
+:- lemma(shift_pairs:member:2,
+all [ps,rs]: succeeds shift_pairs(?ps,?rs) =>
+  (all [l,r]: succeeds member(p(?l,?r), ?ps) =>
+    succeeds member(p(s(?l),?r), ?rs)),
+induction(
+ [all [ps,rs]: succeeds shift_pairs(?ps,?rs) =>
+   (all [l,r]: succeeds member(p(?l,?r), ?ps) =>
+     succeeds member(p(s(?l),?r), ?rs))],
+ [step([],
+   [],
+   [assume(succeeds member(p(?l,?r), []),
+     [fails member(p(?l,?r),[]) by completion,
+      ff],
+     succeeds member(p(s(?l),?r), []))],
+   all [l,r]: succeeds member(p(?l,?r), []) =>
+     succeeds member(p(s(?l),?r), [])),
+  step([l,r,ps,rest],
+   [all [x,y]: succeeds member(p(?x,?y), ?ps) =>
+      succeeds member(p(s(?x),?y), ?rest),
+    succeeds shift_pairs(?ps,?rest)],
+   [assume(succeeds member(p(?x,?y), [p(?l,?r)|?ps]),
+     [def succeeds member(p(?x,?y), [p(?l,?r)|?ps]) by completion,
+      cases(
+       ?x = ?l & ?y = ?r,
+       [succeeds member(p(s(?x),?y), [p(s(?l),?r)|?rest])
+          by completion],
+       succeeds member(p(?x,?y), ?ps),
+       [succeeds member(p(?x,?y), ?ps) =>
+          succeeds member(p(s(?x),?y), ?rest),
+        succeeds member(p(s(?x),?y), ?rest),
+        succeeds member(p(s(?x),?y), [p(s(?l),?r)|?rest])
+          by completion],
+       succeeds member(p(s(?x),?y), [p(s(?l),?r)|?rest]))],
+     succeeds member(p(s(?x),?y), [p(s(?l),?r)|?rest]))],
+   all [x,y]: succeeds member(p(?x,?y), [p(?l,?r)|?ps]) =>
+     succeeds member(p(s(?x),?y), [p(s(?l),?r)|?rest]))])
+).
+
+
+% ============================================================
+% 2. sum_pairs enumerates all plus/3 pairs
+% ============================================================
+
+:- lemma(shift_pairs:plus,
+all [n,pairs,rest,l,r]:
+  (all [x,y]: succeeds member(p(?x,?y), ?pairs) =>
+     succeeds plus(?x,?y,?n)) &
+  succeeds shift_pairs(?pairs,?rest) &
+  succeeds member(p(?l,?r), ?rest) =>
+  succeeds plus(?l,?r,s(?n)),
+assume((all [x,y]: succeeds member(p(?x,?y), ?pairs) =>
+          succeeds plus(?x,?y,?n)) &
+        succeeds shift_pairs(?pairs,?rest) &
+        succeeds member(p(?l,?r), ?rest),
+ [all [x,y]: succeeds member(p(?x,?y), ?pairs) =>
+    succeeds plus(?x,?y,?n),
+  succeeds shift_pairs(?pairs,?rest),
+  succeeds member(p(?l,?r), ?rest),
+  all [x,y]: succeeds member(p(?x,?y), ?rest) =>
+    (ex w: ?x = s(?w) & succeeds member(p(?w,?y), ?pairs))
+    by lemma(shift_pairs:member:1),
+  succeeds member(p(?l,?r), ?rest) =>
+    (ex w: ?l = s(?w) & succeeds member(p(?w,?r), ?pairs)),
+  ex w: ?l = s(?w) & succeeds member(p(?w,?r), ?pairs),
+  exist(w,
+   ?l = s(?w) & succeeds member(p(?w,?r), ?pairs),
+   [succeeds member(p(?w,?r), ?pairs) =>
+      succeeds plus(?w,?r,?n),
+    succeeds plus(?w,?r,?n),
+    succeeds plus(s(?w),?r,s(?n)) by completion],
+   succeeds plus(?l,?r,s(?n)))],
+ succeeds plus(?l,?r,s(?n)))
+).
+
+:- lemma(sum_pairs:sound,
+all [n,ps]: succeeds sum_pairs(?n,?ps) =>
+  (all [l,r]: succeeds member(p(?l,?r), ?ps) =>
+    succeeds plus(?l,?r,?n)),
+induction(
+ [all [n,ps]: succeeds sum_pairs(?n,?ps) =>
+   (all [l,r]: succeeds member(p(?l,?r), ?ps) =>
+     succeeds plus(?l,?r,?n))],
+ [step([],
+   [],
+   [assume(succeeds member(p(?l,?r), [p(0,0)]),
+     [def succeeds member(p(?l,?r), [p(0,0)]) by completion,
+      cases(
+       ?l = 0 & ?r = 0,
+       [succeeds plus(0,0,0) by completion],
+       succeeds member(p(?l,?r), []),
+       [fails member(p(?l,?r), []) by completion,
+        ff],
+       succeeds plus(?l,?r,0))],
+     succeeds plus(?l,?r,0))],
+   all [l,r]: succeeds member(p(?l,?r), [p(0,0)]) =>
+     succeeds plus(?l,?r,0)),
+  step([n,pairs,rest],
+   [all [x,y]: succeeds member(p(?x,?y), ?pairs) =>
+      succeeds plus(?x,?y,?n),
+    succeeds sum_pairs(?n,?pairs),
+    succeeds shift_pairs(?pairs,?rest)],
+   [assume(succeeds member(p(?l,?r), [p(0,s(?n))|?rest]),
+     [def succeeds member(p(?l,?r), [p(0,s(?n))|?rest]) by completion,
+      cases(
+       ?l = 0 & ?r = s(?n),
+       [succeeds plus(0,s(?n),s(?n)) by completion],
+       succeeds member(p(?l,?r), ?rest),
+       [succeeds member(p(?l,?r), ?rest),
+        succeeds plus(?l,?r,s(?n)) by lemma(shift_pairs:plus)],
+       succeeds plus(?l,?r,s(?n)))],
+     succeeds plus(?l,?r,s(?n)))],
+   all [l,r]: succeeds member(p(?l,?r), [p(0,s(?n))|?rest]) =>
+     succeeds plus(?l,?r,s(?n)))])
+).
+
+:- lemma(sum_pairs:complete,
+all [n,ps]: succeeds sum_pairs(?n,?ps) =>
+  (all [l,r]: succeeds plus(?l,?r,?n) =>
+    succeeds member(p(?l,?r), ?ps)),
+induction(
+ [all [n,ps]: succeeds sum_pairs(?n,?ps) =>
+   (all [l,r]: succeeds plus(?l,?r,?n) =>
+     succeeds member(p(?l,?r), ?ps))],
+ [step([],
+   [],
+   [assume(succeeds plus(?l,?r,0),
+     [def succeeds plus(?l,?r,0) by completion,
+      ?l = 0 & ?r = 0,
+      succeeds member(p(0,0), [p(0,0)]) by completion],
+     succeeds member(p(?l,?r), [p(0,0)]))],
+   all [l,r]: succeeds plus(?l,?r,0) =>
+     succeeds member(p(?l,?r), [p(0,0)])),
+  step([n,pairs,rest],
+   [all [x,y]: succeeds plus(?x,?y,?n) =>
+      succeeds member(p(?x,?y), ?pairs),
+    succeeds sum_pairs(?n,?pairs),
+    succeeds shift_pairs(?pairs,?rest)],
+   [assume(succeeds plus(?l,?r,s(?n)),
+     [def succeeds plus(?l,?r,s(?n)) by completion,
+      cases(
+       ?l = 0 & ?r = s(?n),
+       [succeeds member(p(0,s(?n)), [p(0,s(?n))|?rest])
+          by completion],
+       ex x: ?l = s(?x) & succeeds plus(?x,?r,?n),
+       [exist(x,
+         ?l = s(?x) & succeeds plus(?x,?r,?n),
+         [succeeds plus(?x,?r,?n) =>
+            succeeds member(p(?x,?r), ?pairs),
+          succeeds member(p(?x,?r), ?pairs),
+          all [a,b]: succeeds member(p(?a,?b), ?pairs) =>
+            succeeds member(p(s(?a),?b), ?rest)
+            by lemma(shift_pairs:member:2),
+          succeeds member(p(?x,?r), ?pairs) =>
+            succeeds member(p(s(?x),?r), ?rest),
+          succeeds member(p(s(?x),?r), ?rest),
+          succeeds member(p(?l,?r), [p(0,s(?n))|?rest])
+            by completion],
+         succeeds member(p(?l,?r), [p(0,s(?n))|?rest]))],
+       succeeds member(p(?l,?r), [p(0,s(?n))|?rest]))],
+     succeeds member(p(?l,?r), [p(0,s(?n))|?rest]))],
+   all [l,r]: succeeds plus(?l,?r,s(?n)) =>
+     succeeds member(p(?l,?r), [p(0,s(?n))|?rest]))])
+).
+
+
+% ============================================================
+% 3. balanced_pairs filters by almost_equal
+% ============================================================
+
+:- lemma(balanced_pairs:sound,
+all [ps,bps]: succeeds balanced_pairs(?ps,?bps) =>
+  (all [l,r]: succeeds member(p(?l,?r), ?bps) =>
+    succeeds member(p(?l,?r), ?ps) & succeeds almost_equal(?l,?r)),
+induction(
+ [all [ps,bps]: succeeds balanced_pairs(?ps,?bps) =>
+   (all [l,r]: succeeds member(p(?l,?r), ?bps) =>
+     succeeds member(p(?l,?r), ?ps) & succeeds almost_equal(?l,?r))],
+ [step([],
+   [],
+   [assume(succeeds member(p(?l,?r), []),
+     [fails member(p(?l,?r), []) by completion,
+      ff],
+     succeeds member(p(?l,?r), []) & succeeds almost_equal(?l,?r))],
+   all [l,r]: succeeds member(p(?l,?r), []) =>
+     succeeds member(p(?l,?r), []) & succeeds almost_equal(?l,?r)),
+  step([a,b,ps,rest],
+   [all [x,y]: succeeds member(p(?x,?y), ?rest) =>
+      succeeds member(p(?x,?y), ?ps) & succeeds almost_equal(?x,?y),
+    succeeds almost_equal(?a,?b),
+    succeeds balanced_pairs(?ps,?rest)],
+   [assume(succeeds member(p(?l,?r), [p(?a,?b)|?rest]),
+     [def succeeds member(p(?l,?r), [p(?a,?b)|?rest]) by completion,
+      cases(
+       ?l = ?a & ?r = ?b,
+       [?l = ?a,
+        ?r = ?b,
+        succeeds almost_equal(?l,?r),
+        succeeds member(p(?l,?r), [p(?a,?b)|?ps]) by completion],
+       succeeds member(p(?l,?r), ?rest),
+       [succeeds member(p(?l,?r), ?rest) =>
+          (succeeds member(p(?l,?r), ?ps) &
+           succeeds almost_equal(?l,?r)),
+        succeeds member(p(?l,?r), ?ps) & succeeds almost_equal(?l,?r),
+        succeeds member(p(?l,?r), [p(?a,?b)|?ps]) by completion],
+       succeeds member(p(?l,?r), [p(?a,?b)|?ps]) &
+        succeeds almost_equal(?l,?r))],
+     succeeds member(p(?l,?r), [p(?a,?b)|?ps]) &
+      succeeds almost_equal(?l,?r))],
+   all [l,r]: succeeds member(p(?l,?r), [p(?a,?b)|?rest]) =>
+     succeeds member(p(?l,?r), [p(?a,?b)|?ps]) &
+      succeeds almost_equal(?l,?r)),
+  step([a,b,ps,bps],
+   [all [x,y]: succeeds member(p(?x,?y), ?bps) =>
+      succeeds member(p(?x,?y), ?ps) & succeeds almost_equal(?x,?y),
+    fails almost_equal(?a,?b),
+    succeeds balanced_pairs(?ps,?bps)],
+   [assume(succeeds member(p(?l,?r), ?bps),
+     [succeeds member(p(?l,?r), ?bps) =>
+        (succeeds member(p(?l,?r), ?ps) &
+         succeeds almost_equal(?l,?r)),
+      succeeds member(p(?l,?r), ?ps) & succeeds almost_equal(?l,?r),
+      succeeds member(p(?l,?r), [p(?a,?b)|?ps]) by completion],
+     succeeds member(p(?l,?r), [p(?a,?b)|?ps]) &
+      succeeds almost_equal(?l,?r))],
+   all [l,r]: succeeds member(p(?l,?r), ?bps) =>
+     succeeds member(p(?l,?r), [p(?a,?b)|?ps]) &
+      succeeds almost_equal(?l,?r))])
+).
+
+
+:- lemma(balanced_pairs:complete,
+all [ps,bps]: succeeds balanced_pairs(?ps,?bps) =>
+  (all [l,r]: (succeeds member(p(?l,?r), ?ps) &
+     succeeds almost_equal(?l,?r)) =>
+    succeeds member(p(?l,?r), ?bps)),
+induction(
+ [all [ps,bps]: succeeds balanced_pairs(?ps,?bps) =>
+   (all [l,r]: (succeeds member(p(?l,?r), ?ps) &
+      succeeds almost_equal(?l,?r)) =>
+     succeeds member(p(?l,?r), ?bps))],
+ [step([],
+   [],
+   [assume(succeeds member(p(?l,?r), []) &
+     succeeds almost_equal(?l,?r),
+     [succeeds member(p(?l,?r), []),
+      fails member(p(?l,?r), []) by completion,
+      ff],
+     succeeds member(p(?l,?r), []))],
+   all [l,r]: (succeeds member(p(?l,?r), []) &
+      succeeds almost_equal(?l,?r)) =>
+     succeeds member(p(?l,?r), [])),
+  step([a,b,ps,rest],
+   [all [x,y]: (succeeds member(p(?x,?y), ?ps) &
+      succeeds almost_equal(?x,?y)) =>
+      succeeds member(p(?x,?y), ?rest),
+    succeeds almost_equal(?a,?b),
+    succeeds balanced_pairs(?ps,?rest)],
+   [assume(succeeds member(p(?l,?r), [p(?a,?b)|?ps]) &
+      succeeds almost_equal(?l,?r),
+     [succeeds member(p(?l,?r), [p(?a,?b)|?ps]),
+      succeeds almost_equal(?l,?r),
+      def succeeds member(p(?l,?r), [p(?a,?b)|?ps]) by completion,
+      cases(
+       ?l = ?a & ?r = ?b,
+       [succeeds member(p(?l,?r), [p(?a,?b)|?rest])
+          by completion],
+       succeeds member(p(?l,?r), ?ps),
+       [succeeds member(p(?l,?r), ?ps) &
+          succeeds almost_equal(?l,?r),
+        succeeds member(p(?l,?r), ?ps) &
+          succeeds almost_equal(?l,?r) =>
+          succeeds member(p(?l,?r), ?rest),
+        succeeds member(p(?l,?r), ?rest),
+        succeeds member(p(?l,?r), [p(?a,?b)|?rest])
+          by completion],
+       succeeds member(p(?l,?r), [p(?a,?b)|?rest]))],
+     succeeds member(p(?l,?r), [p(?a,?b)|?rest]))],
+   all [l,r]: (succeeds member(p(?l,?r), [p(?a,?b)|?ps]) &
+      succeeds almost_equal(?l,?r)) =>
+     succeeds member(p(?l,?r), [p(?a,?b)|?rest])),
+  step([a,b,ps,bps],
+   [all [x,y]: (succeeds member(p(?x,?y), ?ps) &
+      succeeds almost_equal(?x,?y)) =>
+      succeeds member(p(?x,?y), ?bps),
+    fails almost_equal(?a,?b),
+    succeeds balanced_pairs(?ps,?bps)],
+   [assume(succeeds member(p(?l,?r), [p(?a,?b)|?ps]) &
+      succeeds almost_equal(?l,?r),
+     [succeeds member(p(?l,?r), [p(?a,?b)|?ps]),
+      succeeds almost_equal(?l,?r),
+      def succeeds member(p(?l,?r), [p(?a,?b)|?ps]) by completion,
+      cases(
+       ?l = ?a & ?r = ?b,
+       [?l = ?a,
+        ?r = ?b,
+        succeeds almost_equal(?a,?b),
+        fails almost_equal(?a,?b),
+        ff],
+       succeeds member(p(?l,?r), ?ps),
+       [succeeds member(p(?l,?r), ?ps) &
+          succeeds almost_equal(?l,?r),
+        succeeds member(p(?l,?r), ?ps) &
+          succeeds almost_equal(?l,?r) =>
+          succeeds member(p(?l,?r), ?bps),
+        succeeds member(p(?l,?r), ?bps)],
+       succeeds member(p(?l,?r), ?bps))],
+     succeeds member(p(?l,?r), ?bps))],
+   all [l,r]: (succeeds member(p(?l,?r), [p(?a,?b)|?ps]) &
+      succeeds almost_equal(?l,?r)) =>
+     succeeds member(p(?l,?r), ?bps))])
+).
+
+
+% ============================================================
+% 4. pair_with builds all trees with a fixed left child
+% ============================================================
+
+:- lemma(pair_with:sound,
+all [l,rs,ts]: succeeds pair_with(?l,?rs,?ts) =>
+  (all t: succeeds member(?t,?ts) =>
+    (ex r: succeeds member(?r,?rs) & ?t = t(x,?l,?r))),
+induction(
+ [all [l,rs,ts]: succeeds pair_with(?l,?rs,?ts) =>
+   (all t: succeeds member(?t,?ts) =>
+     (ex r: succeeds member(?r,?rs) & ?t = t(x,?l,?r)))],
+ [step([l],
+   [],
+   [assume(succeeds member(?t,[]),
+     [fails member(?t,[]) by completion,
+      ff],
+     ex r: succeeds member(?r,[]) & ?t = t(x,?l,?r))],
+   all t: succeeds member(?t,[]) =>
+     (ex r: succeeds member(?r,[]) & ?t = t(x,?l,?r))),
+  step([l,r,rs,ts],
+   [all t: succeeds member(?t,?ts) =>
+      (ex r0: succeeds member(?r0,?rs) & ?t = t(x,?l,?r0)),
+    succeeds pair_with(?l,?rs,?ts)],
+   [assume(succeeds member(?t, [t(x,?l,?r)|?ts]),
+     [def succeeds member(?t, [t(x,?l,?r)|?ts]) by completion,
+      cases(
+       ?t = t(x,?l,?r),
+       [?t = t(x,?l,?r),
+        succeeds member(?r,[?r|?rs]) by completion,
+        ex r0: succeeds member(?r0,[?r|?rs]) &
+          ?t = t(x,?l,?r0)],
+       succeeds member(?t,?ts),
+       [succeeds member(?t,?ts) =>
+          (ex r0: succeeds member(?r0,?rs) & ?t = t(x,?l,?r0)),
+        ex r0: succeeds member(?r0,?rs) & ?t = t(x,?l,?r0),
+        exist(r0,
+         succeeds member(?r0,?rs) & ?t = t(x,?l,?r0),
+         [succeeds member(?r0,?rs),
+          ?t = t(x,?l,?r0),
+          succeeds member(?r0,[?r|?rs]) by completion,
+          ex r1: succeeds member(?r1,[?r|?rs]) &
+            ?t = t(x,?l,?r1)],
+         ex r1: succeeds member(?r1,[?r|?rs]) &
+           ?t = t(x,?l,?r1))],
+       ex r1: succeeds member(?r1,[?r|?rs]) &
+         ?t = t(x,?l,?r1))],
+     ex r0: succeeds member(?r0,[?r|?rs]) &
+       ?t = t(x,?l,?r0))],
+   all t: succeeds member(?t, [t(x,?l,?r)|?ts]) =>
+     (ex r0: succeeds member(?r0,[?r|?rs]) &
+       ?t = t(x,?l,?r0)))])
+).
+
+:- lemma(pair_with:complete,
+all [l,rs,ts]: succeeds pair_with(?l,?rs,?ts) =>
+  (all [r,t]: (succeeds member(?r,?rs) & ?t = t(x,?l,?r)) =>
+    succeeds member(?t,?ts)),
+induction(
+ [all [l,rs,ts]: succeeds pair_with(?l,?rs,?ts) =>
+   (all [r,t]: (succeeds member(?r,?rs) & ?t = t(x,?l,?r)) =>
+     succeeds member(?t,?ts))],
+ [step([l],
+   [],
+   [assume(succeeds member(?r,[]) & ?t = t(x,?l,?r),
+     [succeeds member(?r,[]),
+      fails member(?r,[]) by completion,
+      ff],
+     succeeds member(?t,[]))],
+   all [r,t]: (succeeds member(?r,[]) & ?t = t(x,?l,?r)) =>
+     succeeds member(?t,[])),
+  step([l,a,rs,ts],
+   [all [r0,t]: (succeeds member(?r0,?rs) &
+       ?t = t(x,?l,?r0)) =>
+      succeeds member(?t,?ts),
+    succeeds pair_with(?l,?rs,?ts)],
+   [assume(succeeds member(?r,[?a|?rs]) & ?t = t(x,?l,?r),
+     [succeeds member(?r,[?a|?rs]),
+      ?t = t(x,?l,?r),
+      def succeeds member(?r,[?a|?rs]) by completion,
+      cases(
+       ?r = ?a,
+       [?r = ?a,
+        ?t = t(x,?l,?a),
+        succeeds member(?t,[t(x,?l,?a)|?ts]) by completion],
+       succeeds member(?r,?rs),
+       [succeeds member(?r,?rs) & ?t = t(x,?l,?r),
+        succeeds member(?r,?rs) & ?t = t(x,?l,?r) =>
+          succeeds member(?t,?ts),
+        succeeds member(?t,?ts),
+        succeeds member(?t,[t(x,?l,?a)|?ts]) by completion],
+       succeeds member(?t,[t(x,?l,?a)|?ts]))],
+     succeeds member(?t,[t(x,?l,?a)|?ts]))],
+   all [r,t]: (succeeds member(?r,[?a|?rs]) &
+      ?t = t(x,?l,?r)) =>
+     succeeds member(?t,[t(x,?l,?a)|?ts]))])
+).
+
+
+% ============================================================
+% 5. Arithmetic helpers for child bounds
+% ============================================================
+
+:- lemma(sum_pairs:nat,
+all [n,ps]: succeeds sum_pairs(?n,?ps) => succeeds nat(?n),
+induction(
+ [all [n,ps]: succeeds sum_pairs(?n,?ps) => succeeds nat(?n)],
+ [step([],
+   [],
+   [succeeds nat(0) by completion],
+   succeeds nat(0)),
+  step([n,pairs,rest],
+   [succeeds nat(?n),
+    succeeds sum_pairs(?n,?pairs),
+    succeeds shift_pairs(?pairs,?rest)],
+   [succeeds nat(s(?n)) by completion],
+   succeeds nat(s(?n)))])
+).
+
+:- lemma(plus:leq:children,
+all [l,r,n]: succeeds plus(?l,?r,?n) & succeeds nat(?n) =>
+  (succeeds ?l @=< ?n & succeeds ?r @=< ?n),
+assume(succeeds plus(?l,?r,?n) & succeeds nat(?n),
+ [succeeds plus(?l,?r,?n),
+  succeeds nat(?n),
+  succeeds nat(?l) by lemma(plus:types:1),
+  succeeds nat(?r) by lemma(plus:types:3),
+  ?l @+ ?r = ?n by uniqueness(@+,2),
+  succeeds ?l @=< ?l @+ ?r by corollary(leq:plus:first),
+  succeeds ?l @=< ?n,
+  succeeds ?r @=< ?r @+ ?l by corollary(leq:plus:first),
+  ?r @+ ?l = ?l @+ ?r by theorem(plus:commutative),
+  ?r @+ ?l = ?n,
+  succeeds ?r @=< ?n],
+ succeeds ?l @=< ?n & succeeds ?r @=< ?n)
+).
+
+
+% ============================================================
+% 6. combine is the Cartesian product
+% ============================================================
+
+:- lemma(combine:sound,
+all [ls,rs,ts]: succeeds combine(?ls,?rs,?ts) =>
+  (all [a,b]: succeeds member(?a,?ls) & succeeds member(?b,?rs) =>
+    succeeds member(t(x,?a,?b),?ts)),
+induction(
+ [all [ls,rs,ts]: succeeds combine(?ls,?rs,?ts) =>
+   (all [a,b]: succeeds member(?a,?ls) & succeeds member(?b,?rs) =>
+     succeeds member(t(x,?a,?b),?ts))],
+ [step([rs],
+   [],
+   [assume(succeeds member(?a,[]) & succeeds member(?b,?rs),
+     [succeeds member(?a,[]),
+      fails member(?a,[]) by completion,
+      ff],
+     succeeds member(t(x,?a,?b),[]))],
+   all [a,b]: succeeds member(?a,[]) & succeeds member(?b,?rs) =>
+     succeeds member(t(x,?a,?b),[])),
+  step([l,ls,rs,ts,here,rest],
+   [all [a,b]: succeeds member(?a,?ls) & succeeds member(?b,?rs) =>
+      succeeds member(t(x,?a,?b),?rest),
+    succeeds pair_with(?l,?rs,?here),
+    succeeds combine(?ls,?rs,?rest),
+    succeeds append(?here,?rest,?ts)],
+   [assume(succeeds member(?a,[?l|?ls]) & succeeds member(?b,?rs),
+     [succeeds member(?a,[?l|?ls]),
+      succeeds member(?b,?rs),
+      def succeeds member(?a,[?l|?ls]) by completion,
+      cases(
+       ?a = ?l,
+       [?a = ?l,
+        all [r,t]: succeeds member(?r,?rs) & ?t = t(x,?l,?r) =>
+          succeeds member(?t,?here) by lemma(pair_with:complete),
+        succeeds member(?b,?rs) & t(x,?l,?b) = t(x,?l,?b),
+        succeeds member(t(x,?l,?b),?here),
+        succeeds member(t(x,?l,?b),?ts) by lemma(append:member:1)],
+       succeeds member(?a,?ls),
+       [succeeds member(?a,?ls) & succeeds member(?b,?rs),
+        succeeds member(?a,?ls) & succeeds member(?b,?rs) =>
+          succeeds member(t(x,?a,?b),?rest),
+        succeeds member(t(x,?a,?b),?rest),
+        succeeds member(t(x,?a,?b),?ts) by lemma(append:member:2)],
+       succeeds member(t(x,?a,?b),?ts))],
+     succeeds member(t(x,?a,?b),?ts))],
+   all [a,b]: succeeds member(?a,[?l|?ls]) & succeeds member(?b,?rs) =>
+     succeeds member(t(x,?a,?b),?ts))])
+).
+
+:- lemma(combine:complete,
+all [ls,rs,ts]: succeeds combine(?ls,?rs,?ts) =>
+  (all [a,b]: succeeds member(t(x,?a,?b),?ts) =>
+    (succeeds member(?a,?ls) & succeeds member(?b,?rs))),
+induction(
+ [all [ls,rs,ts]: succeeds combine(?ls,?rs,?ts) =>
+   (all [a,b]: succeeds member(t(x,?a,?b),?ts) =>
+     (succeeds member(?a,?ls) & succeeds member(?b,?rs)))],
+ [step([rs],
+   [],
+   [assume(succeeds member(t(x,?a,?b),[]),
+     [fails member(t(x,?a,?b),[]) by completion,
+      ff],
+     succeeds member(?a,[]) & succeeds member(?b,?rs))],
+   all [a,b]: succeeds member(t(x,?a,?b),[]) =>
+     (succeeds member(?a,[]) & succeeds member(?b,?rs))),
+  step([l,ls,rs,ts,here,rest],
+   [all [a,b]: succeeds member(t(x,?a,?b),?rest) =>
+      (succeeds member(?a,?ls) & succeeds member(?b,?rs)),
+    succeeds pair_with(?l,?rs,?here),
+    succeeds combine(?ls,?rs,?rest),
+    succeeds append(?here,?rest,?ts)],
+   [assume(succeeds member(t(x,?a,?b),?ts),
+     [succeeds member(t(x,?a,?b),?here) \/
+        succeeds member(t(x,?a,?b),?rest)
+        by lemma(append:member:3),
+      cases(
+       succeeds member(t(x,?a,?b),?here),
+       [succeeds pair_with(?l,?rs,?here),
+        all t0: succeeds member(?t0,?here) =>
+          (ex r0: succeeds member(?r0,?rs) &
+            ?t0 = t(x,?l,?r0)) by lemma(pair_with:sound),
+        succeeds member(t(x,?a,?b),?here) =>
+          (ex r0: succeeds member(?r0,?rs) &
+            t(x,?a,?b) = t(x,?l,?r0)),
+        ex r0: succeeds member(?r0,?rs) &
+          t(x,?a,?b) = t(x,?l,?r0),
+        exist(r0,
+         succeeds member(?r0,?rs) &
+          t(x,?a,?b) = t(x,?l,?r0),
+         [succeeds member(?r0,?rs),
+          t(x,?a,?b) = t(x,?l,?r0),
+          ?a = ?l,
+          ?b = ?r0,
+          succeeds member(?a,[?l|?ls]) by completion,
+          succeeds member(?b,?rs),
+          succeeds member(?a,[?l|?ls]) & succeeds member(?b,?rs)],
+         succeeds member(?a,[?l|?ls]) & succeeds member(?b,?rs))],
+       succeeds member(t(x,?a,?b),?rest),
+       [succeeds member(t(x,?a,?b),?rest) =>
+          (succeeds member(?a,?ls) & succeeds member(?b,?rs)),
+        succeeds member(?a,?ls) & succeeds member(?b,?rs),
+        succeeds member(?a,?ls),
+        succeeds member(?b,?rs),
+        succeeds member(?a,[?l|?ls]) by completion,
+        succeeds member(?a,[?l|?ls]) & succeeds member(?b,?rs)],
+       succeeds member(?a,[?l|?ls]) & succeeds member(?b,?rs))],
+     succeeds member(?a,[?l|?ls]) & succeeds member(?b,?rs))],
+   all [a,b]: succeeds member(t(x,?a,?b),?ts) =>
+     (succeeds member(?a,[?l|?ls]) & succeeds member(?b,?rs)))])
+).
+
+
+:- lemma(combine:shape,
+all [ls,rs,ts]: succeeds combine(?ls,?rs,?ts) =>
+  (all t: succeeds member(?t,?ts) =>
+    (ex [a,b]: ?t = t(x,?a,?b) &
+      succeeds member(?a,?ls) & succeeds member(?b,?rs))),
+induction(
+ [all [ls,rs,ts]: succeeds combine(?ls,?rs,?ts) =>
+   (all t: succeeds member(?t,?ts) =>
+     (ex [a,b]: ?t = t(x,?a,?b) &
+       succeeds member(?a,?ls) & succeeds member(?b,?rs)))],
+ [step([rs],
+   [],
+   [assume(succeeds member(?t,[]),
+     [fails member(?t,[]) by completion,
+      ff],
+     ex [a,b]: ?t = t(x,?a,?b) &
+       succeeds member(?a,[]) & succeeds member(?b,?rs))],
+   all t: succeeds member(?t,[]) =>
+     (ex [a,b]: ?t = t(x,?a,?b) &
+       succeeds member(?a,[]) & succeeds member(?b,?rs))),
+  step([l,ls,rs,ts,here,rest],
+   [all t0: succeeds member(?t0,?rest) =>
+      (ex [a,b]: ?t0 = t(x,?a,?b) &
+        succeeds member(?a,?ls) & succeeds member(?b,?rs)),
+    succeeds pair_with(?l,?rs,?here),
+    succeeds combine(?ls,?rs,?rest),
+    succeeds append(?here,?rest,?ts)],
+   [assume(succeeds member(?t,?ts),
+     [succeeds member(?t,?here) \/ succeeds member(?t,?rest)
+        by lemma(append:member:3),
+      cases(
+       succeeds member(?t,?here),
+       [succeeds pair_with(?l,?rs,?here),
+        all t0: succeeds member(?t0,?here) =>
+          (ex r0: succeeds member(?r0,?rs) &
+            ?t0 = t(x,?l,?r0)) by lemma(pair_with:sound),
+        succeeds member(?t,?here) =>
+          (ex r0: succeeds member(?r0,?rs) &
+            ?t = t(x,?l,?r0)),
+        ex r0: succeeds member(?r0,?rs) & ?t = t(x,?l,?r0),
+        exist(r0,
+         succeeds member(?r0,?rs) & ?t = t(x,?l,?r0),
+         [succeeds member(?r0,?rs),
+          ?t = t(x,?l,?r0),
+          succeeds member(?l,[?l|?ls]) by completion,
+          ex [a,b]: ?t = t(x,?a,?b) &
+            succeeds member(?a,[?l|?ls]) &
+            succeeds member(?b,?rs)],
+         ex [a,b]: ?t = t(x,?a,?b) &
+           succeeds member(?a,[?l|?ls]) &
+           succeeds member(?b,?rs))],
+       succeeds member(?t,?rest),
+       [succeeds member(?t,?rest) =>
+          (ex [a,b]: ?t = t(x,?a,?b) &
+            succeeds member(?a,?ls) & succeeds member(?b,?rs)),
+        ex [a,b]: ?t = t(x,?a,?b) &
+          succeeds member(?a,?ls) & succeeds member(?b,?rs),
+        exist([a,b],
+         ?t = t(x,?a,?b) &
+          succeeds member(?a,?ls) & succeeds member(?b,?rs),
+         [succeeds member(?a,?ls),
+          succeeds member(?b,?rs),
+          succeeds member(?a,[?l|?ls]) by completion,
+          ex [a0,b0]: ?t = t(x,?a0,?b0) &
+            succeeds member(?a0,[?l|?ls]) &
+            succeeds member(?b0,?rs)],
+         ex [a0,b0]: ?t = t(x,?a0,?b0) &
+           succeeds member(?a0,[?l|?ls]) &
+           succeeds member(?b0,?rs))],
+       ex [a,b]: ?t = t(x,?a,?b) &
+         succeeds member(?a,[?l|?ls]) &
+         succeeds member(?b,?rs))],
+     ex [a,b]: ?t = t(x,?a,?b) &
+       succeeds member(?a,[?l|?ls]) &
+       succeeds member(?b,?rs))],
+   all t: succeeds member(?t,?ts) =>
+     (ex [a,b]: ?t = t(x,?a,?b) &
+       succeeds member(?a,[?l|?ls]) &
+       succeeds member(?b,?rs)))])
+).
+
+
+:- lemma(pair_conditions:tail,
+all [l,r,ps,n]:
+  (all [a,b]: succeeds member(p(?a,?b),[p(?l,?r)|?ps]) =>
+     (succeeds plus(?a,?b,?n) & succeeds almost_equal(?a,?b))) =>
+  (all [a,b]: succeeds member(p(?a,?b),?ps) =>
+     (succeeds plus(?a,?b,?n) & succeeds almost_equal(?a,?b))),
+assume(
+ (all [a,b]: succeeds member(p(?a,?b),[p(?l,?r)|?ps]) =>
+    (succeeds plus(?a,?b,?n) & succeeds almost_equal(?a,?b))),
+ [assume(succeeds member(p(?a,?b),?ps),
+   [succeeds member(p(?a,?b),[p(?l,?r)|?ps]) by completion,
+    succeeds member(p(?a,?b),[p(?l,?r)|?ps]) =>
+      (succeeds plus(?a,?b,?n) & succeeds almost_equal(?a,?b)),
+    succeeds plus(?a,?b,?n) & succeeds almost_equal(?a,?b)],
+   succeeds plus(?a,?b,?n) & succeeds almost_equal(?a,?b)),
+  all [a,b]: succeeds member(p(?a,?b),?ps) =>
+    (succeeds plus(?a,?b,?n) & succeeds almost_equal(?a,?b))],
+ all [a,b]: succeeds member(p(?a,?b),?ps) =>
+   (succeeds plus(?a,?b,?n) & succeeds almost_equal(?a,?b)))
+).
+
+
+% ============================================================
+% 7. trees_for_pairs produces all trees for a list of pairs
+% ============================================================
+
+:- lemma(trees_for_pairs:sound,
+all [ps,ts]: succeeds trees_for_pairs(?ps,?ts) =>
+  (all [bound,n,t]:
+    ((all [m,ls0]: succeeds nat(?m) & succeeds ?m @=< ?bound &
+        succeeds all_cbal_trees(?m,?ls0) =>
+        (all t0: succeeds member(?t0,?ls0) =>
+          succeeds cbal_tree(?m,?t0))) &
+     (all [a,b]: succeeds member(p(?a,?b),?ps) =>
+        (succeeds plus(?a,?b,?n) & succeeds almost_equal(?a,?b))) &
+     succeeds nat(?n) & succeeds ?n @=< ?bound &
+     succeeds member(?t,?ts)) =>
+    succeeds cbal_tree(s(?n),?t)),
+induction(
+ [all [ps,ts]: succeeds trees_for_pairs(?ps,?ts) =>
+   (all [bound,n,t]:
+     ((all [m,ls0]: succeeds nat(?m) & succeeds ?m @=< ?bound &
+         succeeds all_cbal_trees(?m,?ls0) =>
+         (all t0: succeeds member(?t0,?ls0) =>
+           succeeds cbal_tree(?m,?t0))) &
+      (all [a,b]: succeeds member(p(?a,?b),?ps) =>
+         (succeeds plus(?a,?b,?n) & succeeds almost_equal(?a,?b))) &
+      succeeds nat(?n) & succeeds ?n @=< ?bound &
+      succeeds member(?t,?ts)) =>
+     succeeds cbal_tree(s(?n),?t))],
+ [step([],
+   [],
+   [assume(
+     ((all [m,ls0]: succeeds nat(?m) & succeeds ?m @=< ?bound &
+         succeeds all_cbal_trees(?m,?ls0) =>
+         (all t0: succeeds member(?t0,?ls0) =>
+           succeeds cbal_tree(?m,?t0))) &
+      (all [a,b]: succeeds member(p(?a,?b),[]) =>
+         (succeeds plus(?a,?b,?n) & succeeds almost_equal(?a,?b))) &
+      succeeds nat(?n) & succeeds ?n @=< ?bound &
+      succeeds member(?t,[])),
+     [succeeds member(?t,[]),
+      fails member(?t,[]) by completion,
+      ff],
+     succeeds cbal_tree(s(?n),?t))],
+   all [bound,n,t]:
+     ((all [m,ls0]: succeeds nat(?m) & succeeds ?m @=< ?bound &
+         succeeds all_cbal_trees(?m,?ls0) =>
+         (all t0: succeeds member(?t0,?ls0) =>
+           succeeds cbal_tree(?m,?t0))) &
+      (all [a,b]: succeeds member(p(?a,?b),[]) =>
+         (succeeds plus(?a,?b,?n) & succeeds almost_equal(?a,?b))) &
+      succeeds nat(?n) & succeeds ?n @=< ?bound &
+      succeeds member(?t,[])) =>
+     succeeds cbal_tree(s(?n),?t)),
+  step([l,r,ps,ts,ls,rs,here,rest],
+   [all [bound,n,t]:
+      ((all [m,ls0]: succeeds nat(?m) & succeeds ?m @=< ?bound &
+          succeeds all_cbal_trees(?m,?ls0) =>
+          (all t0: succeeds member(?t0,?ls0) =>
+            succeeds cbal_tree(?m,?t0))) &
+       (all [a,b]: succeeds member(p(?a,?b),?ps) =>
+          (succeeds plus(?a,?b,?n) & succeeds almost_equal(?a,?b))) &
+       succeeds nat(?n) & succeeds ?n @=< ?bound &
+       succeeds member(?t,?rest)) =>
+      succeeds cbal_tree(s(?n),?t),
+    succeeds all_cbal_trees(?l,?ls),
+    succeeds all_cbal_trees(?r,?rs),
+    succeeds combine(?ls,?rs,?here),
+    succeeds trees_for_pairs(?ps,?rest),
+    succeeds append(?here,?rest,?ts)],
+   [assume(
+     ((all [m,ls0]: succeeds nat(?m) & succeeds ?m @=< ?bound &
+         succeeds all_cbal_trees(?m,?ls0) =>
+         (all t0: succeeds member(?t0,?ls0) =>
+           succeeds cbal_tree(?m,?t0))) &
+      (all [a,b]: succeeds member(p(?a,?b),[p(?l,?r)|?ps]) =>
+         (succeeds plus(?a,?b,?n) & succeeds almost_equal(?a,?b))) &
+      succeeds nat(?n) & succeeds ?n @=< ?bound &
+      succeeds member(?t,?ts)),
+     [succeeds nat(?n),
+      succeeds ?n @=< ?bound,
+      succeeds member(?t,?ts),
+      succeeds member(?t,?here) \/ succeeds member(?t,?rest)
+        by lemma(append:member:3),
+      cases(
+       succeeds member(?t,?here),
+       [succeeds combine(?ls,?rs,?here),
+        all t0: succeeds member(?t0,?here) =>
+          (ex [a,b]: ?t0 = t(x,?a,?b) &
+            succeeds member(?a,?ls) &
+            succeeds member(?b,?rs)) by lemma(combine:shape),
+        succeeds member(?t,?here) =>
+          (ex [a,b]: ?t = t(x,?a,?b) &
+            succeeds member(?a,?ls) &
+            succeeds member(?b,?rs)),
+        ex [a,b]: ?t = t(x,?a,?b) &
+          succeeds member(?a,?ls) &
+          succeeds member(?b,?rs),
+        exist([a,b],
+         ?t = t(x,?a,?b) &
+          succeeds member(?a,?ls) &
+          succeeds member(?b,?rs),
+         [succeeds member(?a,?ls),
+          succeeds member(?b,?rs),
+          ?t = t(x,?a,?b),
+          succeeds member(p(?l,?r),[p(?l,?r)|?ps]) by completion,
+          succeeds member(p(?l,?r),[p(?l,?r)|?ps]) =>
+            (succeeds plus(?l,?r,?n) &
+             succeeds almost_equal(?l,?r)),
+          succeeds plus(?l,?r,?n),
+          succeeds almost_equal(?l,?r),
+          succeeds ?l @=< ?n & succeeds ?r @=< ?n
+            by lemma(plus:leq:children),
+          succeeds ?l @=< ?n,
+          succeeds ?r @=< ?n,
+          succeeds ?l @=< ?bound by theorem(leq:transitive),
+          succeeds ?r @=< ?bound by theorem(leq:transitive),
+          succeeds nat(?l) by lemma(plus:types:1),
+          succeeds nat(?r) by lemma(plus:types:3),
+          succeeds nat(?l) & succeeds ?l @=< ?bound &
+            succeeds all_cbal_trees(?l,?ls),
+          all t0: succeeds member(?t0,?ls) =>
+            succeeds cbal_tree(?l,?t0),
+          succeeds member(?a,?ls) => succeeds cbal_tree(?l,?a),
+          succeeds cbal_tree(?l,?a),
+          succeeds nat(?r) & succeeds ?r @=< ?bound &
+            succeeds all_cbal_trees(?r,?rs),
+          all t0: succeeds member(?t0,?rs) =>
+            succeeds cbal_tree(?r,?t0),
+          succeeds member(?b,?rs) => succeeds cbal_tree(?r,?b),
+          succeeds cbal_tree(?r,?b),
+          succeeds cbal_tree(s(?n), t(x,?a,?b)) by completion,
+          succeeds cbal_tree(s(?n), ?t)],
+         succeeds cbal_tree(s(?n), ?t))],
+       succeeds member(?t,?rest),
+       [succeeds member(?t,?rest),
+        all [a,b]: succeeds member(p(?a,?b),?ps) =>
+          (succeeds plus(?a,?b,?n) &
+           succeeds almost_equal(?a,?b)) by lemma(pair_conditions:tail),
+        (all [m,ls0]: succeeds nat(?m) & succeeds ?m @=< ?bound &
+           succeeds all_cbal_trees(?m,?ls0) =>
+           (all t0: succeeds member(?t0,?ls0) =>
+             succeeds cbal_tree(?m,?t0))) &
+        (all [a,b]: succeeds member(p(?a,?b),?ps) =>
+           (succeeds plus(?a,?b,?n) &
+            succeeds almost_equal(?a,?b))) &
+        succeeds nat(?n) & succeeds ?n @=< ?bound &
+        succeeds member(?t,?rest),
+        succeeds cbal_tree(s(?n),?t)],
+       succeeds cbal_tree(s(?n),?t))],
+     succeeds cbal_tree(s(?n),?t))],
+   all [bound,n,t]:
+     ((all [m,ls0]: succeeds nat(?m) & succeeds ?m @=< ?bound &
+         succeeds all_cbal_trees(?m,?ls0) =>
+         (all t0: succeeds member(?t0,?ls0) =>
+           succeeds cbal_tree(?m,?t0))) &
+      (all [a,b]: succeeds member(p(?a,?b),[p(?l,?r)|?ps]) =>
+         (succeeds plus(?a,?b,?n) & succeeds almost_equal(?a,?b))) &
+      succeeds nat(?n) & succeeds ?n @=< ?bound &
+      succeeds member(?t,?ts)) =>
+     succeeds cbal_tree(s(?n),?t))])
+).
+
+
+:- lemma(trees_for_pairs:complete,
+all [ps,ts]: succeeds trees_for_pairs(?ps,?ts) =>
+  (all [bound,n,a,b,l0,r0]:
+    ((all [m,ls0]: succeeds nat(?m) & succeeds ?m @=< ?bound &
+        succeeds all_cbal_trees(?m,?ls0) =>
+        (all t0: succeeds cbal_tree(?m,?t0) =>
+          succeeds member(?t0,?ls0))) &
+     succeeds plus(?a,?b,?n) &
+     succeeds member(p(?a,?b),?ps) &
+     succeeds nat(?n) & succeeds ?n @=< ?bound &
+     succeeds cbal_tree(?a,?l0) & succeeds cbal_tree(?b,?r0)) =>
+    succeeds member(t(x,?l0,?r0),?ts)),
+induction(
+ [all [ps,ts]: succeeds trees_for_pairs(?ps,?ts) =>
+   (all [bound,n,a,b,l0,r0]:
+     ((all [m,ls0]: succeeds nat(?m) & succeeds ?m @=< ?bound &
+         succeeds all_cbal_trees(?m,?ls0) =>
+         (all t0: succeeds cbal_tree(?m,?t0) =>
+           succeeds member(?t0,?ls0))) &
+      succeeds plus(?a,?b,?n) &
+      succeeds member(p(?a,?b),?ps) &
+      succeeds nat(?n) & succeeds ?n @=< ?bound &
+      succeeds cbal_tree(?a,?l0) & succeeds cbal_tree(?b,?r0)) =>
+     succeeds member(t(x,?l0,?r0),?ts))],
+ [step([],
+   [],
+   [assume(
+     ((all [m,ls0]: succeeds nat(?m) & succeeds ?m @=< ?bound &
+         succeeds all_cbal_trees(?m,?ls0) =>
+         (all t0: succeeds cbal_tree(?m,?t0) =>
+           succeeds member(?t0,?ls0))) &
+      succeeds plus(?a,?b,?n) &
+      succeeds member(p(?a,?b),[]) &
+      succeeds nat(?n) & succeeds ?n @=< ?bound &
+      succeeds cbal_tree(?a,?l0) & succeeds cbal_tree(?b,?r0)),
+     [succeeds member(p(?a,?b),[]),
+      fails member(p(?a,?b),[]) by completion,
+      ff],
+     succeeds member(t(x,?l0,?r0),[]))],
+   all [bound,n,a,b,l0,r0]:
+     ((all [m,ls0]: succeeds nat(?m) & succeeds ?m @=< ?bound &
+         succeeds all_cbal_trees(?m,?ls0) =>
+         (all t0: succeeds cbal_tree(?m,?t0) =>
+           succeeds member(?t0,?ls0))) &
+      succeeds plus(?a,?b,?n) &
+      succeeds member(p(?a,?b),[]) &
+      succeeds nat(?n) & succeeds ?n @=< ?bound &
+      succeeds cbal_tree(?a,?l0) & succeeds cbal_tree(?b,?r0)) =>
+     succeeds member(t(x,?l0,?r0),[])),
+  step([l,r,ps,ts,ls,rs,here,rest],
+   [all [bound,n,a,b,l0,r0]:
+      ((all [m,ls0]: succeeds nat(?m) & succeeds ?m @=< ?bound &
+          succeeds all_cbal_trees(?m,?ls0) =>
+          (all t0: succeeds cbal_tree(?m,?t0) =>
+            succeeds member(?t0,?ls0))) &
+       succeeds plus(?a,?b,?n) &
+       succeeds member(p(?a,?b),?ps) &
+       succeeds nat(?n) & succeeds ?n @=< ?bound &
+       succeeds cbal_tree(?a,?l0) & succeeds cbal_tree(?b,?r0)) =>
+      succeeds member(t(x,?l0,?r0),?rest),
+    succeeds all_cbal_trees(?l,?ls),
+    succeeds all_cbal_trees(?r,?rs),
+    succeeds combine(?ls,?rs,?here),
+    succeeds trees_for_pairs(?ps,?rest),
+    succeeds append(?here,?rest,?ts)],
+   [assume(
+     ((all [m,ls0]: succeeds nat(?m) & succeeds ?m @=< ?bound &
+         succeeds all_cbal_trees(?m,?ls0) =>
+         (all t0: succeeds cbal_tree(?m,?t0) =>
+           succeeds member(?t0,?ls0))) &
+      succeeds plus(?a,?b,?n) &
+      succeeds member(p(?a,?b),[p(?l,?r)|?ps]) &
+      succeeds nat(?n) & succeeds ?n @=< ?bound &
+      succeeds cbal_tree(?a,?l0) & succeeds cbal_tree(?b,?r0)),
+     [succeeds plus(?a,?b,?n),
+      succeeds member(p(?a,?b),[p(?l,?r)|?ps]),
+      succeeds nat(?n),
+      succeeds ?n @=< ?bound,
+      succeeds cbal_tree(?a,?l0),
+      succeeds cbal_tree(?b,?r0),
+      def succeeds member(p(?a,?b),[p(?l,?r)|?ps]) by completion,
+      cases(
+       ?a = ?l & ?b = ?r,
+       [?a = ?l,
+        ?b = ?r,
+        succeeds ?a @=< ?n & succeeds ?b @=< ?n
+          by lemma(plus:leq:children),
+        succeeds ?a @=< ?bound by theorem(leq:transitive),
+        succeeds ?b @=< ?bound by theorem(leq:transitive),
+        succeeds nat(?a) by lemma(plus:types:1),
+        succeeds nat(?b) by lemma(plus:types:3),
+        succeeds nat(?a) & succeeds ?a @=< ?bound &
+          succeeds all_cbal_trees(?a,?ls),
+        all t0: succeeds cbal_tree(?a,?t0) =>
+          succeeds member(?t0,?ls),
+        succeeds member(?l0,?ls),
+        succeeds nat(?b) & succeeds ?b @=< ?bound &
+          succeeds all_cbal_trees(?b,?rs),
+        all t0: succeeds cbal_tree(?b,?t0) =>
+          succeeds member(?t0,?rs),
+        succeeds member(?r0,?rs),
+        succeeds member(?l0,?ls) & succeeds member(?r0,?rs) =>
+          succeeds member(t(x,?l0,?r0),?here) by lemma(combine:sound),
+        succeeds member(t(x,?l0,?r0),?here),
+        succeeds member(t(x,?l0,?r0),?ts)
+          by lemma(append:member:1)],
+       succeeds member(p(?a,?b),?ps),
+       [succeeds member(p(?a,?b),?ps),
+        (all [m,ls0]: succeeds nat(?m) & succeeds ?m @=< ?bound &
+           succeeds all_cbal_trees(?m,?ls0) =>
+           (all t0: succeeds cbal_tree(?m,?t0) =>
+             succeeds member(?t0,?ls0))) &
+        succeeds plus(?a,?b,?n) &
+        succeeds member(p(?a,?b),?ps) &
+        succeeds nat(?n) & succeeds ?n @=< ?bound &
+        succeeds cbal_tree(?a,?l0) & succeeds cbal_tree(?b,?r0),
+        succeeds member(t(x,?l0,?r0),?rest),
+        succeeds member(t(x,?l0,?r0),?ts)
+          by lemma(append:member:2)],
+       succeeds member(t(x,?l0,?r0),?ts))],
+     succeeds member(t(x,?l0,?r0),?ts))],
+   all [bound,n,a,b,l0,r0]:
+     ((all [m,ls0]: succeeds nat(?m) & succeeds ?m @=< ?bound &
+         succeeds all_cbal_trees(?m,?ls0) =>
+         (all t0: succeeds cbal_tree(?m,?t0) =>
+           succeeds member(?t0,?ls0))) &
+      succeeds plus(?a,?b,?n) &
+      succeeds member(p(?a,?b),[p(?l,?r)|?ps]) &
+      succeeds nat(?n) & succeeds ?n @=< ?bound &
+      succeeds cbal_tree(?a,?l0) & succeeds cbal_tree(?b,?r0)) =>
+     succeeds member(t(x,?l0,?r0),?ts))])
+).
+
+
+% ============================================================
+% 8. filter_symmetric keeps exactly the symmetric trees
+% ============================================================
+
+:- lemma(filter_symmetric:sound,
+all [cs,ts]: succeeds filter_symmetric(?cs,?ts) =>
+  (all t: succeeds member(?t,?ts) =>
+    (succeeds member(?t,?cs) & succeeds symmetric(?t))),
+induction(
+ [all [cs,ts]: succeeds filter_symmetric(?cs,?ts) =>
+   (all t: succeeds member(?t,?ts) =>
+     (succeeds member(?t,?cs) & succeeds symmetric(?t)))],
+ [step([],
+   [],
+   [assume(succeeds member(?t,[]),
+     [fails member(?t,[]) by completion,
+      ff],
+     succeeds member(?t,[]) & succeeds symmetric(?t))],
+   all t: succeeds member(?t,[]) =>
+     (succeeds member(?t,[]) & succeeds symmetric(?t))),
+  step([t,ts,rest],
+   [all x: succeeds member(?x,?rest) =>
+      (succeeds member(?x,?ts) & succeeds symmetric(?x)),
+    succeeds symmetric(?t),
+    succeeds filter_symmetric(?ts,?rest)],
+   [assume(succeeds member(?x,[?t|?rest]),
+     [def succeeds member(?x,[?t|?rest]) by completion,
+      cases(
+       ?x = ?t,
+       [?x = ?t,
+        succeeds symmetric(?x),
+        succeeds member(?x,[?t|?ts]) by completion],
+       succeeds member(?x,?rest),
+       [succeeds member(?x,?rest) =>
+          (succeeds member(?x,?ts) & succeeds symmetric(?x)),
+        succeeds member(?x,?ts) & succeeds symmetric(?x),
+        succeeds member(?x,?ts),
+        succeeds member(?x,[?t|?ts]) by completion],
+       succeeds member(?x,[?t|?ts]) & succeeds symmetric(?x))],
+     succeeds member(?x,[?t|?ts]) & succeeds symmetric(?x))],
+   all x: succeeds member(?x,[?t|?rest]) =>
+     (succeeds member(?x,[?t|?ts]) & succeeds symmetric(?x))),
+  step([t,ts,rest],
+   [all x: succeeds member(?x,?rest) =>
+      (succeeds member(?x,?ts) & succeeds symmetric(?x)),
+    fails symmetric(?t),
+    succeeds filter_symmetric(?ts,?rest)],
+   [assume(succeeds member(?x,?rest),
+     [succeeds member(?x,?rest) =>
+        (succeeds member(?x,?ts) & succeeds symmetric(?x)),
+      succeeds member(?x,?ts) & succeeds symmetric(?x),
+      succeeds member(?x,?ts),
+      succeeds member(?x,[?t|?ts]) by completion],
+     succeeds member(?x,[?t|?ts]) & succeeds symmetric(?x))],
+   all x: succeeds member(?x,?rest) =>
+     (succeeds member(?x,[?t|?ts]) & succeeds symmetric(?x)))])
+).
+
+:- lemma(filter_symmetric:complete,
+all [cs,ts]: succeeds filter_symmetric(?cs,?ts) =>
+  (all t: (succeeds member(?t,?cs) & succeeds symmetric(?t)) =>
+    succeeds member(?t,?ts)),
+induction(
+ [all [cs,ts]: succeeds filter_symmetric(?cs,?ts) =>
+   (all t: (succeeds member(?t,?cs) & succeeds symmetric(?t)) =>
+     succeeds member(?t,?ts))],
+ [step([],
+   [],
+   [assume(succeeds member(?t,[]) & succeeds symmetric(?t),
+     [succeeds member(?t,[]),
+      fails member(?t,[]) by completion,
+      ff],
+     succeeds member(?t,[]))],
+   all t: (succeeds member(?t,[]) & succeeds symmetric(?t)) =>
+     succeeds member(?t,[])),
+  step([t,ts,rest],
+   [all x: (succeeds member(?x,?ts) & succeeds symmetric(?x)) =>
+      succeeds member(?x,?rest),
+    succeeds symmetric(?t),
+    succeeds filter_symmetric(?ts,?rest)],
+   [assume(succeeds member(?x,[?t|?ts]) & succeeds symmetric(?x),
+     [succeeds member(?x,[?t|?ts]),
+      succeeds symmetric(?x),
+      def succeeds member(?x,[?t|?ts]) by completion,
+      cases(
+       ?x = ?t,
+       [?x = ?t,
+        succeeds member(?x,[?t|?rest]) by completion],
+       succeeds member(?x,?ts),
+       [succeeds member(?x,?ts) & succeeds symmetric(?x),
+        succeeds member(?x,?ts) & succeeds symmetric(?x) =>
+          succeeds member(?x,?rest),
+        succeeds member(?x,?rest),
+        succeeds member(?x,[?t|?rest]) by completion],
+       succeeds member(?x,[?t|?rest]))],
+     succeeds member(?x,[?t|?rest]))],
+   all x: (succeeds member(?x,[?t|?ts]) & succeeds symmetric(?x)) =>
+     succeeds member(?x,[?t|?rest])),
+  step([t,ts,rest],
+   [all x: (succeeds member(?x,?ts) & succeeds symmetric(?x)) =>
+      succeeds member(?x,?rest),
+    fails symmetric(?t),
+    succeeds filter_symmetric(?ts,?rest)],
+   [assume(succeeds member(?x,[?t|?ts]) & succeeds symmetric(?x),
+     [succeeds member(?x,[?t|?ts]),
+      succeeds symmetric(?x),
+      def succeeds member(?x,[?t|?ts]) by completion,
+      cases(
+       ?x = ?t,
+       [?x = ?t,
+        succeeds symmetric(?t),
+        fails symmetric(?t),
+        ff],
+       succeeds member(?x,?ts),
+       [succeeds member(?x,?ts) & succeeds symmetric(?x),
+        succeeds member(?x,?ts) & succeeds symmetric(?x) =>
+          succeeds member(?x,?rest),
+        succeeds member(?x,?rest)],
+       succeeds member(?x,?rest))],
+     succeeds member(?x,?rest))],
+   all x: (succeeds member(?x,[?t|?ts]) & succeeds symmetric(?x)) =>
+     succeeds member(?x,?rest))])
+).
+
+
+% ============================================================
+% 9. Currying helpers for bounded all_cbal_trees proofs
+% ============================================================
+
+:- lemma(balanced_pairs:pairs_ok,
+all [pairs,bps,n]:
+  succeeds sum_pairs(?n,?pairs) & succeeds balanced_pairs(?pairs,?bps) =>
+  (all [a,b]: succeeds member(p(?a,?b),?bps) =>
+    (succeeds plus(?a,?b,?n) & succeeds almost_equal(?a,?b))),
+assume(succeeds sum_pairs(?n,?pairs) &
+       succeeds balanced_pairs(?pairs,?bps),
+ [assume(succeeds member(p(?a,?b),?bps),
+   [succeeds member(p(?a,?b),?bps) =>
+      (succeeds member(p(?a,?b),?pairs) &
+       succeeds almost_equal(?a,?b)) by lemma(balanced_pairs:sound),
+    succeeds member(p(?a,?b),?pairs) &
+      succeeds almost_equal(?a,?b),
+    succeeds member(p(?a,?b),?pairs),
+    succeeds member(p(?a,?b),?pairs) =>
+      succeeds plus(?a,?b,?n) by lemma(sum_pairs:sound),
+    succeeds plus(?a,?b,?n),
+    succeeds plus(?a,?b,?n) & succeeds almost_equal(?a,?b)],
+   succeeds plus(?a,?b,?n) & succeeds almost_equal(?a,?b)),
+  all [a,b]: succeeds member(p(?a,?b),?bps) =>
+    (succeeds plus(?a,?b,?n) & succeeds almost_equal(?a,?b))],
+ all [a,b]: succeeds member(p(?a,?b),?bps) =>
+   (succeeds plus(?a,?b,?n) & succeeds almost_equal(?a,?b)))
+).
+
+:- lemma(cbal_sound:curry,
+all bound:
+  (all [n,ts,t]: succeeds nat(?n) & succeeds ?n @=< ?bound &
+     succeeds all_cbal_trees(?n,?ts) & succeeds member(?t,?ts) =>
+     succeeds cbal_tree(?n,?t)) =>
+  (all [m,ls]: succeeds nat(?m) & succeeds ?m @=< ?bound &
+     succeeds all_cbal_trees(?m,?ls) =>
+     (all t0: succeeds member(?t0,?ls) =>
+       succeeds cbal_tree(?m,?t0))),
+assume(
+ (all [n,ts,t]: succeeds nat(?n) & succeeds ?n @=< ?bound &
+    succeeds all_cbal_trees(?n,?ts) & succeeds member(?t,?ts) =>
+    succeeds cbal_tree(?n,?t)),
+ [assume(succeeds nat(?m) & succeeds ?m @=< ?bound &
+         succeeds all_cbal_trees(?m,?ls),
+   [succeeds nat(?m),
+    succeeds ?m @=< ?bound,
+    succeeds all_cbal_trees(?m,?ls),
+    assume(succeeds member(?t0,?ls),
+     [succeeds member(?t0,?ls),
+      succeeds nat(?m) & succeeds ?m @=< ?bound &
+        succeeds all_cbal_trees(?m,?ls) & succeeds member(?t0,?ls),
+      succeeds cbal_tree(?m,?t0)],
+     succeeds cbal_tree(?m,?t0)),
+    all t0: succeeds member(?t0,?ls) =>
+      succeeds cbal_tree(?m,?t0)],
+   all t0: succeeds member(?t0,?ls) =>
+     succeeds cbal_tree(?m,?t0)),
+  all [m,ls]: succeeds nat(?m) & succeeds ?m @=< ?bound &
+    succeeds all_cbal_trees(?m,?ls) =>
+    (all t0: succeeds member(?t0,?ls) =>
+      succeeds cbal_tree(?m,?t0))],
+ all [m,ls]: succeeds nat(?m) & succeeds ?m @=< ?bound &
+   succeeds all_cbal_trees(?m,?ls) =>
+   (all t0: succeeds member(?t0,?ls) =>
+     succeeds cbal_tree(?m,?t0)))
+).
+
+:- lemma(cbal_complete:curry,
+all bound:
+  (all [n,ts,t]: succeeds nat(?n) & succeeds ?n @=< ?bound &
+     succeeds all_cbal_trees(?n,?ts) & succeeds cbal_tree(?n,?t) =>
+     succeeds member(?t,?ts)) =>
+  (all [m,ls]: succeeds nat(?m) & succeeds ?m @=< ?bound &
+     succeeds all_cbal_trees(?m,?ls) =>
+     (all t0: succeeds cbal_tree(?m,?t0) =>
+       succeeds member(?t0,?ls))),
+assume(
+ (all [n,ts,t]: succeeds nat(?n) & succeeds ?n @=< ?bound &
+    succeeds all_cbal_trees(?n,?ts) & succeeds cbal_tree(?n,?t) =>
+    succeeds member(?t,?ts)),
+ [assume(succeeds nat(?m) & succeeds ?m @=< ?bound &
+         succeeds all_cbal_trees(?m,?ls),
+   [succeeds nat(?m),
+    succeeds ?m @=< ?bound,
+    succeeds all_cbal_trees(?m,?ls),
+    assume(succeeds cbal_tree(?m,?t0),
+     [succeeds cbal_tree(?m,?t0),
+      succeeds nat(?m) & succeeds ?m @=< ?bound &
+        succeeds all_cbal_trees(?m,?ls) & succeeds cbal_tree(?m,?t0),
+      succeeds member(?t0,?ls)],
+     succeeds member(?t0,?ls)),
+    all t0: succeeds cbal_tree(?m,?t0) =>
+      succeeds member(?t0,?ls)],
+   all t0: succeeds cbal_tree(?m,?t0) =>
+     succeeds member(?t0,?ls)),
+  all [m,ls]: succeeds nat(?m) & succeeds ?m @=< ?bound &
+    succeeds all_cbal_trees(?m,?ls) =>
+    (all t0: succeeds cbal_tree(?m,?t0) =>
+      succeeds member(?t0,?ls))],
+ all [m,ls]: succeeds nat(?m) & succeeds ?m @=< ?bound &
+   succeeds all_cbal_trees(?m,?ls) =>
+   (all t0: succeeds cbal_tree(?m,?t0) =>
+     succeeds member(?t0,?ls)))
+).
+
+
+:- lemma(all_cbal_trees:zero:sound,
+all [ts,t]: succeeds all_cbal_trees(0,?ts) & succeeds member(?t,?ts) =>
+  succeeds cbal_tree(0,?t),
+assume(succeeds all_cbal_trees(0,?ts) & succeeds member(?t,?ts),
+ [succeeds all_cbal_trees(0,?ts),
+  succeeds member(?t,?ts),
+  def succeeds all_cbal_trees(0,?ts) by completion,
+  ?ts = [nil],
+  succeeds member(?t,[nil]),
+  def succeeds member(?t,[nil]) by completion,
+  cases(
+   ?t = nil,
+   [succeeds cbal_tree(0,nil) by completion,
+    succeeds cbal_tree(0,?t)],
+   succeeds member(?t,[]),
+   [fails member(?t,[]) by completion,
+    ff],
+   succeeds cbal_tree(0,?t))],
+ succeeds cbal_tree(0,?t))
+).
+
+:- lemma(all_cbal_trees:zero:complete,
+all [ts,t]: succeeds all_cbal_trees(0,?ts) & succeeds cbal_tree(0,?t) =>
+  succeeds member(?t,?ts),
+assume(succeeds all_cbal_trees(0,?ts) & succeeds cbal_tree(0,?t),
+ [succeeds all_cbal_trees(0,?ts),
+  succeeds cbal_tree(0,?t),
+  def succeeds all_cbal_trees(0,?ts) by completion,
+  ?ts = [nil],
+  def succeeds cbal_tree(0,?t) by completion,
+  ?t = nil,
+  succeeds member(nil,[nil]) by completion,
+  succeeds member(?t,?ts)],
+ succeeds member(?t,?ts))
+).
+
+
+% ============================================================
+% 10. all_cbal_trees bounded soundness and completeness
+% ============================================================
+
+:- lemma(all_cbal_trees:sound,
+all bound: succeeds nat(?bound) =>
+  (all [n,ts,t]:
+    succeeds nat(?n) & succeeds ?n @=< ?bound &
+    succeeds all_cbal_trees(?n,?ts) & succeeds member(?t,?ts) =>
+    succeeds cbal_tree(?n,?t)),
+induction(
+ [all bound: succeeds nat(?bound) =>
+   (all [n,ts,t]:
+     succeeds nat(?n) & succeeds ?n @=< ?bound &
+     succeeds all_cbal_trees(?n,?ts) & succeeds member(?t,?ts) =>
+     succeeds cbal_tree(?n,?t))],
+ [step([],
+   [],
+   assume(succeeds nat(?n) & succeeds ?n @=< 0 &
+          succeeds all_cbal_trees(?n,?ts) & succeeds member(?t,?ts),
+    [succeeds nat(?n),
+     succeeds ?n @=< 0,
+     succeeds all_cbal_trees(?n,?ts),
+     succeeds member(?t,?ts),
+     def succeeds ?n @=< 0 by completion,
+     ?n = 0,
+     succeeds all_cbal_trees(0,?ts),
+     succeeds member(?t,?ts),
+     succeeds cbal_tree(0,?t) by lemma(all_cbal_trees:zero:sound),
+     succeeds cbal_tree(?n,?t)],
+    succeeds cbal_tree(?n,?t)),
+   all [n,ts,t]:
+     succeeds nat(?n) & succeeds ?n @=< 0 &
+     succeeds all_cbal_trees(?n,?ts) & succeeds member(?t,?ts) =>
+     succeeds cbal_tree(?n,?t)),
+  step([bound],
+   [all [n,ts,t]:
+      succeeds nat(?n) & succeeds ?n @=< ?bound &
+      succeeds all_cbal_trees(?n,?ts) & succeeds member(?t,?ts) =>
+      succeeds cbal_tree(?n,?t),
+    succeeds nat(?bound)],
+   assume(succeeds nat(?n) & succeeds ?n @=< s(?bound) &
+          succeeds all_cbal_trees(?n,?ts) & succeeds member(?t,?ts),
+    [succeeds nat(?n),
+     succeeds ?n @=< s(?bound),
+     succeeds all_cbal_trees(?n,?ts),
+     succeeds member(?t,?ts),
+     def succeeds nat(?n) by completion,
+     cases(
+      ?n = 0,
+      [?n = 0,
+       succeeds all_cbal_trees(0,?ts),
+       succeeds member(?t,?ts),
+       succeeds cbal_tree(0,?t) by lemma(all_cbal_trees:zero:sound),
+       succeeds cbal_tree(?n,?t)],
+      ex j: ?n = s(?j) & succeeds nat(?j),
+      [exist(j, ?n = s(?j) & succeeds nat(?j),
+        [?n = s(?j),
+         succeeds nat(?j),
+         succeeds nat(s(?j)) by completion,
+         succeeds s(?j) @=< s(?bound),
+         def succeeds s(?j) @=< s(?bound) by completion,
+         succeeds ?j @=< ?bound,
+         def succeeds all_cbal_trees(s(?j),?ts) by completion,
+         ex [pairs,bps]:
+           succeeds sum_pairs(?j,?pairs) &
+           succeeds balanced_pairs(?pairs,?bps) &
+           succeeds trees_for_pairs(?bps,?ts),
+         exist([pairs,bps],
+          succeeds sum_pairs(?j,?pairs) &
+          succeeds balanced_pairs(?pairs,?bps) &
+          succeeds trees_for_pairs(?bps,?ts),
+          [succeeds sum_pairs(?j,?pairs),
+           succeeds balanced_pairs(?pairs,?bps),
+           succeeds trees_for_pairs(?bps,?ts),
+           all [a,b]: succeeds member(p(?a,?b),?bps) =>
+             (succeeds plus(?a,?b,?j) &
+              succeeds almost_equal(?a,?b))
+             by lemma(balanced_pairs:pairs_ok),
+           all [m,ls0]:
+             succeeds nat(?m) & succeeds ?m @=< ?bound &
+             succeeds all_cbal_trees(?m,?ls0) =>
+             (all t0: succeeds member(?t0,?ls0) =>
+               succeeds cbal_tree(?m,?t0))
+             by lemma(cbal_sound:curry),
+           (all [m,ls0]:
+              succeeds nat(?m) & succeeds ?m @=< ?bound &
+              succeeds all_cbal_trees(?m,?ls0) =>
+              (all t0: succeeds member(?t0,?ls0) =>
+                succeeds cbal_tree(?m,?t0))) &
+           (all [a,b]: succeeds member(p(?a,?b),?bps) =>
+              (succeeds plus(?a,?b,?j) &
+               succeeds almost_equal(?a,?b))) &
+           succeeds nat(?j) & succeeds ?j @=< ?bound &
+           succeeds member(?t,?ts),
+           succeeds cbal_tree(s(?j),?t) by lemma(trees_for_pairs:sound),
+           succeeds cbal_tree(?n,?t)],
+          succeeds cbal_tree(?n,?t))],
+        succeeds cbal_tree(?n,?t))],
+      succeeds cbal_tree(?n,?t))],
+    succeeds cbal_tree(?n,?t)),
+   all [n,ts,t]:
+     succeeds nat(?n) & succeeds ?n @=< s(?bound) &
+     succeeds all_cbal_trees(?n,?ts) & succeeds member(?t,?ts) =>
+     succeeds cbal_tree(?n,?t))])
+).
+
+
+:- lemma(all_cbal_trees:complete,
+all bound: succeeds nat(?bound) =>
+  (all [n,ts,t]:
+    succeeds nat(?n) & succeeds ?n @=< ?bound &
+    succeeds all_cbal_trees(?n,?ts) & succeeds cbal_tree(?n,?t) =>
+    succeeds member(?t,?ts)),
+induction(
+ [all bound: succeeds nat(?bound) =>
+   (all [n,ts,t]:
+     succeeds nat(?n) & succeeds ?n @=< ?bound &
+     succeeds all_cbal_trees(?n,?ts) & succeeds cbal_tree(?n,?t) =>
+     succeeds member(?t,?ts))],
+ [step([],
+   [],
+   assume(succeeds nat(?n) & succeeds ?n @=< 0 &
+          succeeds all_cbal_trees(?n,?ts) & succeeds cbal_tree(?n,?t),
+    [succeeds nat(?n),
+     succeeds ?n @=< 0,
+     succeeds all_cbal_trees(?n,?ts),
+     succeeds cbal_tree(?n,?t),
+     def succeeds ?n @=< 0 by completion,
+     ?n = 0,
+     succeeds all_cbal_trees(0,?ts),
+     succeeds cbal_tree(0,?t),
+     succeeds member(?t,?ts) by lemma(all_cbal_trees:zero:complete)],
+    succeeds member(?t,?ts)),
+   all [n,ts,t]:
+     succeeds nat(?n) & succeeds ?n @=< 0 &
+     succeeds all_cbal_trees(?n,?ts) & succeeds cbal_tree(?n,?t) =>
+     succeeds member(?t,?ts)),
+  step([bound],
+   [all [n,ts,t]:
+      succeeds nat(?n) & succeeds ?n @=< ?bound &
+      succeeds all_cbal_trees(?n,?ts) & succeeds cbal_tree(?n,?t) =>
+      succeeds member(?t,?ts),
+    succeeds nat(?bound)],
+   assume(succeeds nat(?n) & succeeds ?n @=< s(?bound) &
+          succeeds all_cbal_trees(?n,?ts) & succeeds cbal_tree(?n,?t),
+    [succeeds nat(?n),
+     succeeds ?n @=< s(?bound),
+     succeeds all_cbal_trees(?n,?ts),
+     succeeds cbal_tree(?n,?t),
+     def succeeds nat(?n) by completion,
+     cases(
+      ?n = 0,
+      [?n = 0,
+       succeeds all_cbal_trees(0,?ts),
+       succeeds cbal_tree(0,?t),
+       succeeds member(?t,?ts) by lemma(all_cbal_trees:zero:complete)],
+      ex j: ?n = s(?j) & succeeds nat(?j),
+      [exist(j, ?n = s(?j) & succeeds nat(?j),
+        [?n = s(?j),
+         succeeds nat(?j),
+         succeeds nat(s(?j)) by completion,
+         succeeds s(?j) @=< s(?bound),
+         def succeeds s(?j) @=< s(?bound) by completion,
+         succeeds ?j @=< ?bound,
+         def succeeds all_cbal_trees(s(?j),?ts) by completion,
+         ex [pairs,bps]:
+           succeeds sum_pairs(?j,?pairs) &
+           succeeds balanced_pairs(?pairs,?bps) &
+           succeeds trees_for_pairs(?bps,?ts),
+         exist([pairs,bps],
+          succeeds sum_pairs(?j,?pairs) &
+          succeeds balanced_pairs(?pairs,?bps) &
+          succeeds trees_for_pairs(?bps,?ts),
+          [succeeds sum_pairs(?j,?pairs),
+           succeeds balanced_pairs(?pairs,?bps),
+           succeeds trees_for_pairs(?bps,?ts),
+           all [m,ls0]:
+             succeeds nat(?m) & succeeds ?m @=< ?bound &
+             succeeds all_cbal_trees(?m,?ls0) =>
+             (all t0: succeeds cbal_tree(?m,?t0) =>
+               succeeds member(?t0,?ls0))
+             by lemma(cbal_complete:curry),
+           def succeeds cbal_tree(s(?j),?t) by completion,
+           ex [nl,nr,l,r]:
+             ?t = t(x,?l,?r) &
+             succeeds plus(?nl,?nr,?j) &
+             succeeds almost_equal(?nl,?nr) &
+             succeeds cbal_tree(?nl,?l) &
+             succeeds cbal_tree(?nr,?r),
+           exist([nl,nr,l,r],
+            ?t = t(x,?l,?r) &
+            succeeds plus(?nl,?nr,?j) &
+            succeeds almost_equal(?nl,?nr) &
+            succeeds cbal_tree(?nl,?l) &
+            succeeds cbal_tree(?nr,?r),
+            [?t = t(x,?l,?r),
+             succeeds plus(?nl,?nr,?j),
+             succeeds almost_equal(?nl,?nr),
+             succeeds cbal_tree(?nl,?l),
+             succeeds cbal_tree(?nr,?r),
+             succeeds member(p(?nl,?nr),?pairs)
+               by lemma(sum_pairs:complete),
+             succeeds member(p(?nl,?nr),?pairs) &
+               succeeds almost_equal(?nl,?nr),
+             succeeds member(p(?nl,?nr),?bps)
+               by lemma(balanced_pairs:complete),
+             (all [m,ls0]:
+                succeeds nat(?m) & succeeds ?m @=< ?bound &
+                succeeds all_cbal_trees(?m,?ls0) =>
+                (all t0: succeeds cbal_tree(?m,?t0) =>
+                  succeeds member(?t0,?ls0))) &
+             succeeds plus(?nl,?nr,?j) &
+             succeeds member(p(?nl,?nr),?bps) &
+             succeeds nat(?j) & succeeds ?j @=< ?bound &
+             succeeds cbal_tree(?nl,?l) & succeeds cbal_tree(?nr,?r),
+             succeeds member(t(x,?l,?r),?ts)
+               by lemma(trees_for_pairs:complete),
+             succeeds member(?t,?ts)],
+            succeeds member(?t,?ts))],
+          succeeds member(?t,?ts))],
+        succeeds member(?t,?ts))],
+      succeeds member(?t,?ts))],
+    succeeds member(?t,?ts)),
+   all [n,ts,t]:
+     succeeds nat(?n) & succeeds ?n @=< s(?bound) &
+     succeeds all_cbal_trees(?n,?ts) & succeeds cbal_tree(?n,?t) =>
+     succeeds member(?t,?ts))])
+).
+
+
+% ============================================================
+% 11. Unbounded specifications and sym_cbal_trees correctness
+% ============================================================
+
+:- theorem(all_cbal_trees:sound,
+all [n,ts,t]: succeeds nat(?n) & succeeds all_cbal_trees(?n,?ts) &
+  succeeds member(?t,?ts) => succeeds cbal_tree(?n,?t),
+assume(succeeds nat(?n) & succeeds all_cbal_trees(?n,?ts) &
+       succeeds member(?t,?ts),
+ [succeeds nat(?n),
+  succeeds all_cbal_trees(?n,?ts),
+  succeeds member(?t,?ts),
+  succeeds ?n @=< ?n by theorem(leq:reflexive),
+  all [m,ls0,t0]:
+    succeeds nat(?m) & succeeds ?m @=< ?n &
+    succeeds all_cbal_trees(?m,?ls0) & succeeds member(?t0,?ls0) =>
+    succeeds cbal_tree(?m,?t0) by lemma(all_cbal_trees:sound),
+  succeeds cbal_tree(?n,?t)],
+ succeeds cbal_tree(?n,?t))
+).
+
+:- theorem(all_cbal_trees:complete,
+all [n,ts,t]: succeeds nat(?n) & succeeds all_cbal_trees(?n,?ts) &
+  succeeds cbal_tree(?n,?t) => succeeds member(?t,?ts),
+assume(succeeds nat(?n) & succeeds all_cbal_trees(?n,?ts) &
+       succeeds cbal_tree(?n,?t),
+ [succeeds nat(?n),
+  succeeds all_cbal_trees(?n,?ts),
+  succeeds cbal_tree(?n,?t),
+  succeeds ?n @=< ?n by theorem(leq:reflexive),
+  all [m,ls0,t0]:
+    succeeds nat(?m) & succeeds ?m @=< ?n &
+    succeeds all_cbal_trees(?m,?ls0) & succeeds cbal_tree(?m,?t0) =>
+    succeeds member(?t0,?ls0) by lemma(all_cbal_trees:complete),
+  succeeds member(?t,?ts)],
+ succeeds member(?t,?ts))
+).
+
+:- theorem(sym_cbal_trees:specification,
+all [n,ts,t]: succeeds nat(?n) & succeeds sym_cbal_trees(?n,?ts) =>
+  (succeeds member(?t,?ts) <=>
+   (succeeds cbal_tree(?n,?t) & succeeds symmetric(?t))),
+assume(succeeds nat(?n) & succeeds sym_cbal_trees(?n,?ts),
+ [succeeds nat(?n),
+  succeeds sym_cbal_trees(?n,?ts),
+  def succeeds sym_cbal_trees(?n,?ts) by completion,
+  ex cs: succeeds all_cbal_trees(?n,?cs) &
+    succeeds filter_symmetric(?cs,?ts),
+  exist(cs,
+   succeeds all_cbal_trees(?n,?cs) & succeeds filter_symmetric(?cs,?ts),
+   [succeeds all_cbal_trees(?n,?cs),
+    succeeds filter_symmetric(?cs,?ts),
+    assume(succeeds member(?t,?ts),
+     [succeeds member(?t,?cs) & succeeds symmetric(?t)
+        by lemma(filter_symmetric:sound),
+      succeeds member(?t,?cs),
+      succeeds symmetric(?t),
+      succeeds cbal_tree(?n,?t) by theorem(all_cbal_trees:sound),
+      succeeds cbal_tree(?n,?t) & succeeds symmetric(?t)],
+     succeeds cbal_tree(?n,?t) & succeeds symmetric(?t)),
+    assume(succeeds cbal_tree(?n,?t) & succeeds symmetric(?t),
+     [succeeds cbal_tree(?n,?t),
+      succeeds symmetric(?t),
+      succeeds member(?t,?cs) by theorem(all_cbal_trees:complete),
+      succeeds member(?t,?cs) & succeeds symmetric(?t),
+      succeeds member(?t,?ts) by lemma(filter_symmetric:complete)],
+     succeeds member(?t,?ts))],
+   succeeds member(?t,?ts) <=>
+     (succeeds cbal_tree(?n,?t) & succeeds symmetric(?t)))],
+ succeeds member(?t,?ts) <=>
+   (succeeds cbal_tree(?n,?t) & succeeds symmetric(?t)))
+).
+
+:- bye(p58).

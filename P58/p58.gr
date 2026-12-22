@@ -1,0 +1,112 @@
+:- assert_clauses(n(sym_cbal_trees,2),[
+ clause([n(sym_cbal_trees,2),$(n),$(ts)],
+  [&,[n(all_cbal_trees,2),$(n),$(cs)],
+     [n(filter_symmetric,2),$(cs),$(ts)]],
+  [n,ts,cs]/0)
+]).
+
+:- assert_clauses(n(all_cbal_trees,2),[
+ clause([n(all_cbal_trees,2),[n(0,0)],[n('.',2),[n(nil,0)],[n([],0)]]],
+  [&],
+  []/0),
+ clause([n(all_cbal_trees,2),[n(s,1),$(n)],$(ts)],
+  [&,[n(sum_pairs,2),$(n),$(pairs)],
+     [n(balanced_pairs,2),$(pairs),$(bps)],
+     [n(trees_for_pairs,2),$(bps),$(ts)]],
+  [n,ts,pairs,bps]/0)
+]).
+
+:- assert_clauses(n(sum_pairs,2),[
+ clause([n(sum_pairs,2),[n(0,0)],
+         [n('.',2),[n(p,2),[n(0,0)],[n(0,0)]],[n([],0)]]],
+  [&],
+  []/0),
+ clause([n(sum_pairs,2),[n(s,1),$(n)],
+         [n('.',2),[n(p,2),[n(0,0)],[n(s,1),$(n)]],$(rest)]],
+  [&,[n(sum_pairs,2),$(n),$(pairs)],
+     [n(shift_pairs,2),$(pairs),$(rest)]],
+  [n,pairs,rest]/0)
+]).
+
+:- assert_clauses(n(shift_pairs,2),[
+ clause([n(shift_pairs,2),[n([],0)],[n([],0)]],
+  [&],
+  []/0),
+ clause([n(shift_pairs,2),
+         [n('.',2),[n(p,2),$(l),$(r)],$(ps)],
+         [n('.',2),[n(p,2),[n(s,1),$(l)],$(r)],$(rest)]],
+  [&,[n(shift_pairs,2),$(ps),$(rest)]],
+  [l,r,ps,rest]/0)
+]).
+
+:- assert_clauses(n(balanced_pairs,2),[
+ clause([n(balanced_pairs,2),[n([],0)],[n([],0)]],
+  [&],
+  []/0),
+ clause([n(balanced_pairs,2),
+         [n('.',2),[n(p,2),$(l),$(r)],$(ps)],
+         [n('.',2),[n(p,2),$(l),$(r)],$(rest)]],
+  [&,[n(almost_equal,2),$(l),$(r)],
+     [n(balanced_pairs,2),$(ps),$(rest)]],
+  [l,r,ps,rest]/0),
+ clause([n(balanced_pairs,2),
+         [n('.',2),[n(p,2),$(l),$(r)],$(ps)],
+         $(rest)],
+  [&,[~,[n(almost_equal,2),$(l),$(r)]],
+     [n(balanced_pairs,2),$(ps),$(rest)]],
+  [l,r,ps,rest]/0)
+]).
+
+:- assert_clauses(n(trees_for_pairs,2),[
+ clause([n(trees_for_pairs,2),[n([],0)],[n([],0)]],
+  [&],
+  []/0),
+ clause([n(trees_for_pairs,2),
+         [n('.',2),[n(p,2),$(l),$(r)],$(ps)],$(ts)],
+  [&,[n(all_cbal_trees,2),$(l),$(ls)],
+     [n(all_cbal_trees,2),$(r),$(rs)],
+     [n(combine,3),$(ls),$(rs),$(here)],
+     [n(trees_for_pairs,2),$(ps),$(rest)],
+     [n(append,3),$(here),$(rest),$(ts)]],
+  [l,r,ps,ts,ls,rs,here,rest]/0)
+]).
+
+:- assert_clauses(n(combine,3),[
+ clause([n(combine,3),[n([],0)],$(rs),[n([],0)]],
+  [&],
+  [rs]/0),
+ clause([n(combine,3),[n('.',2),$(l),$(ls)],$(rs),$(ts)],
+  [&,[n(pair_with,3),$(l),$(rs),$(here)],
+     [n(combine,3),$(ls),$(rs),$(rest)],
+     [n(append,3),$(here),$(rest),$(ts)]],
+  [l,ls,rs,ts,here,rest]/0)
+]).
+
+:- assert_clauses(n(pair_with,3),[
+ clause([n(pair_with,3),$(l),[n([],0)],[n([],0)]],
+  [&],
+  [l]/0),
+ clause([n(pair_with,3),$(l),
+         [n('.',2),$(r),$(rs)],
+         [n('.',2),[n(t,3),[n(x,0)],$(l),$(r)],$(ts)]],
+  [&,[n(pair_with,3),$(l),$(rs),$(ts)]],
+  [l,r,rs,ts]/0)
+]).
+
+:- assert_clauses(n(filter_symmetric,2),[
+ clause([n(filter_symmetric,2),[n([],0)],[n([],0)]],
+  [&],
+  []/0),
+ clause([n(filter_symmetric,2),
+         [n('.',2),$(t),$(ts)],
+         [n('.',2),$(t),$(rest)]],
+  [&,[n(symmetric,1),$(t)],
+     [n(filter_symmetric,2),$(ts),$(rest)]],
+  [t,ts,rest]/0),
+ clause([n(filter_symmetric,2),
+         [n('.',2),$(t),$(ts)],
+         $(rest)],
+  [&,[~,[n(symmetric,1),$(t)]],
+     [n(filter_symmetric,2),$(ts),$(rest)]],
+  [t,ts,rest]/0)
+]).
