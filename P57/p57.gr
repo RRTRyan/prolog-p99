@@ -1,0 +1,70 @@
+:- assert_clauses(n(add,3),[
+ clause([n(add,3),$(x),[n(nil,0)],[n(t,3),$(x),[n(nil,0)],[n(nil,0)]]],
+  [&],
+  [x]/0),
+ clause([n(add,3),$(x),[n(t,3),$(k),$(l),$(r)],[n(t,3),$(k),$(l1),$(r)]],
+  [&,[n(@<,2),$(x),$(k)],[n(add,3),$(x),$(l),$(l1)]],
+  [x,k,l,r,l1]/0),
+ clause([n(add,3),$(x),[n(t,3),$(k),$(l),$(r)],[n(t,3),$(k),$(l),$(r1)]],
+  [&,[n(@<,2),$(k),$(x)],[n(add,3),$(x),$(r),$(r1)]],
+  [x,k,l,r,r1]/0)
+]).
+
+:- assert_clauses(n(construct,2),[
+ clause([n(construct,2),$(l),$(t)],
+  [n(construct_acc,3),$(l),[n(nil,0)],$(t)],
+  [l,t]/0)
+]).
+
+:- assert_clauses(n(construct_acc,3),[
+ clause([n(construct_acc,3),[n([],0)],$(t),$(t)],
+  [&],
+  [t]/0),
+ clause([n(construct_acc,3),[n('.',2),$(x),$(xs)],$(a),$(t)],
+  [&,[n(add,3),$(x),$(a),$(a1)],[n(construct_acc,3),$(xs),$(a1),$(t)]],
+  [x,xs,a,t,a1]/0)
+]).
+
+:- assert_clauses(n(test_symmetric,1),[
+ clause([n(test_symmetric,1),$(l)],
+  [&,[n(construct,2),$(l),$(t)],[n(symmetric,1),$(t)]],
+  [l,t]/0)
+]).
+
+:- assert_clauses(n(bst,1),[
+ clause([n(bst,1),[n(nil,0)]],
+  [&],
+  []/0),
+ clause([n(bst,1),[n(t,3),$(k),$(l),$(r)]],
+  [&,[n(nat,1),$(k)],[n(bst,1),$(l)],[n(bst,1),$(r)],
+     [n(all_less,2),$(l),$(k)],[n(all_greater,2),$(r),$(k)]],
+  [k,l,r]/0)
+]).
+
+:- assert_clauses(n(all_less,2),[
+ clause([n(all_less,2),[n(nil,0)],$(k)],
+  [&],
+  [k]/0),
+ clause([n(all_less,2),[n(t,3),$(x),$(l),$(r)],$(k)],
+  [&,[n(@<,2),$(x),$(k)],[n(all_less,2),$(l),$(k)],[n(all_less,2),$(r),$(k)]],
+  [x,l,r,k]/0)
+]).
+
+
+:- assert_clauses(n(all_greater,2),[
+ clause([n(all_greater,2),[n(nil,0)],$(k)],
+  [&],
+  [k]/0),
+ clause([n(all_greater,2),[n(t,3),$(x),$(l),$(r)],$(k)],
+  [&,[n(@<,2),$(k),$(x)],[n(all_greater,2),$(l),$(k)],[n(all_greater,2),$(r),$(k)]],
+  [x,l,r,k]/0)
+]).
+
+:- assert_clauses(n(all_nat,1),[
+ clause([n(all_nat,1),[n([],0)]],
+  [&],
+  []/0),
+ clause([n(all_nat,1),[n('.',2),$(x),$(xs)]],
+  [&,[n(nat,1),$(x)],[n(all_nat,1),$(xs)]],
+  [x,xs]/0)
+]).

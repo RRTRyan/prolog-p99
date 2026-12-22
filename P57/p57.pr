@@ -1,0 +1,425 @@
+/* p57.pr — Formal proofs for P57: Binary search trees */
+
+:- initialize.
+
+:- tex_file($(tmp)/p57).
+:- thm_file($(tmp)/p57).
+
+:- needs_gr($(tmp)/p57).
+:- needs_gr($(lib)/nat/nat).
+:- needs_thm($(lib)/nat/nat).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/list/list).
+:- needs_gr($(tmp)/p56).
+:- needs_thm($(tmp)/p56).
+
+% ============================================================
+% 1. add termination
+% ============================================================
+
+:- lemma(add:termination,
+all t: succeeds btree(?t) =>
+  (all [x,y]: succeeds nat(?x) => terminates add(?x,?t,?y)),
+induction(
+ [all t: succeeds btree(?t) =>
+   (all [x,y]: succeeds nat(?x) => terminates add(?x,?t,?y))],
+ [step([],
+   [],
+   assume(succeeds nat(?x),
+    [terminates add(?x,nil,?y) by completion],
+    terminates add(?x,nil,?y)),
+   all [x,y]: succeeds nat(?x) => terminates add(?x,nil,?y)),
+  step([node,l,r],
+   [all [x,y]: succeeds nat(?x) => terminates add(?x,?l,?y),
+    all [x,y]: succeeds nat(?x) => terminates add(?x,?r,?y),
+    succeeds btree(?l),
+    succeeds btree(?r)],
+   assume(succeeds nat(?x),
+    [terminates ?x @< ?node by lemma(less:termination:1),
+     terminates ?node @< ?x by lemma(less:termination:2),
+     terminates add(?x,?l,?l1),
+     terminates add(?x,?r,?r1),
+     terminates (?x @< ?node & add(?x,?l,?l1)),
+     terminates (?node @< ?x & add(?x,?r,?r1)),
+     terminates add(?x,t(?node,?l,?r),?y) by completion],
+    terminates add(?x,t(?node,?l,?r),?y)),
+   all [x,y]: succeeds nat(?x) =>
+     terminates add(?x,t(?node,?l,?r),?y))])
+).
+
+
+% ============================================================
+% 2. bst implies binary tree
+% ============================================================
+
+:- lemma(bst:btree,
+all t: succeeds bst(?t) => succeeds btree(?t),
+induction(
+ [all t: succeeds bst(?t) => succeeds btree(?t)],
+ [step([],
+   [],
+   [def succeeds bst(nil) by completion,
+    succeeds btree(nil) by completion],
+   succeeds btree(nil)),
+  step([k,l,r],
+   [succeeds btree(?l),
+    succeeds btree(?r),
+    succeeds nat(?k),
+    succeeds bst(?l),
+    succeeds bst(?r),
+    succeeds all_less(?l,?k),
+    succeeds all_greater(?r,?k)],
+   [succeeds btree(t(?k,?l,?r)) by completion],
+   succeeds btree(t(?k,?l,?r)))]
+ )
+).
+
+
+% ============================================================
+% 3. Inserting below a bound preserves all_less / all_greater
+% ============================================================
+
+:- lemma(all_less:insert,
+all [t,k]: succeeds all_less(?t,?k) =>
+  (all [x,t1]: succeeds nat(?x) & succeeds ?x @< ?k &
+     succeeds add(?x,?t,?t1) => succeeds all_less(?t1,?k)),
+induction(
+ [all [t,k]: succeeds all_less(?t,?k) =>
+   (all [x,t1]: succeeds nat(?x) & succeeds ?x @< ?k &
+      succeeds add(?x,?t,?t1) => succeeds all_less(?t1,?k))],
+ [step([k],
+   [],
+   assume(succeeds nat(?x) & succeeds ?x @< ?k &
+     succeeds add(?x,nil,?t1),
+    [succeeds nat(?x),
+     succeeds ?x @< ?k,
+     def succeeds add(?x,nil,?t1) by completion,
+     ?t1 = t(?x,nil,nil),
+     succeeds all_less(nil,?k) by completion,
+     succeeds all_less(t(?x,nil,nil),?k) by completion],
+    succeeds all_less(?t1,?k)),
+   all [x,t1]: succeeds nat(?x) & succeeds ?x @< ?k &
+     succeeds add(?x,nil,?t1) => succeeds all_less(?t1,?k)),
+  step([m,l,r,k],
+   [all [x,t1]: succeeds nat(?x) & succeeds ?x @< ?k &
+      succeeds add(?x,?l,?t1) => succeeds all_less(?t1,?k),
+    all [x,t1]: succeeds nat(?x) & succeeds ?x @< ?k &
+      succeeds add(?x,?r,?t1) => succeeds all_less(?t1,?k),
+    succeeds ?m @< ?k,
+    succeeds all_less(?l,?k),
+    succeeds all_less(?r,?k)],
+   assume(succeeds nat(?x) & succeeds ?x @< ?k &
+     succeeds add(?x,t(?m,?l,?r),?t1),
+    [succeeds nat(?x),
+     succeeds ?x @< ?k,
+     def succeeds add(?x,t(?m,?l,?r),?t1) by completion,
+     cases(
+      [case(ex [l1]: ?t1 = t(?m,?l1,?r) & succeeds ?x @< ?m &
+          succeeds add(?x,?l,?l1),
+        [exist([l1],
+          ?t1 = t(?m,?l1,?r) & succeeds ?x @< ?m &
+           succeeds add(?x,?l,?l1),
+          [?t1 = t(?m,?l1,?r),
+           succeeds ?x @< ?m,
+           succeeds add(?x,?l,?l1),
+           succeeds all_less(?l1,?k),
+           succeeds all_less(t(?m,?l1,?r),?k) by completion,
+           succeeds all_less(?t1,?k)],
+          succeeds all_less(?t1,?k))]),
+       case(ex [r1]: ?t1 = t(?m,?l,?r1) & succeeds ?m @< ?x &
+          succeeds add(?x,?r,?r1),
+        [exist([r1],
+          ?t1 = t(?m,?l,?r1) & succeeds ?m @< ?x &
+           succeeds add(?x,?r,?r1),
+          [?t1 = t(?m,?l,?r1),
+           succeeds ?m @< ?x,
+           succeeds add(?x,?r,?r1),
+           succeeds all_less(?r1,?k),
+           succeeds all_less(t(?m,?l,?r1),?k) by completion,
+           succeeds all_less(?t1,?k)],
+          succeeds all_less(?t1,?k))])],
+      succeeds all_less(?t1,?k))],
+    succeeds all_less(?t1,?k)),
+   all [x,t1]: succeeds nat(?x) & succeeds ?x @< ?k &
+     succeeds add(?x,t(?m,?l,?r),?t1) => succeeds all_less(?t1,?k))])
+).
+
+:- lemma(all_greater:insert,
+all [t,k]: succeeds all_greater(?t,?k) =>
+  (all [x,t1]: succeeds nat(?x) & succeeds ?k @< ?x &
+     succeeds add(?x,?t,?t1) => succeeds all_greater(?t1,?k)),
+induction(
+ [all [t,k]: succeeds all_greater(?t,?k) =>
+   (all [x,t1]: succeeds nat(?x) & succeeds ?k @< ?x &
+      succeeds add(?x,?t,?t1) => succeeds all_greater(?t1,?k))],
+ [step([k],
+   [],
+   assume(succeeds nat(?x) & succeeds ?k @< ?x &
+     succeeds add(?x,nil,?t1),
+    [succeeds nat(?x),
+     succeeds ?k @< ?x,
+     def succeeds add(?x,nil,?t1) by completion,
+     ?t1 = t(?x,nil,nil),
+     succeeds all_greater(nil,?k) by completion,
+     succeeds all_greater(t(?x,nil,nil),?k) by completion],
+    succeeds all_greater(?t1,?k)),
+   all [x,t1]: succeeds nat(?x) & succeeds ?k @< ?x &
+     succeeds add(?x,nil,?t1) => succeeds all_greater(?t1,?k)),
+  step([m,l,r,k],
+   [all [x,t1]: succeeds nat(?x) & succeeds ?k @< ?x &
+      succeeds add(?x,?l,?t1) => succeeds all_greater(?t1,?k),
+    all [x,t1]: succeeds nat(?x) & succeeds ?k @< ?x &
+      succeeds add(?x,?r,?t1) => succeeds all_greater(?t1,?k),
+    succeeds ?k @< ?m,
+    succeeds all_greater(?l,?k),
+    succeeds all_greater(?r,?k)],
+   assume(succeeds nat(?x) & succeeds ?k @< ?x &
+     succeeds add(?x,t(?m,?l,?r),?t1),
+    [succeeds nat(?x),
+     succeeds ?k @< ?x,
+     def succeeds add(?x,t(?m,?l,?r),?t1) by completion,
+     cases(
+      [case(ex [l1]: ?t1 = t(?m,?l1,?r) & succeeds ?x @< ?m &
+          succeeds add(?x,?l,?l1),
+        [exist([l1],
+          ?t1 = t(?m,?l1,?r) & succeeds ?x @< ?m &
+           succeeds add(?x,?l,?l1),
+          [?t1 = t(?m,?l1,?r),
+           succeeds ?x @< ?m,
+           succeeds add(?x,?l,?l1),
+           succeeds all_greater(?l1,?k),
+           succeeds all_greater(t(?m,?l1,?r),?k) by completion,
+           succeeds all_greater(?t1,?k)],
+          succeeds all_greater(?t1,?k))]),
+       case(ex [r1]: ?t1 = t(?m,?l,?r1) & succeeds ?m @< ?x &
+          succeeds add(?x,?r,?r1),
+        [exist([r1],
+          ?t1 = t(?m,?l,?r1) & succeeds ?m @< ?x &
+           succeeds add(?x,?r,?r1),
+          [?t1 = t(?m,?l,?r1),
+           succeeds ?m @< ?x,
+           succeeds add(?x,?r,?r1),
+           succeeds all_greater(?r1,?k),
+           succeeds all_greater(t(?m,?l,?r1),?k) by completion,
+           succeeds all_greater(?t1,?k)],
+          succeeds all_greater(?t1,?k))])],
+      succeeds all_greater(?t1,?k))],
+    succeeds all_greater(?t1,?k)),
+   all [x,t1]: succeeds nat(?x) & succeeds ?k @< ?x &
+     succeeds add(?x,t(?m,?l,?r),?t1) => succeeds all_greater(?t1,?k))])
+).
+
+
+% ============================================================
+% 4. add preserves the BST invariant
+% ============================================================
+
+:- lemma(add:bst,
+all t: succeeds bst(?t) =>
+  (all [x,t1]: succeeds nat(?x) & succeeds add(?x,?t,?t1) =>
+     succeeds bst(?t1)),
+induction(
+ [all t: succeeds bst(?t) =>
+   (all [x,t1]: succeeds nat(?x) & succeeds add(?x,?t,?t1) =>
+      succeeds bst(?t1))],
+ [step([],
+   [],
+   assume(succeeds nat(?x) & succeeds add(?x,nil,?t1),
+    [succeeds nat(?x),
+     succeeds add(?x,nil,?t1),
+     def succeeds add(?x,nil,?t1) by completion,
+     ?t1 = t(?x,nil,nil),
+     succeeds bst(nil) by completion,
+     succeeds all_less(nil,?x) by completion,
+     succeeds all_greater(nil,?x) by completion,
+     succeeds bst(t(?x,nil,nil)) by completion,
+     succeeds bst(?t1)],
+    succeeds bst(?t1)),
+   all [x,t1]: succeeds nat(?x) & succeeds add(?x,nil,?t1) =>
+     succeeds bst(?t1)),
+  step([k,l,r],
+   [all [x,t1]: succeeds nat(?x) & succeeds add(?x,?l,?t1) =>
+      succeeds bst(?t1),
+    all [x,t1]: succeeds nat(?x) & succeeds add(?x,?r,?t1) =>
+      succeeds bst(?t1),
+    succeeds nat(?k),
+    succeeds bst(?l),
+    succeeds bst(?r),
+    succeeds all_less(?l,?k),
+    succeeds all_greater(?r,?k)],
+   assume(succeeds nat(?x) & succeeds add(?x,t(?k,?l,?r),?t1),
+    [succeeds nat(?x),
+     succeeds add(?x,t(?k,?l,?r),?t1),
+     def succeeds add(?x,t(?k,?l,?r),?t1) by completion,
+     cases(
+      [case(ex [l1]: ?t1 = t(?k,?l1,?r) & succeeds ?x @< ?k &
+          succeeds add(?x,?l,?l1),
+        [exist([l1],
+          ?t1 = t(?k,?l1,?r) & succeeds ?x @< ?k &
+           succeeds add(?x,?l,?l1),
+          [?t1 = t(?k,?l1,?r),
+           succeeds ?x @< ?k,
+           succeeds add(?x,?l,?l1),
+           succeeds bst(?l1),
+           succeeds all_less(?l1,?k) by lemma(all_less:insert),
+           succeeds bst(t(?k,?l1,?r)) by completion,
+           succeeds bst(?t1)],
+          succeeds bst(?t1))]),
+       case(ex [r1]: ?t1 = t(?k,?l,?r1) & succeeds ?k @< ?x &
+          succeeds add(?x,?r,?r1),
+        [exist([r1],
+          ?t1 = t(?k,?l,?r1) & succeeds ?k @< ?x &
+           succeeds add(?x,?r,?r1),
+          [?t1 = t(?k,?l,?r1),
+           succeeds ?k @< ?x,
+           succeeds add(?x,?r,?r1),
+           succeeds bst(?r1),
+           succeeds all_greater(?r1,?k) by lemma(all_greater:insert),
+           succeeds bst(t(?k,?l,?r1)) by completion,
+           succeeds bst(?t1)],
+          succeeds bst(?t1))])],
+      succeeds bst(?t1))],
+    succeeds bst(?t1)),
+   all [x,t1]: succeeds nat(?x) & succeeds add(?x,t(?k,?l,?r),?t1) =>
+     succeeds bst(?t1))])
+).
+
+
+% ============================================================
+% 5. construct builds a BST
+% ============================================================
+
+:- lemma(construct_acc:bst,
+all l: succeeds all_nat(?l) =>
+  (all [a,t]: succeeds bst(?a) & succeeds construct_acc(?l,?a,?t) =>
+     succeeds bst(?t)),
+induction(
+ [all l: succeeds all_nat(?l) =>
+   (all [a,t]: succeeds bst(?a) & succeeds construct_acc(?l,?a,?t) =>
+      succeeds bst(?t))],
+ [step([],
+   [],
+   assume(succeeds bst(?a) & succeeds construct_acc([],?a,?t),
+    [succeeds bst(?a),
+     succeeds construct_acc([],?a,?t),
+     def succeeds construct_acc([],?a,?t) by completion,
+     ?t = ?a,
+     succeeds bst(?t)],
+    succeeds bst(?t)),
+   all [a,t]: succeeds bst(?a) & succeeds construct_acc([],?a,?t) =>
+     succeeds bst(?t)),
+  step([x,xs],
+   [all [a,t]: succeeds bst(?a) & succeeds construct_acc(?xs,?a,?t) =>
+      succeeds bst(?t),
+    succeeds nat(?x),
+    succeeds all_nat(?xs)],
+   assume(succeeds bst(?a) & succeeds construct_acc([?x|?xs],?a,?t),
+    [succeeds bst(?a),
+     succeeds construct_acc([?x|?xs],?a,?t),
+     def succeeds construct_acc([?x|?xs],?a,?t) by completion,
+     ex a1: succeeds add(?x,?a,?a1) &
+       succeeds construct_acc(?xs,?a1,?t),
+     exist(a1,
+      succeeds add(?x,?a,?a1) & succeeds construct_acc(?xs,?a1,?t),
+      [succeeds add(?x,?a,?a1),
+       succeeds construct_acc(?xs,?a1,?t),
+       succeeds bst(?a1) by lemma(add:bst),
+       succeeds bst(?t)],
+      succeeds bst(?t))],
+    succeeds bst(?t)),
+   all [a,t]: succeeds bst(?a) & succeeds construct_acc([?x|?xs],?a,?t) =>
+     succeeds bst(?t))])
+).
+
+:- lemma(construct:bst,
+all [l,t]: succeeds all_nat(?l) & succeeds construct(?l,?t) =>
+  succeeds bst(?t),
+assume(succeeds all_nat(?l) & succeeds construct(?l,?t),
+ [succeeds all_nat(?l),
+  succeeds construct(?l,?t),
+  def succeeds construct(?l,?t) by completion,
+  succeeds construct_acc(?l,nil,?t),
+  succeeds bst(nil) by completion,
+  succeeds bst(?t) by lemma(construct_acc:bst)],
+ succeeds bst(?t))
+).
+
+:- theorem(test_symmetric:specification,
+all l: succeeds test_symmetric(?l) <=>
+  (ex t: succeeds construct(?l,?t) & succeeds symmetric(?t)),
+[assume(succeeds test_symmetric(?l),
+  [def succeeds test_symmetric(?l) by completion],
+  ex t: succeeds construct(?l,?t) & succeeds symmetric(?t)),
+ assume(ex t: succeeds construct(?l,?t) & succeeds symmetric(?t),
+  [exist(t,
+    succeeds construct(?l,?t) & succeeds symmetric(?t),
+    [succeeds construct(?l,?t),
+     succeeds symmetric(?t),
+     succeeds test_symmetric(?l) by completion],
+    succeeds test_symmetric(?l))],
+  succeeds test_symmetric(?l)),
+ succeeds test_symmetric(?l) <=>
+  (ex t: succeeds construct(?l,?t) & succeeds symmetric(?t))]
+).
+
+
+% ============================================================
+% 6. construct_acc and construct terminate
+% ============================================================
+
+:- lemma(construct_acc:termination,
+all l: succeeds all_nat(?l) =>
+  (all [a,t]: succeeds bst(?a) => terminates construct_acc(?l,?a,?t)),
+induction(
+ [all l: succeeds all_nat(?l) =>
+   (all [a,t]: succeeds bst(?a) => terminates construct_acc(?l,?a,?t))],
+ [step([],
+   [],
+   assume(succeeds bst(?a),
+    [terminates construct_acc([],?a,?t) by completion],
+    terminates construct_acc([],?a,?t)),
+   all [a,t]: succeeds bst(?a) => terminates construct_acc([],?a,?t)),
+  step([x,xs],
+   [all [a,t]: succeeds bst(?a) => terminates construct_acc(?xs,?a,?t),
+    succeeds nat(?x),
+    succeeds all_nat(?xs)],
+   assume(succeeds bst(?a),
+    [succeeds bst(?a),
+     succeeds btree(?a) by lemma(bst:btree),
+     terminates add(?x,?a,?a1) by lemma(add:termination),
+     assume(succeeds add(?x,?a,?a1),
+      [succeeds add(?x,?a,?a1),
+       succeeds bst(?a1) by lemma(add:bst),
+       terminates construct_acc(?xs,?a1,?t)],
+      terminates construct_acc(?xs,?a1,?t)),
+     terminates construct_acc([?x|?xs],?a,?t) by completion],
+    terminates construct_acc([?x|?xs],?a,?t)),
+   all [a,t]: succeeds bst(?a) => terminates construct_acc([?x|?xs],?a,?t))])
+).
+
+:- lemma(construct:termination,
+all [l,t]: succeeds all_nat(?l) => terminates construct(?l,?t),
+assume(succeeds all_nat(?l),
+ [succeeds all_nat(?l),
+  succeeds bst(nil) by completion,
+  terminates construct_acc(?l,nil,?t) by lemma(construct_acc:termination),
+  terminates construct(?l,?t) by completion],
+ terminates construct(?l,?t))
+).
+
+:- lemma(test_symmetric:termination,
+all l: succeeds all_nat(?l) => terminates test_symmetric(?l),
+assume(succeeds all_nat(?l),
+ [succeeds all_nat(?l),
+  terminates construct(?l,?t) by lemma(construct:termination),
+  assume(succeeds construct(?l,?t),
+   [succeeds construct(?l,?t),
+    succeeds bst(?t) by lemma(construct:bst),
+    succeeds btree(?t) by lemma(bst:btree),
+    terminates symmetric(?t) by lemma(symmetric:termination)],
+   terminates symmetric(?t)),
+  terminates test_symmetric(?l) by completion],
+ terminates test_symmetric(?l))
+).
+
+:- bye(p57).
