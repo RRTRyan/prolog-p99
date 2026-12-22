@@ -1,0 +1,12 @@
+:- assert_clauses(n(assign,1),[
+ clause([n(assign,1),[n([],0)]],[&],[]/0),
+ clause([n(assign,1),[n('.',2),$(v),$(vs)]],
+  [&,[n(truth,1),$(v)],[n(assign,1),$(vs)]],
+  [v,vs]/0)
+]).
+
+:- assert_clauses(n(table,3),[
+ clause([n(table,3),$(vs),$(e),$(t)],
+  [&,[n(assign,1),$(vs)],[n(expr,2),$(e),$(t)]],
+  [vs,e,t]/0)
+]).

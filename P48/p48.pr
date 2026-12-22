@@ -1,0 +1,30 @@
+/* p48.pr — Formal proofs for P48: Truth tables with N variables */
+
+:- initialize.
+
+:- tex_file($(tmp)/p48).
+:- thm_file($(tmp)/p48).
+
+:- needs_gr($(tmp)/p48).
+:- needs_gr($(tmp)/p47).
+:- needs_thm($(tmp)/p47).
+:- needs_gr($(tmp)/p46).
+:- needs_thm($(tmp)/p46).
+:- needs_gr($(lib)/nat/nat).
+:- needs_thm($(lib)/nat/nat).
+
+:- lemma(tbl:specification,
+all [vs0,e0,t0]:
+  (succeeds table(?vs0,?e0,?t0) <=>
+   (succeeds assign(?vs0) & succeeds expr(?e0,?t0))),
+[assume(succeeds table(?vs0,?e0,?t0),
+  [def succeeds table(?vs0,?e0,?t0) by completion],
+  succeeds assign(?vs0) & succeeds expr(?e0,?t0)),
+ assume(succeeds assign(?vs0) & succeeds expr(?e0,?t0),
+  [succeeds table(?vs0,?e0,?t0) by completion],
+  succeeds table(?vs0,?e0,?t0)),
+ succeeds table(?vs0,?e0,?t0) <=>
+   (succeeds assign(?vs0) & succeeds expr(?e0,?t0))]
+).
+
+:- bye(p48).
