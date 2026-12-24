@@ -6,9 +6,9 @@
 ]).
 
 :- assert_clauses(n(gray_next,3),[
- clause([n(gray_next,3),$(ws),$(c),$(c)],
-  [&,[n([],0)]],
-  [ws,c]/0),
+ clause([n(gray_next,3),[n([],0)],$(c),$(c)],
+  [&],
+  [c]/0),
  clause([n(gray_next,3),[n('.',2),$(w),$(ws)],
           [n('.',2),[n('.',2),[n(zero,0)],$(w)],$(low)],$(tail)],
   [&,[n(gray_next,3),$(ws),$(low),[n('.',2),[n('.',2),[n(one,0)],$(w)],$(tail)]]],

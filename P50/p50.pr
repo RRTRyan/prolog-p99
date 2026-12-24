@@ -25,4 +25,70 @@ all [fs,hs]:
    (ex tr: succeeds huffman_tree(?fs,?tr) & succeeds codes(?tr,[],?hs))]
 ).
 
+:- lemma(codes:list,
+all [tr,c,hs]: succeeds codes(?tr,?c,?hs) => succeeds list(?hs),
+induction(
+ [all [tr,c,hs]: succeeds codes(?tr,?c,?hs) => succeeds list(?hs)],
+ [step([s,f,c],
+   [],
+   succeeds list([hc(?s,?c)]) by completion,
+   succeeds list([hc(?s,?c)])),
+  step([f,l,r,code,hs,hs1,hs2],
+   [succeeds list(?hs1),
+    succeeds list(?hs2),
+    succeeds codes(?l,[zero|?code],?hs1),
+    succeeds codes(?r,[one|?code],?hs2),
+    succeeds append(?hs1,?hs2,?hs)],
+   succeeds list(?hs) by lemma(append:types:2),
+   succeeds list(?hs))])
+).
+
+:- lemma(codes:ground,
+all [tr,c,hs]: succeeds codes(?tr,?c,?hs) & gr(?tr) & gr(?c) => gr(?hs),
+induction(
+ [all [tr,c,hs]:
+   succeeds codes(?tr,?c,?hs) => gr(?tr) => gr(?c) => gr(?hs)],
+ [step([s,f,c],
+   [],
+   assume(gr(fr(?s,?f)),
+    [assume(gr(?c),
+      [gr(?s),
+       gr(?c),
+       gr([hc(?s,?c)])],
+      gr([hc(?s,?c)]))],
+    gr(?c) => gr([hc(?s,?c)])),
+   gr(fr(?s,?f)) => gr(?c) => gr([hc(?s,?c)])),
+  step([f,l,r,code,hs,hs1,hs2],
+   [gr(?l) => gr([zero|?code]) => gr(?hs1),
+    gr(?r) => gr([one|?code]) => gr(?hs2),
+    succeeds codes(?l,[zero|?code],?hs1),
+    succeeds codes(?r,[one|?code],?hs2),
+    succeeds append(?hs1,?hs2,?hs)],
+   assume(gr(nd(?f,?l,?r)),
+    [assume(gr(?code),
+      [gr(?l),
+       gr(?r),
+       gr(?code),
+       gr([zero|?code]),
+       gr([one|?code]),
+       gr(?hs1),
+       gr(?hs2),
+       gr(?hs) by lemma(append:ground:1)],
+      gr(?hs))],
+    gr(?code) => gr(?hs)),
+   gr(nd(?f,?l,?r)) => gr(?code) => gr(?hs))])
+).
+
+:- lemma(huffman:list,
+all [fs,hs]: succeeds huffman(?fs,?hs) => succeeds list(?hs),
+assume(succeeds huffman(?fs,?hs),
+ [def succeeds huffman(?fs,?hs) by completion,
+  ex tr: succeeds huffman_tree(?fs,?tr) & succeeds codes(?tr,[],?hs),
+  exist(tr,
+   succeeds huffman_tree(?fs,?tr) & succeeds codes(?tr,[],?hs),
+   [succeeds list(?hs) by lemma(codes:list)],
+   succeeds list(?hs))],
+ succeeds list(?hs))
+).
+
 :- bye(p50).

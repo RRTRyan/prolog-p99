@@ -31,8 +31,9 @@ Everything else (`expr/2`, `and/2`, ..., `table/4`) is reused from P46.
 |------|-----------|-----------|
 | `not_t:true` | `not_t(A,true) => A = fail` | completion |
 | `not:specification` | `not(A) <=> expr(A,fail)` | completion; forward direction needs `not_t:true`, backward direction needs the existential witness `ta := fail` |
+| `not_t:exhaustive` | `not_t(A,T) => (A = true & T = fail) \/ (A = fail & T = true)` | completion + case analysis |
 
-Total: 2 lemmas.
+Total: 3 lemmas.
 
 ## 4. Statistics
 
@@ -40,7 +41,7 @@ Total: 2 lemmas.
 |------|-------|
 | `p47.pl` | 14 |
 | `p47.gr` | 5 |
-| `p47.pr` | 50 |
+| `p47.pr` | 64 |
 | `p47_test.pl` | 40 |
 
 - Tests: 17 checks, all `OK`.

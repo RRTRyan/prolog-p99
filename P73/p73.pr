@@ -123,8 +123,33 @@ induction(
 ).
 
 % ============================================================
-% 4. Termination of tree_ltl
+% 4. Corollaries for tree_ltl
 % ============================================================
+
+:- corollary(tree_ltl:types,
+all [t,l]: succeeds tree_ltl(?t,?l) => succeeds list(?l),
+assume(succeeds tree_ltl(?t,?l),
+ [def succeeds tree_ltl(?t,?l) by completion,
+  succeeds ltl(?t,?l,[]),
+  (all [t0,l0,r0]: succeeds ltl(?t0,?l0,?r0) =>
+     (succeeds list(?r0) => succeeds list(?l0))) by theorem(ltl:types),
+  (all [l0,r0]: succeeds ltl(?t,?l0,?r0) =>
+     (succeeds list(?r0) => succeeds list(?l0))),
+  succeeds list([]),
+  succeeds list(?l)],
+ succeeds list(?l))
+).
+
+:- corollary(tree_ltl:mtree,
+all [t,l]: succeeds tree_ltl(?t,?l) => succeeds mtree(?t),
+assume(succeeds tree_ltl(?t,?l),
+ [def succeeds tree_ltl(?t,?l) by completion,
+  succeeds ltl(?t,?l,[]),
+  (all [t0,l0,r0]: succeeds ltl(?t0,?l0,?r0) => succeeds mtree(?t0))
+    by theorem(ltl:mtree),
+  succeeds mtree(?t)],
+ succeeds mtree(?t))
+).
 
 :- corollary(tree_ltl:termination,
 all [t,ltl1]: succeeds mtree(?t) => terminates tree_ltl(?t,?ltl1),

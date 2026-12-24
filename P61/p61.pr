@@ -38,4 +38,217 @@ induction(
    succeeds nat(?n))])
 ).
 
+% ============================================================
+% 2. Groundness
+% ============================================================
+
+:- lemma(leaves:ground,
+all [t,n]: succeeds leaves(?t,?n) & gr(?t) => gr(?n),
+assume(succeeds leaves(?t,?n) & gr(?t),
+ [succeeds nat(?n) by lemma(leaves:types),
+  gr(?n) by lemma(nat:ground)],
+ gr(?n))
+).
+
+% ============================================================
+% 3. Termination
+% ============================================================
+
+:- lemma(leaves:termination,
+all [t,n]: succeeds btree(?t) => terminates leaves(?t,?n),
+induction(
+ [all t: succeeds btree(?t) => (all n: terminates leaves(?t,?n))],
+ [step([],
+   [],
+   [assume(?n = 0,
+     [terminates leaves(nil,0) by completion],
+     terminates leaves(nil,?n)),
+    all n: terminates leaves(nil,?n)],
+   all n: terminates leaves(nil,?n)),
+  step([node,l,r],
+   [all n: terminates leaves(?l,?n),
+    all n: terminates leaves(?r,?n),
+    succeeds btree(?l),
+    succeeds btree(?r)],
+   [succeeds btree(?l) =>
+      (?l = nil \/ (ex [ln,ll,lr]: ?l = t(?ln,?ll,?lr) &
+        succeeds btree(?ll) & succeeds btree(?lr))) by lemma(btree:shape),
+    ?l = nil \/ (ex [ln,ll,lr]: ?l = t(?ln,?ll,?lr) &
+      succeeds btree(?ll) & succeeds btree(?lr)) by lemma(btree:shape),
+    cases(
+     ?l = nil,
+     [succeeds btree(?r) =>
+        (?r = nil \/ (ex [rn,rl,rr]: ?r = t(?rn,?rl,?rr) &
+          succeeds btree(?rl) & succeeds btree(?rr))) by lemma(btree:shape),
+      ?r = nil \/ (ex [rn,rl,rr]: ?r = t(?rn,?rl,?rr) &
+        succeeds btree(?rl) & succeeds btree(?rr)) by lemma(btree:shape),
+      cases(
+       ?r = nil,
+       [terminates leaves(t(?node,nil,nil),?n) by completion,
+        all n: terminates leaves(t(?node,nil,nil),?n)],
+       ex [rn,rl,rr]: ?r = t(?rn,?rl,?rr) &
+         succeeds btree(?rl) & succeeds btree(?rr),
+       [exist([rn,rl,rr],
+         ?r = t(?rn,?rl,?rr) & succeeds btree(?rl) & succeeds btree(?rr),
+         [assume(?r = t(?rn,?rl,?rr),
+           [terminates leaves(?r,?n),
+            terminates leaves(t(?rn,?rl,?rr),?n),
+            terminates leaves(t(?node,nil,t(?rn,?rl,?rr)),?n) by completion,
+            terminates leaves(t(?node,nil,?r),?n)],
+           terminates leaves(t(?node,nil,?r),?n)),
+          all n: terminates leaves(t(?node,nil,?r),?n)],
+         all n: terminates leaves(t(?node,nil,?r),?n))],
+       all n: terminates leaves(t(?node,nil,?r),?n))],
+     ex [ln,ll,lr]: ?l = t(?ln,?ll,?lr) &
+       succeeds btree(?ll) & succeeds btree(?lr),
+     [exist([ln,ll,lr],
+       ?l = t(?ln,?ll,?lr) & succeeds btree(?ll) & succeeds btree(?lr),
+       [assume(?l = t(?ln,?ll,?lr),
+         [terminates leaves(?l,?nl),
+          terminates leaves(t(?ln,?ll,?lr),?nl),
+          assume(succeeds leaves(t(?ln,?ll,?lr),?nl),
+           [succeeds nat(?nl) by lemma(leaves:types)],
+           succeeds nat(?nl)),
+          assume(succeeds nat(?nl),
+           [terminates leaves(?r,?nr),
+            assume(succeeds leaves(?r,?nr),
+             [succeeds nat(?nr) by lemma(leaves:types),
+              terminates plus(?nl,?nr,?n) by lemma(plus:termination:1)],
+             terminates plus(?nl,?nr,?n)),
+            terminates (leaves(?r,?nr) & plus(?nl,?nr,?n))],
+           terminates (leaves(?r,?nr) & plus(?nl,?nr,?n))),
+          terminates (leaves(t(?ln,?ll,?lr),?nl) &
+            (leaves(?r,?nr) & plus(?nl,?nr,?n))),
+          all [nl,nr]: terminates (leaves(t(?ln,?ll,?lr),?nl) &
+            (leaves(?r,?nr) & plus(?nl,?nr,?n))),
+          terminates leaves(t(?node,t(?ln,?ll,?lr),?r),?n) by completion,
+          terminates leaves(t(?node,?l,?r),?n)],
+         terminates leaves(t(?node,?l,?r),?n))],
+       terminates leaves(t(?node,?l,?r),?n))],
+     all n: terminates leaves(t(?node,?l,?r),?n))],
+   all n: terminates leaves(t(?node,?l,?r),?n))])
+).
+
+% ============================================================
+% 4. Existence
+% ============================================================
+
+:- lemma(leaves:existence,
+all t: succeeds btree(?t) => (ex n: succeeds leaves(?t,?n)),
+induction(
+ [all t: succeeds btree(?t) => (ex n: succeeds leaves(?t,?n))],
+ [  step([],
+   [],
+   [succeeds leaves(nil,0) by completion,
+   ex n: succeeds leaves(nil,?n)],
+   ex n: succeeds leaves(nil,?n)),
+  step([node,l,r],
+   [ex n: succeeds leaves(?l,?n),
+   ex n: succeeds leaves(?r,?n),
+   succeeds btree(?l),
+   succeeds btree(?r)],
+   [succeeds btree(?l) => (?l = nil \/ (ex [ln,ll,lr]: ?l = t(?ln,?ll,?lr) & succeeds btree(?ll) & succeeds btree(?lr))) by lemma(btree:shape),
+   ?l = nil \/ (ex [ln,ll,lr]: ?l = t(?ln,?ll,?lr) & succeeds btree(?ll) & succeeds btree(?lr)) by lemma(btree:shape),
+   cases(
+     ?l = nil,
+     [succeeds btree(?r) => (?r = nil \/ (ex [rn,rl,rr]: ?r = t(?rn,?rl,?rr) & succeeds btree(?rl) & succeeds btree(?rr))) by lemma(btree:shape),
+   ?r = nil \/ (ex [rn,rl,rr]: ?r = t(?rn,?rl,?rr) & succeeds btree(?rl) & succeeds btree(?rr)) by lemma(btree:shape),
+   cases(
+     ?r = nil,
+     [succeeds leaves(t(?node,nil,nil),s(0)) by completion,
+   succeeds leaves(t(?node,?l,?r),s(0)),
+   ex n: succeeds leaves(t(?node,?l,?r),?n)],
+     ex [rn,rl,rr]: ?r = t(?rn,?rl,?rr) & succeeds btree(?rl) & succeeds btree(?rr),
+     [exist([rn,rl,rr], ?r = t(?rn,?rl,?rr) & succeeds btree(?rl) & succeeds btree(?rr), [assume(?r = t(?rn,?rl,?rr), [ex n: succeeds leaves(?r,?n),
+   exist(n, succeeds leaves(?r,?n), [succeeds leaves(t(?rn,?rl,?rr),?n),
+   succeeds leaves(t(?node,nil,t(?rn,?rl,?rr)),?n) by completion,
+   succeeds leaves(t(?node,nil,?r),?n),
+   succeeds leaves(t(?node,?l,?r),?n),
+   ex n: succeeds leaves(t(?node,?l,?r),?n)], ex n: succeeds leaves(t(?node,?l,?r),?n))], ex n: succeeds leaves(t(?node,?l,?r),?n))], ex n: succeeds leaves(t(?node,?l,?r),?n))],
+     ex n: succeeds leaves(t(?node,?l,?r),?n))],
+     ex [ln,ll,lr]: ?l = t(?ln,?ll,?lr) & succeeds btree(?ll) & succeeds btree(?lr),
+     [exist([ln,ll,lr], ?l = t(?ln,?ll,?lr) & succeeds btree(?ll) & succeeds btree(?lr), [assume(?l = t(?ln,?ll,?lr), [ex n: succeeds leaves(?l,?n),
+   exist(nl, succeeds leaves(?l,?nl), [succeeds leaves(t(?ln,?ll,?lr),?nl),
+   succeeds nat(?nl) by lemma(leaves:types),
+   ex n: succeeds leaves(?r,?n),
+   exist(nr, succeeds leaves(?r,?nr), [succeeds nat(?nr) by lemma(leaves:types),
+   succeeds plus(?nl,?nr,?nl @+ ?nr) by existence(@+,2),
+   succeeds leaves(t(?node,t(?ln,?ll,?lr),?r),?nl @+ ?nr) by completion,
+   succeeds leaves(t(?node,?l,?r),?nl @+ ?nr),
+   ex n: succeeds leaves(t(?node,?l,?r),?n)], ex n: succeeds leaves(t(?node,?l,?r),?n))], ex n: succeeds leaves(t(?node,?l,?r),?n))], ex n: succeeds leaves(t(?node,?l,?r),?n))], ex n: succeeds leaves(t(?node,?l,?r),?n))],
+     ex n: succeeds leaves(t(?node,?l,?r),?n))],
+   ex n: succeeds leaves(t(?node,?l,?r),?n))])
+).
+
+
+% ============================================================
+% 5. Uniqueness of the leaf count
+% ============================================================
+
+:- lemma(leaves:uniqueness,
+all [t,n1,n2]: succeeds leaves(?t,?n1) & succeeds leaves(?t,?n2) =>
+  ?n1 = ?n2,
+[induction(
+ [all [t,n1]: succeeds leaves(?t,?n1) =>
+   (all n2: succeeds leaves(?t,?n2) => ?n1 = ?n2)],
+ [step([],
+   [],
+   assume(succeeds leaves(nil,?n2),
+    [def succeeds leaves(nil,?n2) by completion,
+     ?n2 = 0,
+     0 = ?n2],
+    0 = ?n2),
+   all n2: succeeds leaves(nil,?n2) => 0 = ?n2),
+  step([x],
+   [],
+   assume(succeeds leaves(t(?x,nil,nil),?n2),
+    [def succeeds leaves(t(?x,nil,nil),?n2) by completion,
+     ?n2 = s(0),
+     s(0) = ?n2],
+    s(0) = ?n2),
+   all n2: succeeds leaves(t(?x,nil,nil),?n2) => s(0) = ?n2),
+  step([x,ln,ll,lr,r,n,nl,nr],
+   [all n2: succeeds leaves(t(?ln,?ll,?lr),?n2) => ?nl = ?n2,
+    all n2: succeeds leaves(?r,?n2) => ?nr = ?n2,
+    succeeds leaves(t(?ln,?ll,?lr),?nl),
+    succeeds leaves(?r,?nr),
+    succeeds plus(?nl,?nr,?n)],
+   assume(succeeds leaves(t(?x,t(?ln,?ll,?lr),?r),?n2),
+    [def succeeds leaves(t(?x,t(?ln,?ll,?lr),?r),?n2) by completion,
+     ex [ml,mr]:
+       succeeds leaves(t(?ln,?ll,?lr),?ml) &
+       succeeds leaves(?r,?mr) &
+       succeeds plus(?ml,?mr,?n2),
+     exist([ml,mr],
+      succeeds leaves(t(?ln,?ll,?lr),?ml) &
+       succeeds leaves(?r,?mr) &
+       succeeds plus(?ml,?mr,?n2),
+      [succeeds leaves(t(?ln,?ll,?lr),?ml) => ?nl = ?ml,
+       ?nl = ?ml,
+       succeeds leaves(?r,?mr) => ?nr = ?mr,
+       ?nr = ?mr,
+       succeeds plus(?nl,?nr,?n2),
+       succeeds plus(?nl,?nr,?n) => ?n2 = ?n by lemma(plus:uniqueness),
+       ?n2 = ?n,
+       ?n = ?n2],
+      ?n = ?n2)],
+    ?n = ?n2),
+   all n2: succeeds leaves(t(?x,t(?ln,?ll,?lr),?r),?n2) => ?n = ?n2),
+  step([x,rn,rl,rr,n],
+   [all n2: succeeds leaves(t(?rn,?rl,?rr),?n2) => ?n = ?n2,
+    succeeds leaves(t(?rn,?rl,?rr),?n)],
+   assume(succeeds leaves(t(?x,nil,t(?rn,?rl,?rr)),?n2),
+    [def succeeds leaves(t(?x,nil,t(?rn,?rl,?rr)),?n2) by completion,
+     succeeds leaves(t(?rn,?rl,?rr),?n2),
+     succeeds leaves(t(?rn,?rl,?rr),?n2) => ?n = ?n2,
+     ?n = ?n2],
+    ?n = ?n2),
+   all n2: succeeds leaves(t(?x,nil,t(?rn,?rl,?rr)),?n2) => ?n = ?n2)]),
+ assume(succeeds leaves(?t,?n1) & succeeds leaves(?t,?n2),
+  [all n2: succeeds leaves(?t,?n2) => ?n1 = ?n2,
+   succeeds leaves(?t,?n2) => ?n1 = ?n2,
+   ?n1 = ?n2],
+  ?n1 = ?n2)]
+).
+
 :- bye(p61).

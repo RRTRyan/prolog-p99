@@ -50,6 +50,15 @@ counting is done by `count/3` with an accumulator.
 | `incident:types` | `incident(Es, X, R) => list(R)` | structural induction on `incident/3` |
 | `incident:sub` | `incident(Es, X, R) => sub(R, Es)` | structural induction, `sub:cons`, `sub:cons:both`, `sub:transitive` |
 | `count:types` | `count(L, A, D) => nat(A) => nat(D)` | structural induction on `count/3` |
+| `count:termination` | `list(L) => terminates count(L, A, D)` | structural induction on `count/3` |
+| `incident:ground` | `incident(Es, X, R) & gr(Es) => gr(R)` | structural induction on `incident/3` |
+| `count:ground` | `count(L, A, D) & gr(A) => gr(D)` | structural induction on `count/3` |
+| `degree:ground` | `degree(G, X, D) & gr(G) & gr(X) => gr(D)` | completion + `exist` + `incident:ground` + `count:ground` |
+| `degree_list:list` | `degree_list(Ns, Es, L) => list(L)` | structural induction |
+| `insert_pair:list` | `insert_pair(P, L, L1) => list(L) => list(L1)` | structural induction |
+| `sort_desc:list` | `sort_desc(L, S) => list(S)` | structural induction + `insert_pair:list` |
+| `strip:list` | `strip(L, S) => list(S)` | structural induction |
+| `nodes_by_degree:list` | `nodes_by_degree(G, S) => list(S)` | completion + `exist` + the four list lemmas |
 | `degree:types` | `list(Es) & degree(graph(Ns, Es), X, D) => nat(D)` | completion + `exist` + `incident:types` + `count:types` |
 | `place:proper` | `place(G, X, Cs, Cs1) => proper(G, Cs) => proper(G, Cs1)` | structural induction on `place/4`, invariant `proper` |
 | `colour_nodes:proper` | `colour_nodes(G, Xs, Cs, C) => proper(G, Cs) => proper(G, C)` | structural induction on `colour_nodes/4` |
@@ -69,12 +78,12 @@ experiment (see section 5).
 |------|-------|
 | `p86.pl` | 116 |
 | `p86.gr` | 176 |
-| `p86.pr` | 197 |
+| `p86.pr` | 390 |
 | `p86_test.pl` | 175 |
 
-- Results: 7 (6 lemmas and 1 theorem).
-- Proof-to-code ratio (`.pr` / (`.pl` + `.gr`)): about 0.67.
-- All 7 results are accepted with no `LPTP-Error` and no `LPTP-Warning`.
+- Results: 16 (15 lemmas and 1 theorem).
+- Proof-to-code ratio (`.pr` / (`.pl` + `.gr`)): about 1.34.
+- All 16 results are accepted with no `LPTP-Error` and no `LPTP-Warning`.
 - `p86_test.pl`: 52 checks, all `OK`.
 
 ## 5. Difficulties and Lessons Learned
@@ -116,3 +125,19 @@ experiment (see section 5).
   `proper(G, Cs)` as the induction invariant, makes `colour_nodes:proper`
   a two-line induction and `colouring:proper` a completion plus one
   `exist`.
+- **Termination of `incident/3` remains open.** Its third clause negates
+  `endpoint/2`; LPTP's termination rule for `~ Goal` asks for
+  `terminates Goal` together with groundness of its arguments, and the
+  resulting conjunction was not derivable from
+  `terminates endpoint(E,X)`, `gr(E)`, `gr(X)` in the induction step.
+  `count/3`, whose clauses are positive, terminates on proper lists.
+- **Induction premise lists are positional and complete.** For a
+  clause with a recursive call the schema expects
+  `[IH, <body goals in order>, <the recursive call>]`; a missing body
+  goal or a reordered list gives `mismatch in induction step` even when
+  the conclusion is right.
+- **Unfolding a call, not the bare variable.** To get `list(L)` from
+  `list([d(Y,E)|L])`, state
+  `def succeeds list([d(?y,?e)|?l]) by completion`; a step
+  `succeeds list(?l) by completion` tries to prove `list(?l)` from
+  nothing and fails.

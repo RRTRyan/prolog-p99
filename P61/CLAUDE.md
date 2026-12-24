@@ -21,6 +21,12 @@
 
 - `leaves:types`: `leaves(T,N) => nat(N)` (structural induction over the
   four clauses, `plus:types:2`).
+- `leaves:ground`: `leaves(T,N) & gr(T) => gr(N)` (`nat:ground`).
+- `leaves:termination`: `btree(T) => terminates leaves(T,N)`
+  (`plus:termination:1`).
+- `leaves:existence`: `btree(T) => ex N: leaves(T,N)` (`existence(@+,2)`).
+- `leaves:uniqueness`: `leaves(T,N1) & leaves(T,N2) => N1 = N2`
+  (`plus:uniqueness`).
 
 ## Dependencies
 

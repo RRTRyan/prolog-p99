@@ -60,4 +60,733 @@ all [a,b]:
      succeeds or_t(?ta,?tb,true))]
 ).
 
+
+:- lemma(not_t:types,
+all [a,t]: succeeds not_t(?a,?t) => succeeds truth(?t),
+assume(succeeds not_t(?a,?t),
+ [def succeeds not_t(?a,?t) by completion,
+  cases(
+   ?a = true & ?t = fail,
+   [succeeds truth(fail) by completion,
+    succeeds truth(?t)],
+   ?a = fail & ?t = true,
+   [succeeds truth(true) by completion,
+    succeeds truth(?t)],
+   succeeds truth(?t))],
+ succeeds truth(?t))
+).
+
+
+:- lemma(and_t:types,
+all [a,b,t]: succeeds and_t(?a,?b,?t) => succeeds truth(?t),
+assume(succeeds and_t(?a,?b,?t),
+ [def succeeds and_t(?a,?b,?t) by completion,
+  cases(
+   [case(?a = true & ?b = true & ?t = true,
+     [succeeds truth(true) by completion,
+      succeeds truth(?t)]),
+    case(?a = true & ?b = fail & ?t = fail,
+     [succeeds truth(fail) by completion,
+      succeeds truth(?t)]),
+    case(?a = fail & ?t = fail,
+     [succeeds truth(fail) by completion,
+      succeeds truth(?t)])],
+   succeeds truth(?t))],
+ succeeds truth(?t))
+).
+
+:- lemma(or_t:types,
+all [a,b,t]: succeeds or_t(?a,?b,?t) => succeeds truth(?t),
+assume(succeeds or_t(?a,?b,?t),
+ [def succeeds or_t(?a,?b,?t) by completion,
+  cases(
+   [case(?a = true & ?t = true,
+     [succeeds truth(true) by completion,
+      succeeds truth(?t)]),
+    case(?a = fail & ?b = true & ?t = true,
+     [succeeds truth(true) by completion,
+      succeeds truth(?t)]),
+    case(?a = fail & ?b = fail & ?t = fail,
+     [succeeds truth(fail) by completion,
+      succeeds truth(?t)])],
+   succeeds truth(?t))],
+ succeeds truth(?t))
+).
+
+:- lemma(xor_t:types,
+all [a,b,t]: succeeds xor_t(?a,?b,?t) => succeeds truth(?t),
+assume(succeeds xor_t(?a,?b,?t),
+ [def succeeds xor_t(?a,?b,?t) by completion,
+  cases(
+   [case(?a = true & ?b = fail & ?t = true,
+     [succeeds truth(true) by completion, succeeds truth(?t)]),
+    case(?a = fail & ?b = true & ?t = true,
+     [succeeds truth(true) by completion, succeeds truth(?t)]),
+    case(?a = true & ?b = true & ?t = fail,
+     [succeeds truth(fail) by completion, succeeds truth(?t)]),
+    case(?a = fail & ?b = fail & ?t = fail,
+     [succeeds truth(fail) by completion, succeeds truth(?t)])],
+   succeeds truth(?t))],
+ succeeds truth(?t))
+).
+
+:- lemma(impl_t:types,
+all [a,b,t]: succeeds impl_t(?a,?b,?t) => succeeds truth(?t),
+assume(succeeds impl_t(?a,?b,?t),
+ [def succeeds impl_t(?a,?b,?t) by completion,
+  cases(
+   [case(?a = true & ?b = fail & ?t = fail,
+     [succeeds truth(fail) by completion, succeeds truth(?t)]),
+    case(?a = true & ?b = true & ?t = true,
+     [succeeds truth(true) by completion, succeeds truth(?t)]),
+    case(?a = fail & ?b = true & ?t = true,
+     [succeeds truth(true) by completion, succeeds truth(?t)]),
+    case(?a = fail & ?b = fail & ?t = true,
+     [succeeds truth(true) by completion, succeeds truth(?t)])],
+   succeeds truth(?t))],
+ succeeds truth(?t))
+).
+
+:- lemma(equ_t:types,
+all [a,b,t]: succeeds equ_t(?a,?b,?t) => succeeds truth(?t),
+assume(succeeds equ_t(?a,?b,?t),
+ [def succeeds equ_t(?a,?b,?t) by completion,
+  cases(
+   [case(?a = true & ?b = true & ?t = true,
+     [succeeds truth(true) by completion, succeeds truth(?t)]),
+    case(?a = fail & ?b = fail & ?t = true,
+     [succeeds truth(true) by completion, succeeds truth(?t)]),
+    case(?a = true & ?b = fail & ?t = fail,
+     [succeeds truth(fail) by completion, succeeds truth(?t)]),
+    case(?a = fail & ?b = true & ?t = fail,
+     [succeeds truth(fail) by completion, succeeds truth(?t)])],
+   succeeds truth(?t))],
+ succeeds truth(?t))
+).
+
+:- lemma(nand_t:types,
+all [a,b,t]: succeeds nand_t(?a,?b,?t) => succeeds truth(?t),
+assume(succeeds nand_t(?a,?b,?t),
+ [def succeeds nand_t(?a,?b,?t) by completion,
+  ex c: succeeds and_t(?a,?b,?c) & succeeds not_t(?c,?t),
+  exist(c,
+   succeeds and_t(?a,?b,?c) & succeeds not_t(?c,?t),
+   [succeeds truth(?c) by lemma(and_t:types),
+    succeeds truth(?t) by lemma(not_t:types)],
+   succeeds truth(?t))],
+ succeeds truth(?t))
+).
+
+:- lemma(nor_t:types,
+all [a,b,t]: succeeds nor_t(?a,?b,?t) => succeeds truth(?t),
+assume(succeeds nor_t(?a,?b,?t),
+ [def succeeds nor_t(?a,?b,?t) by completion,
+  ex c: succeeds or_t(?a,?b,?c) & succeeds not_t(?c,?t),
+  exist(c,
+   succeeds or_t(?a,?b,?c) & succeeds not_t(?c,?t),
+   [succeeds truth(?c) by lemma(or_t:types),
+    succeeds truth(?t) by lemma(not_t:types)],
+   succeeds truth(?t))],
+ succeeds truth(?t))
+).
+
+:- lemma(expr:types,
+all [e,t]: succeeds expr(?e,?t) => succeeds truth(?t),
+induction(
+ [all [e,t]: succeeds expr(?e,?t) => succeeds truth(?t)],
+ [  step([],
+   [],
+   [succeeds truth(true) by completion],
+   succeeds truth(true)),
+  step([],
+   [],
+   [succeeds truth(fail) by completion],
+   succeeds truth(fail)),
+  step([v],
+   [succeeds truth(?v)],
+   [succeeds truth(?v)],
+   succeeds truth(?v)),
+  step([a,ta,t],
+   [succeeds truth(?ta),
+    succeeds expr(?a,?ta),
+    succeeds not_t(?ta,?t)],
+   [succeeds truth(?t) by lemma(not_t:types)],
+   succeeds truth(?t)),
+  step([a,b,ta,tb,t],
+   [succeeds truth(?ta),
+    succeeds truth(?tb),
+    succeeds expr(?a,?ta),
+    succeeds expr(?b,?tb),
+    succeeds and_t(?ta,?tb,?t)],
+   [succeeds truth(?t) by lemma(and_t:types)],
+   succeeds truth(?t)),
+  step([a,b,ta,tb,t],
+   [succeeds truth(?ta),
+    succeeds truth(?tb),
+    succeeds expr(?a,?ta),
+    succeeds expr(?b,?tb),
+    succeeds or_t(?ta,?tb,?t)],
+   [succeeds truth(?t) by lemma(or_t:types)],
+   succeeds truth(?t)),
+  step([a,b,ta,tb,t],
+   [succeeds truth(?ta),
+    succeeds truth(?tb),
+    succeeds expr(?a,?ta),
+    succeeds expr(?b,?tb),
+    succeeds nand_t(?ta,?tb,?t)],
+   [succeeds truth(?t) by lemma(nand_t:types)],
+   succeeds truth(?t)),
+  step([a,b,ta,tb,t],
+   [succeeds truth(?ta),
+    succeeds truth(?tb),
+    succeeds expr(?a,?ta),
+    succeeds expr(?b,?tb),
+    succeeds nor_t(?ta,?tb,?t)],
+   [succeeds truth(?t) by lemma(nor_t:types)],
+   succeeds truth(?t)),
+  step([a,b,ta,tb,t],
+   [succeeds truth(?ta),
+    succeeds truth(?tb),
+    succeeds expr(?a,?ta),
+    succeeds expr(?b,?tb),
+    succeeds xor_t(?ta,?tb,?t)],
+   [succeeds truth(?t) by lemma(xor_t:types)],
+   succeeds truth(?t)),
+  step([a,b,ta,tb,t],
+   [succeeds truth(?ta),
+    succeeds truth(?tb),
+    succeeds expr(?a,?ta),
+    succeeds expr(?b,?tb),
+    succeeds impl_t(?ta,?tb,?t)],
+   [succeeds truth(?t) by lemma(impl_t:types)],
+   succeeds truth(?t)),
+  step([a,b,ta,tb,t],
+   [succeeds truth(?ta),
+    succeeds truth(?tb),
+    succeeds expr(?a,?ta),
+    succeeds expr(?b,?tb),
+    succeeds equ_t(?ta,?tb,?t)],
+   [succeeds truth(?t) by lemma(equ_t:types)],
+   succeeds truth(?t))])
+).
+
+:- lemma(truth_table:specification,
+all [a,b,e,t0]:
+  (succeeds table(?a,?b,?e,?t0) <=>
+   (succeeds truth(?a) & succeeds truth(?b) & succeeds expr(?e,?t0))),
+[assume(succeeds table(?a,?b,?e,?t0),
+  [def succeeds table(?a,?b,?e,?t0) by completion],
+  succeeds truth(?a) & succeeds truth(?b) & succeeds expr(?e,?t0)),
+ assume(succeeds truth(?a) & succeeds truth(?b) & succeeds expr(?e,?t0),
+  [succeeds table(?a,?b,?e,?t0) by completion],
+  succeeds table(?a,?b,?e,?t0)),
+ succeeds table(?a,?b,?e,?t0) <=>
+   (succeeds truth(?a) & succeeds truth(?b) & succeeds expr(?e,?t0))]
+).
+
+:- lemma(not_t:functional,
+all [a,t1,t2]: succeeds not_t(?a,?t1) & succeeds not_t(?a,?t2) => ?t1 = ?t2,
+assume(succeeds not_t(?a,?t1) & succeeds not_t(?a,?t2),
+ [def succeeds not_t(?a,?t1) by completion,
+  def succeeds not_t(?a,?t2) by completion,
+  cases(
+   (?a = true & ?t1 = fail),
+   [def succeeds not_t(true,?t2) by completion,
+    ?t2 = fail,
+    ?t1 = ?t2],
+   (?a = fail & ?t1 = true),
+   [def succeeds not_t(fail,?t2) by completion,
+    ?t2 = true,
+    ?t1 = ?t2],
+   ?t1 = ?t2)],
+ ?t1 = ?t2)
+).
+
+:- lemma(and_t:functional,
+all [a,b,t1,t2]: succeeds and_t(?a,?b,?t1) & succeeds and_t(?a,?b,?t2) => ?t1 = ?t2,
+assume(succeeds and_t(?a,?b,?t1) & succeeds and_t(?a,?b,?t2),
+ [def succeeds and_t(?a,?b,?t1) by completion,
+  def succeeds and_t(?a,?b,?t2) by completion,
+  cases(
+   [case((?a = true & ?b = true & ?t1 = true),
+     [def succeeds and_t(true,true,?t2) by completion,
+      ?t2 = true,
+      ?t1 = ?t2]),
+    case((?a = true & ?b = fail & ?t1 = fail),
+     [def succeeds and_t(true,fail,?t2) by completion,
+      ?t2 = fail,
+      ?t1 = ?t2]),
+    case((?a = fail & ?t1 = fail),
+     [def succeeds and_t(fail,?b,?t2) by completion,
+      ?t2 = fail,
+      ?t1 = ?t2])],
+   ?t1 = ?t2)],
+ ?t1 = ?t2)
+).
+
+:- lemma(or_t:functional,
+all [a,b,t1,t2]: succeeds or_t(?a,?b,?t1) & succeeds or_t(?a,?b,?t2) =>
+  ?t1 = ?t2,
+assume(succeeds or_t(?a,?b,?t1) & succeeds or_t(?a,?b,?t2),
+ [def succeeds or_t(?a,?b,?t1) by completion,
+  def succeeds or_t(?a,?b,?t2) by completion,
+  cases(
+   [case((?a = true & ?t1 = true),
+     [def succeeds or_t(true,?b,?t2) by completion,
+      ?t2 = true,
+      ?t1 = ?t2]),
+    case((?a = fail & ?b = true & ?t1 = true),
+     [def succeeds or_t(fail,true,?t2) by completion,
+      ?t2 = true,
+      ?t1 = ?t2]),
+    case((?a = fail & ?b = fail & ?t1 = fail),
+     [def succeeds or_t(fail,fail,?t2) by completion,
+      ?t2 = fail,
+      ?t1 = ?t2])],
+   ?t1 = ?t2)],
+ ?t1 = ?t2)
+).
+
+:- lemma(xor_t:functional,
+all [a,b,t1,t2]: succeeds xor_t(?a,?b,?t1) & succeeds xor_t(?a,?b,?t2) =>
+  ?t1 = ?t2,
+assume(succeeds xor_t(?a,?b,?t1) & succeeds xor_t(?a,?b,?t2),
+ [def succeeds xor_t(?a,?b,?t1) by completion,
+  def succeeds xor_t(?a,?b,?t2) by completion,
+  cases(
+   [case((?a = true & ?b = fail & ?t1 = true),
+     [def succeeds xor_t(true,fail,?t2) by completion,
+      ?t2 = true,
+      ?t1 = ?t2]),
+    case((?a = fail & ?b = true & ?t1 = true),
+     [def succeeds xor_t(fail,true,?t2) by completion,
+      ?t2 = true,
+      ?t1 = ?t2]),
+    case((?a = true & ?b = true & ?t1 = fail),
+     [def succeeds xor_t(true,true,?t2) by completion,
+      ?t2 = fail,
+      ?t1 = ?t2]),
+    case((?a = fail & ?b = fail & ?t1 = fail),
+     [def succeeds xor_t(fail,fail,?t2) by completion,
+      ?t2 = fail,
+      ?t1 = ?t2])],
+   ?t1 = ?t2)],
+ ?t1 = ?t2)
+).
+
+:- lemma(impl_t:functional,
+all [a,b,t1,t2]: succeeds impl_t(?a,?b,?t1) & succeeds impl_t(?a,?b,?t2) =>
+  ?t1 = ?t2,
+assume(succeeds impl_t(?a,?b,?t1) & succeeds impl_t(?a,?b,?t2),
+ [def succeeds impl_t(?a,?b,?t1) by completion,
+  def succeeds impl_t(?a,?b,?t2) by completion,
+  cases(
+   [case((?a = true & ?b = fail & ?t1 = fail),
+     [def succeeds impl_t(true,fail,?t2) by completion,
+      ?t2 = fail,
+      ?t1 = ?t2]),
+    case((?a = true & ?b = true & ?t1 = true),
+     [def succeeds impl_t(true,true,?t2) by completion,
+      ?t2 = true,
+      ?t1 = ?t2]),
+    case((?a = fail & ?b = true & ?t1 = true),
+     [def succeeds impl_t(fail,true,?t2) by completion,
+      ?t2 = true,
+      ?t1 = ?t2]),
+    case((?a = fail & ?b = fail & ?t1 = true),
+     [def succeeds impl_t(fail,fail,?t2) by completion,
+      ?t2 = true,
+      ?t1 = ?t2])],
+   ?t1 = ?t2)],
+ ?t1 = ?t2)
+).
+
+:- lemma(equ_t:functional,
+all [a,b,t1,t2]: succeeds equ_t(?a,?b,?t1) & succeeds equ_t(?a,?b,?t2) =>
+  ?t1 = ?t2,
+assume(succeeds equ_t(?a,?b,?t1) & succeeds equ_t(?a,?b,?t2),
+ [def succeeds equ_t(?a,?b,?t1) by completion,
+  def succeeds equ_t(?a,?b,?t2) by completion,
+  cases(
+   [case((?a = true & ?b = true & ?t1 = true),
+     [def succeeds equ_t(true,true,?t2) by completion,
+      ?t2 = true,
+      ?t1 = ?t2]),
+    case((?a = fail & ?b = fail & ?t1 = true),
+     [def succeeds equ_t(fail,fail,?t2) by completion,
+      ?t2 = true,
+      ?t1 = ?t2]),
+    case((?a = true & ?b = fail & ?t1 = fail),
+     [def succeeds equ_t(true,fail,?t2) by completion,
+      ?t2 = fail,
+      ?t1 = ?t2]),
+    case((?a = fail & ?b = true & ?t1 = fail),
+     [def succeeds equ_t(fail,true,?t2) by completion,
+      ?t2 = fail,
+      ?t1 = ?t2])],
+   ?t1 = ?t2)],
+ ?t1 = ?t2)
+).
+
+:- lemma(nand_t:functional,
+all [a,b,t1,t2]: succeeds nand_t(?a,?b,?t1) & succeeds nand_t(?a,?b,?t2) =>
+  ?t1 = ?t2,
+assume(succeeds nand_t(?a,?b,?t1) & succeeds nand_t(?a,?b,?t2),
+ [def succeeds nand_t(?a,?b,?t1) by completion,
+  ex c1: succeeds and_t(?a,?b,?c1) & succeeds not_t(?c1,?t1),
+  exist(c1,
+   succeeds and_t(?a,?b,?c1) & succeeds not_t(?c1,?t1),
+   [def succeeds nand_t(?a,?b,?t2) by completion,
+    ex c2: succeeds and_t(?a,?b,?c2) & succeeds not_t(?c2,?t2),
+    exist(c2,
+     succeeds and_t(?a,?b,?c2) & succeeds not_t(?c2,?t2),
+     [succeeds and_t(?a,?b,?c1) & succeeds and_t(?a,?b,?c2) =>
+        ?c1 = ?c2 by lemma(and_t:functional),
+      ?c1 = ?c2,
+      succeeds not_t(?c1,?t2),
+      succeeds not_t(?c1,?t1) & succeeds not_t(?c1,?t2) =>
+        ?t1 = ?t2 by lemma(not_t:functional),
+      ?t1 = ?t2],
+     ?t1 = ?t2)],
+   ?t1 = ?t2)],
+ ?t1 = ?t2)
+).
+
+:- lemma(nor_t:functional,
+all [a,b,t1,t2]: succeeds nor_t(?a,?b,?t1) & succeeds nor_t(?a,?b,?t2) =>
+  ?t1 = ?t2,
+assume(succeeds nor_t(?a,?b,?t1) & succeeds nor_t(?a,?b,?t2),
+ [def succeeds nor_t(?a,?b,?t1) by completion,
+  ex c1: succeeds or_t(?a,?b,?c1) & succeeds not_t(?c1,?t1),
+  exist(c1,
+   succeeds or_t(?a,?b,?c1) & succeeds not_t(?c1,?t1),
+   [def succeeds nor_t(?a,?b,?t2) by completion,
+    ex c2: succeeds or_t(?a,?b,?c2) & succeeds not_t(?c2,?t2),
+    exist(c2,
+     succeeds or_t(?a,?b,?c2) & succeeds not_t(?c2,?t2),
+     [succeeds or_t(?a,?b,?c1) & succeeds or_t(?a,?b,?c2) =>
+        ?c1 = ?c2 by lemma(or_t:functional),
+      ?c1 = ?c2,
+      succeeds not_t(?c1,?t2),
+      succeeds not_t(?c1,?t1) & succeeds not_t(?c1,?t2) =>
+        ?t1 = ?t2 by lemma(not_t:functional),
+      ?t1 = ?t2],
+     ?t1 = ?t2)],
+   ?t1 = ?t2)],
+ ?t1 = ?t2)
+).
+
+:- lemma(expr:uniqueness,
+all [e,t1,t2]:
+  succeeds expr(?e,?t1) & succeeds expr(?e,?t2) & gr(?e) => ?t1 = ?t2,
+[induction(
+ [all [e,t1]: succeeds expr(?e,?t1) =>
+   (gr(?e) => (all t2: succeeds expr(?e,?t2) => ?t1 = ?t2))],
+ [  step([],
+   [],
+   assume(gr(true),
+    [assume(succeeds expr(true,?t2),
+      [def succeeds expr(true,?t2) by completion,
+       ?t2 = true,
+       true = ?t2],
+      true = ?t2),
+     all t2: succeeds expr(true,?t2) => true = ?t2],
+    all t2: succeeds expr(true,?t2) => true = ?t2),
+   gr(true) => (all t2: succeeds expr(true,?t2) => true = ?t2)),
+  step([],
+   [],
+   assume(gr(fail),
+    [assume(succeeds expr(fail,?t2),
+      [def succeeds expr(fail,?t2) by completion,
+       ?t2 = fail,
+       fail = ?t2],
+      fail = ?t2),
+     all t2: succeeds expr(fail,?t2) => fail = ?t2],
+    all t2: succeeds expr(fail,?t2) => fail = ?t2),
+   gr(fail) => (all t2: succeeds expr(fail,?t2) => fail = ?t2)),
+  step([v],
+   [succeeds truth(?v)],
+   assume(gr(var(?v)),
+    [gr(?v),
+     assume(succeeds expr(var(?v),?t2),
+      [def succeeds expr(var(?v),?t2) by completion,
+       ?t2 = ?v,
+       ?v = ?t2],
+      ?v = ?t2),
+     all t2: succeeds expr(var(?v),?t2) => ?v = ?t2],
+    all t2: succeeds expr(var(?v),?t2) => ?v = ?t2),
+   gr(var(?v)) => (all t2: succeeds expr(var(?v),?t2) => ?v = ?t2)),
+  step([a,ta,t],
+   [gr(?a) =>
+      (all t2: succeeds expr(?a,?t2) => ?ta = ?t2),
+    succeeds expr(?a,?ta),
+    succeeds not_t(?ta,?t)],
+   assume(gr(not(?a)),
+    [gr(?a),
+     assume(succeeds expr(not(?a),?t2),
+      [def succeeds expr(not(?a),?t2) by completion,
+       ex ta2: succeeds expr(?a,?ta2) & succeeds not_t(?ta2,?t2),
+       exist(ta2,
+        succeeds expr(?a,?ta2) & succeeds not_t(?ta2,?t2),
+        [succeeds expr(?a,?ta2) => ?ta = ?ta2,
+         ?ta = ?ta2,
+         succeeds not_t(?ta,?t2),
+         succeeds not_t(?ta,?t) & succeeds not_t(?ta,?t2) =>
+           ?t = ?t2 by lemma(not_t:functional),
+         ?t = ?t2],
+        ?t = ?t2)],
+      ?t = ?t2),
+     all t2: succeeds expr(not(?a),?t2) => ?t = ?t2],
+    all t2: succeeds expr(not(?a),?t2) => ?t = ?t2),
+   gr(not(?a)) => (all t2: succeeds expr(not(?a),?t2) => ?t = ?t2)),
+  step([a,b,ta,tb,t],
+   [gr(?a) =>
+      (all t2: succeeds expr(?a,?t2) => ?ta = ?t2),
+    gr(?b) =>
+      (all t2: succeeds expr(?b,?t2) => ?tb = ?t2),
+    succeeds expr(?a,?ta),
+    succeeds expr(?b,?tb),
+    succeeds and_t(?ta,?tb,?t)],
+   assume(gr(and(?a,?b)),
+    [gr(?a),
+     gr(?b),
+     assume(succeeds expr(and(?a,?b),?t2),
+      [def succeeds expr(and(?a,?b),?t2) by completion,
+       ex [ta2,tb2]:
+         succeeds expr(?a,?ta2) & succeeds expr(?b,?tb2) &
+         succeeds and_t(?ta2,?tb2,?t2),
+       exist([ta2,tb2],
+        succeeds expr(?a,?ta2) & succeeds expr(?b,?tb2) &
+         succeeds and_t(?ta2,?tb2,?t2),
+        [succeeds expr(?a,?ta2) => ?ta = ?ta2,
+         ?ta = ?ta2,
+         succeeds expr(?b,?tb2) => ?tb = ?tb2,
+         ?tb = ?tb2,
+         succeeds and_t(?ta,?tb2,?t2),
+         succeeds and_t(?ta,?tb,?t2),
+         succeeds and_t(?ta,?tb,?t) & succeeds and_t(?ta,?tb,?t2) =>
+           ?t = ?t2 by lemma(and_t:functional),
+         ?t = ?t2],
+        ?t = ?t2)],
+      ?t = ?t2),
+     all t2: succeeds expr(and(?a,?b),?t2) => ?t = ?t2],
+    all t2: succeeds expr(and(?a,?b),?t2) => ?t = ?t2),
+   gr(and(?a,?b)) =>
+     (all t2: succeeds expr(and(?a,?b),?t2) => ?t = ?t2)),
+  step([a,b,ta,tb,t],
+   [gr(?a) =>
+      (all t2: succeeds expr(?a,?t2) => ?ta = ?t2),
+    gr(?b) =>
+      (all t2: succeeds expr(?b,?t2) => ?tb = ?t2),
+    succeeds expr(?a,?ta),
+    succeeds expr(?b,?tb),
+    succeeds or_t(?ta,?tb,?t)],
+   assume(gr(or(?a,?b)),
+    [gr(?a),
+     gr(?b),
+     assume(succeeds expr(or(?a,?b),?t2),
+      [def succeeds expr(or(?a,?b),?t2) by completion,
+       ex [ta2,tb2]:
+         succeeds expr(?a,?ta2) & succeeds expr(?b,?tb2) &
+         succeeds or_t(?ta2,?tb2,?t2),
+       exist([ta2,tb2],
+        succeeds expr(?a,?ta2) & succeeds expr(?b,?tb2) &
+         succeeds or_t(?ta2,?tb2,?t2),
+        [succeeds expr(?a,?ta2) => ?ta = ?ta2,
+         ?ta = ?ta2,
+         succeeds expr(?b,?tb2) => ?tb = ?tb2,
+         ?tb = ?tb2,
+         succeeds or_t(?ta,?tb2,?t2),
+         succeeds or_t(?ta,?tb,?t2),
+         succeeds or_t(?ta,?tb,?t) & succeeds or_t(?ta,?tb,?t2) =>
+           ?t = ?t2 by lemma(or_t:functional),
+         ?t = ?t2],
+        ?t = ?t2)],
+      ?t = ?t2),
+     all t2: succeeds expr(or(?a,?b),?t2) => ?t = ?t2],
+    all t2: succeeds expr(or(?a,?b),?t2) => ?t = ?t2),
+   gr(or(?a,?b)) =>
+     (all t2: succeeds expr(or(?a,?b),?t2) => ?t = ?t2)),
+  step([a,b,ta,tb,t],
+   [gr(?a) =>
+      (all t2: succeeds expr(?a,?t2) => ?ta = ?t2),
+    gr(?b) =>
+      (all t2: succeeds expr(?b,?t2) => ?tb = ?t2),
+    succeeds expr(?a,?ta),
+    succeeds expr(?b,?tb),
+    succeeds nand_t(?ta,?tb,?t)],
+   assume(gr(nand(?a,?b)),
+    [gr(?a),
+     gr(?b),
+     assume(succeeds expr(nand(?a,?b),?t2),
+      [def succeeds expr(nand(?a,?b),?t2) by completion,
+       ex [ta2,tb2]:
+         succeeds expr(?a,?ta2) & succeeds expr(?b,?tb2) &
+         succeeds nand_t(?ta2,?tb2,?t2),
+       exist([ta2,tb2],
+        succeeds expr(?a,?ta2) & succeeds expr(?b,?tb2) &
+         succeeds nand_t(?ta2,?tb2,?t2),
+        [succeeds expr(?a,?ta2) => ?ta = ?ta2,
+         ?ta = ?ta2,
+         succeeds expr(?b,?tb2) => ?tb = ?tb2,
+         ?tb = ?tb2,
+         succeeds nand_t(?ta,?tb2,?t2),
+         succeeds nand_t(?ta,?tb,?t2),
+         succeeds nand_t(?ta,?tb,?t) & succeeds nand_t(?ta,?tb,?t2) =>
+           ?t = ?t2 by lemma(nand_t:functional),
+         ?t = ?t2],
+        ?t = ?t2)],
+      ?t = ?t2),
+     all t2: succeeds expr(nand(?a,?b),?t2) => ?t = ?t2],
+    all t2: succeeds expr(nand(?a,?b),?t2) => ?t = ?t2),
+   gr(nand(?a,?b)) =>
+     (all t2: succeeds expr(nand(?a,?b),?t2) => ?t = ?t2)),
+  step([a,b,ta,tb,t],
+   [gr(?a) =>
+      (all t2: succeeds expr(?a,?t2) => ?ta = ?t2),
+    gr(?b) =>
+      (all t2: succeeds expr(?b,?t2) => ?tb = ?t2),
+    succeeds expr(?a,?ta),
+    succeeds expr(?b,?tb),
+    succeeds nor_t(?ta,?tb,?t)],
+   assume(gr(nor(?a,?b)),
+    [gr(?a),
+     gr(?b),
+     assume(succeeds expr(nor(?a,?b),?t2),
+      [def succeeds expr(nor(?a,?b),?t2) by completion,
+       ex [ta2,tb2]:
+         succeeds expr(?a,?ta2) & succeeds expr(?b,?tb2) &
+         succeeds nor_t(?ta2,?tb2,?t2),
+       exist([ta2,tb2],
+        succeeds expr(?a,?ta2) & succeeds expr(?b,?tb2) &
+         succeeds nor_t(?ta2,?tb2,?t2),
+        [succeeds expr(?a,?ta2) => ?ta = ?ta2,
+         ?ta = ?ta2,
+         succeeds expr(?b,?tb2) => ?tb = ?tb2,
+         ?tb = ?tb2,
+         succeeds nor_t(?ta,?tb2,?t2),
+         succeeds nor_t(?ta,?tb,?t2),
+         succeeds nor_t(?ta,?tb,?t) & succeeds nor_t(?ta,?tb,?t2) =>
+           ?t = ?t2 by lemma(nor_t:functional),
+         ?t = ?t2],
+        ?t = ?t2)],
+      ?t = ?t2),
+     all t2: succeeds expr(nor(?a,?b),?t2) => ?t = ?t2],
+    all t2: succeeds expr(nor(?a,?b),?t2) => ?t = ?t2),
+   gr(nor(?a,?b)) =>
+     (all t2: succeeds expr(nor(?a,?b),?t2) => ?t = ?t2)),
+  step([a,b,ta,tb,t],
+   [gr(?a) =>
+      (all t2: succeeds expr(?a,?t2) => ?ta = ?t2),
+    gr(?b) =>
+      (all t2: succeeds expr(?b,?t2) => ?tb = ?t2),
+    succeeds expr(?a,?ta),
+    succeeds expr(?b,?tb),
+    succeeds xor_t(?ta,?tb,?t)],
+   assume(gr(xor(?a,?b)),
+    [gr(?a),
+     gr(?b),
+     assume(succeeds expr(xor(?a,?b),?t2),
+      [def succeeds expr(xor(?a,?b),?t2) by completion,
+       ex [ta2,tb2]:
+         succeeds expr(?a,?ta2) & succeeds expr(?b,?tb2) &
+         succeeds xor_t(?ta2,?tb2,?t2),
+       exist([ta2,tb2],
+        succeeds expr(?a,?ta2) & succeeds expr(?b,?tb2) &
+         succeeds xor_t(?ta2,?tb2,?t2),
+        [succeeds expr(?a,?ta2) => ?ta = ?ta2,
+         ?ta = ?ta2,
+         succeeds expr(?b,?tb2) => ?tb = ?tb2,
+         ?tb = ?tb2,
+         succeeds xor_t(?ta,?tb2,?t2),
+         succeeds xor_t(?ta,?tb,?t2),
+         succeeds xor_t(?ta,?tb,?t) & succeeds xor_t(?ta,?tb,?t2) =>
+           ?t = ?t2 by lemma(xor_t:functional),
+         ?t = ?t2],
+        ?t = ?t2)],
+      ?t = ?t2),
+     all t2: succeeds expr(xor(?a,?b),?t2) => ?t = ?t2],
+    all t2: succeeds expr(xor(?a,?b),?t2) => ?t = ?t2),
+   gr(xor(?a,?b)) =>
+     (all t2: succeeds expr(xor(?a,?b),?t2) => ?t = ?t2)),
+  step([a,b,ta,tb,t],
+   [gr(?a) =>
+      (all t2: succeeds expr(?a,?t2) => ?ta = ?t2),
+    gr(?b) =>
+      (all t2: succeeds expr(?b,?t2) => ?tb = ?t2),
+    succeeds expr(?a,?ta),
+    succeeds expr(?b,?tb),
+    succeeds impl_t(?ta,?tb,?t)],
+   assume(gr(impl(?a,?b)),
+    [gr(?a),
+     gr(?b),
+     assume(succeeds expr(impl(?a,?b),?t2),
+      [def succeeds expr(impl(?a,?b),?t2) by completion,
+       ex [ta2,tb2]:
+         succeeds expr(?a,?ta2) & succeeds expr(?b,?tb2) &
+         succeeds impl_t(?ta2,?tb2,?t2),
+       exist([ta2,tb2],
+        succeeds expr(?a,?ta2) & succeeds expr(?b,?tb2) &
+         succeeds impl_t(?ta2,?tb2,?t2),
+        [succeeds expr(?a,?ta2) => ?ta = ?ta2,
+         ?ta = ?ta2,
+         succeeds expr(?b,?tb2) => ?tb = ?tb2,
+         ?tb = ?tb2,
+         succeeds impl_t(?ta,?tb2,?t2),
+         succeeds impl_t(?ta,?tb,?t2),
+         succeeds impl_t(?ta,?tb,?t) & succeeds impl_t(?ta,?tb,?t2) =>
+           ?t = ?t2 by lemma(impl_t:functional),
+         ?t = ?t2],
+        ?t = ?t2)],
+      ?t = ?t2),
+     all t2: succeeds expr(impl(?a,?b),?t2) => ?t = ?t2],
+    all t2: succeeds expr(impl(?a,?b),?t2) => ?t = ?t2),
+   gr(impl(?a,?b)) =>
+     (all t2: succeeds expr(impl(?a,?b),?t2) => ?t = ?t2)),
+  step([a,b,ta,tb,t],
+   [gr(?a) =>
+      (all t2: succeeds expr(?a,?t2) => ?ta = ?t2),
+    gr(?b) =>
+      (all t2: succeeds expr(?b,?t2) => ?tb = ?t2),
+    succeeds expr(?a,?ta),
+    succeeds expr(?b,?tb),
+    succeeds equ_t(?ta,?tb,?t)],
+   assume(gr(equ(?a,?b)),
+    [gr(?a),
+     gr(?b),
+     assume(succeeds expr(equ(?a,?b),?t2),
+      [def succeeds expr(equ(?a,?b),?t2) by completion,
+       ex [ta2,tb2]:
+         succeeds expr(?a,?ta2) & succeeds expr(?b,?tb2) &
+         succeeds equ_t(?ta2,?tb2,?t2),
+       exist([ta2,tb2],
+        succeeds expr(?a,?ta2) & succeeds expr(?b,?tb2) &
+         succeeds equ_t(?ta2,?tb2,?t2),
+        [succeeds expr(?a,?ta2) => ?ta = ?ta2,
+         ?ta = ?ta2,
+         succeeds expr(?b,?tb2) => ?tb = ?tb2,
+         ?tb = ?tb2,
+         succeeds equ_t(?ta,?tb2,?t2),
+         succeeds equ_t(?ta,?tb,?t2),
+         succeeds equ_t(?ta,?tb,?t) & succeeds equ_t(?ta,?tb,?t2) =>
+           ?t = ?t2 by lemma(equ_t:functional),
+         ?t = ?t2],
+        ?t = ?t2)],
+      ?t = ?t2),
+     all t2: succeeds expr(equ(?a,?b),?t2) => ?t = ?t2],
+    all t2: succeeds expr(equ(?a,?b),?t2) => ?t = ?t2),
+   gr(equ(?a,?b)) =>
+     (all t2: succeeds expr(equ(?a,?b),?t2) => ?t = ?t2))]),
+ assume(succeeds expr(?e,?t1) & succeeds expr(?e,?t2) & gr(?e),
+  [all [e,t1]: succeeds expr(?e,?t1) =>
+     (gr(?e) => (all t2: succeeds expr(?e,?t2) => ?t1 = ?t2)),
+   succeeds expr(?e,?t1) =>
+     (gr(?e) => (all t2: succeeds expr(?e,?t2) => ?t1 = ?t2)),
+   gr(?e),
+   all t2: succeeds expr(?e,?t2) => ?t1 = ?t2,
+   succeeds expr(?e,?t2) => ?t1 = ?t2,
+   ?t1 = ?t2],
+  ?t1 = ?t2)]
+).
+
 :- bye(p46).

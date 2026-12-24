@@ -250,4 +250,22 @@ assume(succeeds complete_binary_tree(?n,?t),
  succeeds btree(?t))
 ).
 
+% ============================================================
+% 8. complete_binary_tree terminates
+% ============================================================
+
+:- lemma(complete_binary_tree:termination,
+all [n,t]: succeeds nat(?n) => terminates complete_binary_tree(?n,?t),
+assume(succeeds nat(?n),
+ [terminates nlist(?n,?l) by lemma(nlist:termination),
+  assume(succeeds nlist(?n,?l),
+   [succeeds list(?l) by lemma(nlist:types),
+    succeeds list([?t]) by lemma(list:1),
+    terminates build_q(?l,[?t]) by lemma(build_q:termination)],
+   terminates build_q(?l,[?t])),
+  terminates (nlist(?n,?l) & build_q(?l,[?t])),
+  terminates complete_binary_tree(?n,?t) by completion],
+ terminates complete_binary_tree(?n,?t))
+).
+
 :- bye(p63).

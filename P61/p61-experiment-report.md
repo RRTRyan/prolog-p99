@@ -24,17 +24,21 @@ leaves(t(_, nil, t(RN,RL,RR)), N) :-
 | Name | Statement | Technique |
 |------|-----------|-----------|
 | `leaves:types` | `leaves(T,N) => nat(N)` | structural induction, completion, `plus:types:2` |
+| `leaves:ground` | `leaves(T,N) & gr(T) => gr(N)` | `leaves:types` + `nat:ground` |
+| `leaves:termination` | `btree(T) => terminates leaves(T,N)` | structural induction on `btree/1`, case analysis on both subtrees, `plus:termination:1` |
+| `leaves:existence` | `btree(T) => ex N: leaves(T,N)` | structural induction, `existence(@+,2)` |
+| `leaves:uniqueness` | `leaves(T,N1) & leaves(T,N2) => N1 = N2` | structural induction, `plus:uniqueness` |
 
-Total: 1 lemma. Not proved: existence and uniqueness of the count.
+Total: 5 lemmas. The termination, existence and uniqueness of the leaf count are now covered.
 
 ## 4. Statistics
 
 | File | Lines |
 |------|-------|
-| `p61.pl` | 12 |
-| `p61.gr` | 21 |
-| `p61.pr` | 44 |
-| `p61_test.pl` | 24 |
+| `p61.pl` | 11 |
+| `p61.gr` | 13 |
+| `p61.pr` | 254 |
+| `p61_test.pl` | 20 |
 
 - Tests: 5 checks, all `OK`.
 
@@ -49,3 +53,16 @@ Total: 1 lemma. Not proved: existence and uniqueness of the count.
   argument `[n(t,3),$(x),[n(nil,0)],[n(nil,0)]]`.
 - **Test expectations need a leaf count, not a node count.** The example
   `t(a,t(b,nil,nil),t(c,nil,t(d,nil,nil)))` has 2 leaves, not 3.
+- **Termination needs case analysis on the shape of both subtrees.** The
+  two recursive clauses overlap (`t(_, t(...), R)` and `t(_, nil, t(...))`),
+  so the induction step splits `L` and `R` with `btree:shape` and `cases`,
+  and the `exist` blocks keep the equation `?l = t(...)` explicit: LPTP does
+  not rewrite under `exist`, so the instance of the recursive call must be
+  restated with the equation applied.
+- **A term is not its `ex` instance.** To apply the induction hypothesis
+  (which is stated for `?l`, not for its instance `t(?ln,?ll,?lr)`), both
+  formulas have to be present; the equation `?l = t(...)` is a hypothesis,
+  not a rewrite.
+- **Existence follows the evaluator's own existential.** The completion of
+  `leaves(t(_,t(...),R),N)` presents `ex [NL,NR]: ... plus(NL,NR,N)`;
+  `existence(@+,2)` supplies the sum and the outer `exist` reuses it.

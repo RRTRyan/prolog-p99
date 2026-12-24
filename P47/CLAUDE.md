@@ -27,6 +27,8 @@ written with operators (continuation of P46).
 
 - `not_t:true`: `not_t(A,true) => A = fail`.
 - `not:specification`: `not(A) <=> expr(A,fail)`.
+- `not_t:exhaustive`: `not_t(A,T) => (A = true & T = fail) \/
+  (A = fail & T = true)`.
 
 ## Dependencies
 

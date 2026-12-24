@@ -26,6 +26,8 @@
 - `gray:zero`: `gray(0,C) => C = [[]]`.
 - `gray:succ:shape`: `gray(s(N),C) => ex C1: gray(N,C1) &
   gray_next(C1,C,[])`.
+- `gray_next:list`: `gray_next(Ws,C,Tail) & list(Tail) => list(C)`.
+- `gray:list`: `gray(N,C) => list(C)`.
 
 Further obligations (not proved): every word of `gray(N,C)` has length
 `N`, and the words are pairwise distinct / adjacent words differ in one

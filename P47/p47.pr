@@ -47,4 +47,18 @@ all a: (succeeds not(?a) <=> succeeds expr(?a,fail)),
  succeeds not(?a) <=> succeeds expr(?a,fail)]
 ).
 
+:- lemma(not_t:exhaustive,
+all [a,t]: succeeds not_t(?a,?t) =>
+  ((?a = true & ?t = fail) \/ (?a = fail & ?t = true)),
+assume(succeeds not_t(?a,?t),
+ [def succeeds not_t(?a,?t) by completion,
+  cases(
+   [case(?a = true & ?t = fail,
+     [(?a = true & ?t = fail) \/ (?a = fail & ?t = true)]),
+    case(?a = fail & ?t = true,
+     [(?a = true & ?t = fail) \/ (?a = fail & ?t = true)])],
+   (?a = true & ?t = fail) \/ (?a = fail & ?t = true))],
+ (?a = true & ?t = fail) \/ (?a = fail & ?t = true))
+).
+
 :- bye(p47).

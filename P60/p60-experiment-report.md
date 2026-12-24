@@ -61,7 +61,7 @@ warnings.
 | `hbal_tree_nodes:complete` | every `btree`+`hbal` tree of size `N` is generated | induction over `tree_size/2`; `hbal:shape` for children/heights, recursive calls from the IH implications |
 | `theorem(hbal_tree_nodes:specification)` | `nat(N)` implies `hbal_tree_nodes(N,T) <=> btree(T) & hbal(T) & tree_size(T,N)` | both directions from soundness and completeness |
 
-Total: 1 lemma + 1 theorem = 4 named results (`plus:leq:sum`,
+Total: 3 lemmas + 1 theorem = 4 named results (`plus:leq:sum`,
 `hbal_tree_nodes:sound`, `hbal_tree_nodes:complete`,
 `hbal_tree_nodes:specification`).
 
@@ -83,7 +83,7 @@ obligations are:
 
 | File | Lines |
 |------|-------|
-| `p60.pl` | 37 |
+| `p60.pl` | 38 |
 | `p60.gr` | 49 |
 | `p60.pr` | 152 |
 | `p60_test.pl` | 93 |

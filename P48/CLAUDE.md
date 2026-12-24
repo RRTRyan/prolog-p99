@@ -25,6 +25,12 @@ with any number of variables (continuation of P47).
 `p48.pr`, LPTP `p48 o.k.`, no errors or warnings:
 
 - `tbl:specification`: `table(Vs,E,T) <=> assign(Vs) & expr(E,T)`.
+- `assign:types`: `assign(Vs) => list(Vs)`.
+- `assign:termination`: `list(Vs) => terminates assign(Vs)`.
+- `assign:truth`: `assign(Vs) => (all V: member(V,Vs) =>
+  (V = true \/ V = fail))`.
+- `assign:complete`: `list(Vs) & (all V: member(V,Vs) => truth(V)) =>
+  assign(Vs)`.
 
 (The lemma is named `tbl:...` because `table` is a reserved word in
 LPTP's parser.)
@@ -32,7 +38,7 @@ LPTP's parser.)
 ## Dependencies
 
 - P46 and P47 in tests and proofs (`$(tmp)/p46`, `$(tmp)/p47`).
-- LPTP library `nat`.
+- LPTP library `nat` and `list` (`member/2`, `list/1`).
 
 ## Conventions
 

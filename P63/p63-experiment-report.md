@@ -38,8 +38,9 @@ the complete (left-adjusted) shape without any arithmetic on addresses.
 | `build_q:termination` | `list(L) & list(Q) => terminates build_q(L,Q)` | list induction on `L`, queue as inner universal |
 | `build_q:btree` | `build_q(L,Q) & list(L) & list(Q) => all H: member(H,Q) => btree(H)` | success induction on `build_q`, queue invariant |
 | `complete_binary_tree:types` | `complete_binary_tree(N,T) => btree(T)` | completion + `build_q:btree` |
+| `complete_binary_tree:termination` | `nat(N) => terminates complete_binary_tree(N,T)` | `nlist:termination`, `nlist:types`, `build_q:termination` |
 
-Total: 7 lemmas. The two `build_q` lemmas use the queue invariant: after
+Total: 8 lemmas. The two `build_q` lemmas use the queue invariant: after
 `build_q(L,Q)` succeeds every element of `Q` is a binary tree. The recursive
 call's queue is `append(Hs,[L,R],Q1)`, so `append:types:2` gives `list(Q1)`
 and `append:member:1/2` turn membership in `Hs`, `L` or `R` into membership
@@ -51,10 +52,10 @@ in `Q1`, where the induction hypothesis applies.
 |------|-------|
 | `p63.pl` | 29 |
 | `p63.gr` | 45 |
-| `p63.pr` | 253 |
+| `p63.pr` | 271 |
 | `p63_test.pl` | 52 |
 
-- 7 lemmas; proof-to-code ratio 253 / 29 ≈ 8.7 lines of proof per line
+- 8 lemmas; proof-to-code ratio 271 / 29 ≈ 9.3 lines of proof per line
   of program.
 - Tests: 10 checks, all `OK`.
 

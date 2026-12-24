@@ -12,6 +12,8 @@
 :- needs_thm($(tmp)/p46).
 :- needs_gr($(lib)/nat/nat).
 :- needs_thm($(lib)/nat/nat).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/list/list).
 
 :- lemma(tbl:specification,
 all [vs0,e0,t0]:
@@ -25,6 +27,130 @@ all [vs0,e0,t0]:
   succeeds table(?vs0,?e0,?t0)),
  succeeds table(?vs0,?e0,?t0) <=>
    (succeeds assign(?vs0) & succeeds expr(?e0,?t0))]
+).
+
+
+% ============================================================
+% 2. assign: types and termination
+% ============================================================
+
+:- lemma(assign:types,
+all vs: succeeds assign(?vs) => succeeds list(?vs),
+induction(
+ [all vs: succeeds assign(?vs) => succeeds list(?vs)],
+ [step([],
+   [],
+   succeeds list([]) by completion,
+   succeeds list([])),
+  step([v,vs],
+   [succeeds list(?vs),
+    succeeds truth(?v),
+    succeeds assign(?vs)],
+   [succeeds list([?v|?vs]) by completion],
+   succeeds list([?v|?vs]))])
+).
+
+:- lemma(assign:termination,
+all vs: succeeds list(?vs) => terminates assign(?vs),
+[induction(
+ [all vs: succeeds list(?vs) => terminates assign(?vs)],
+ [step([],
+   [],
+   terminates assign([]) by completion,
+   terminates assign([])),
+  step([v,vs],
+   [terminates assign(?vs),
+    succeeds list(?vs)],
+   [terminates truth(?v) by completion,
+    terminates assign([?v|?vs]) by completion],
+   terminates assign([?v|?vs]))]),
+ assume(succeeds list(?vs),
+  [all vs: succeeds list(?vs) => terminates assign(?vs),
+   terminates assign(?vs)],
+  terminates assign(?vs))]
+).
+
+:- lemma(assign:truth,
+all vs: succeeds assign(?vs) =>
+  (all v: succeeds member(?v,?vs) => (?v = true \/ ?v = fail)),
+induction(
+ [all vs: succeeds assign(?vs) =>
+   (all v: succeeds member(?v,?vs) => (?v = true \/ ?v = fail))],
+ [step([],
+   [],
+   assume(succeeds member(?v,[]),
+    [def succeeds member(?v,[]) by completion],
+    ?v = true \/ ?v = fail),
+   all v: succeeds member(?v,[]) => (?v = true \/ ?v = fail)),
+  step([v,vs],
+   [all w: succeeds member(?w,?vs) => (?w = true \/ ?w = fail),
+    succeeds truth(?v),
+    succeeds assign(?vs)],
+   assume(succeeds member(?w,[?v|?vs]),
+    [def succeeds member(?w,[?v|?vs]) by completion,
+     cases(
+      ?w = ?v,
+      [?v = true \/ ?v = fail by lemma(truth:exhaustive),
+       cases(
+        ?v = true,
+        [?w = true,
+         ?w = true \/ ?w = fail],
+        ?v = fail,
+        [?w = fail,
+         ?w = true \/ ?w = fail],
+        ?w = true \/ ?w = fail)],
+      succeeds member(?w,?vs),
+      [all w: succeeds member(?w,?vs) => (?w = true \/ ?w = fail),
+       ?w = true \/ ?w = fail],
+      ?w = true \/ ?w = fail)],
+    ?w = true \/ ?w = fail),
+   all w: succeeds member(?w,[?v|?vs]) => (?w = true \/ ?w = fail))])
+).
+
+:- lemma(assign:complete,
+all vs: succeeds list(?vs) &
+  (all v: succeeds member(?v,?vs) => succeeds truth(?v)) =>
+  succeeds assign(?vs),
+[induction(
+ [all vs: succeeds list(?vs) =>
+   ((all v: succeeds member(?v,?vs) => succeeds truth(?v)) =>
+    succeeds assign(?vs))],
+ [step([],
+   [],
+   assume(all v: succeeds member(?v,[]) => succeeds truth(?v),
+    [succeeds assign([]) by completion],
+    succeeds assign([])),
+   (all v: succeeds member(?v,[]) => succeeds truth(?v)) =>
+     succeeds assign([])),
+  step([v,vs],
+   [(all w: succeeds member(?w,?vs) => succeeds truth(?w)) =>
+      succeeds assign(?vs),
+    succeeds list(?vs)],
+   assume(all w: succeeds member(?w,[?v|?vs]) => succeeds truth(?w),
+    [succeeds member(?v,[?v|?vs]) by completion,
+     succeeds truth(?v),
+     assume(succeeds member(?w,?vs),
+      [succeeds member(?w,[?v|?vs]) by completion,
+       succeeds truth(?w)],
+      succeeds truth(?w)),
+     all w: succeeds member(?w,?vs) => succeeds truth(?w),
+     succeeds assign(?vs),
+     succeeds assign([?v|?vs]) by completion],
+    succeeds assign([?v|?vs])),
+   (all w: succeeds member(?w,[?v|?vs]) => succeeds truth(?w)) =>
+     succeeds assign([?v|?vs]))]),
+ assume(succeeds list(?vs) &
+   (all v: succeeds member(?v,?vs) => succeeds truth(?v)),
+  [all vs: succeeds list(?vs) =>
+     ((all v: succeeds member(?v,?vs) => succeeds truth(?v)) =>
+      succeeds assign(?vs)),
+   succeeds list(?vs) =>
+     ((all v: succeeds member(?v,?vs) => succeeds truth(?v)) =>
+      succeeds assign(?vs)),
+   (all v: succeeds member(?v,?vs) => succeeds truth(?v)) =>
+     succeeds assign(?vs),
+   succeeds assign(?vs)],
+  succeeds assign(?vs))]
 ).
 
 :- bye(p48).

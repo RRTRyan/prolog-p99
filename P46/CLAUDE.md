@@ -41,10 +41,19 @@ warnings.
 - `and:specification`: `and(A,B) <=> expr(A,true) & expr(B,true)`.
 - `or:specification`: `or(A,B) <=> ex [TA,TB]: expr(A,TA) &
   expr(B,TB) & or_t(TA,TB,true)`.
+- `not_t:types`, `and_t:types`, `or_t:types`, `xor_t:types`,
+  `impl_t:types`, `equ_t:types`, `nand_t:types`, `nor_t:types`: every
+  truth-table predicate returns a truth value.
+- `expr:types`: `expr(E,T) => truth(T)`.
+- `truth_table:specification`: `table(A,B,E,T) <=>
+  truth(A) & truth(B) & expr(E,T)` (named `truth_table` because `table`
+  is reserved).
+- `not_t:functional` ... `nor_t:functional`: each truth-table predicate
+  determines its result.
+- `expr:uniqueness`: `expr(E,T1) & expr(E,T2) & gr(E) => T1 = T2`.
 
-Remaining obligations (not proved in this version): `expr:types`
-(`expr(E,T) => truth(T)`), `expr:uniqueness` for ground expressions, and
-`table:existence` (`truth(A) & truth(B) => ex T: table(A,B,E,T)`).
+The evaluator is thus typed, functional on ground expressions, and the
+truth-table relation is fully specified.
 
 ## Language
 

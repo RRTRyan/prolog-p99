@@ -53,6 +53,11 @@ graph-term form representation.
 - `incident:sub` -- the incident list is a sublist of the edge list
   (induction on `incident/3`, with the library's `sub/2`).
 - `count:types` -- counting yields a nat.
+- `count:termination` -- counting terminates on proper lists.
+- `incident:ground`, `count:ground`, `degree:ground` -- ground inputs
+  give ground outputs.
+- `degree_list:list`, `insert_pair:list`, `sort_desc:list`, `strip:list`,
+  `nodes_by_degree:list` -- the sorting pipeline returns proper lists.
 - `degree:types` -- the degree of a node is a nat.
 - `place:proper` -- placing a node into a class list preserves
   properness (the invariant behind the greedy colouring).

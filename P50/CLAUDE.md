@@ -29,9 +29,12 @@
 
 - `huffman:specification`: `huffman(Fs,Hs) <=> ex T:
   huffman_tree(Fs,T) & codes(T,[],Hs)`.
+- `codes:list`: `codes(T,C,Hs) => list(Hs)`.
+- `codes:ground`: `codes(T,C,Hs) & gr(T) & gr(C) => gr(Hs)`.
+- `huffman:list`: `huffman(Fs,Hs) => list(Hs)`.
 
 Not proved in this version: optimality of the Huffman tree, prefix
-freeness, and symbol/weight invariants.
+freeness, symbol/weight invariants, and termination.
 
 ## Dependencies
 

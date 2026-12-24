@@ -33,8 +33,10 @@ left-to-right and the high half right-to-left in one pass, avoiding
 |------|-----------|-----------|
 | `gray:zero` | `gray(0,C) => C = [[]]` | completion |
 | `gray:succ:shape` | `gray(s(N),C) => ex C1: gray(N,C1) & gray_next(C1,C,[])` | completion |
+| `gray_next:list` | `gray_next(Ws,C,Tail) & list(Tail) => list(C)` | structural induction on `gray_next/3` |
+| `gray:list` | `gray(N,C) => list(C)` | structural induction on `gray/2` + `gray_next:list` |
 
-Total: 2 lemmas.
+Total: 4 lemmas.
 
 Not proved in this version: word length `N`, distinctness, and the
 single-bit-difference property.
@@ -45,7 +47,7 @@ single-bit-difference property.
 |------|-------|
 | `p49.pl` | 14 |
 | `p49.gr` | 16 |
-| `p49.pr` | 27 |
+| `p49.pr` | 71 |
 | `p49_test.pl` | 27 |
 
 - Tests: 6 checks, all `OK`.

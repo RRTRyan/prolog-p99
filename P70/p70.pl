@@ -17,7 +17,7 @@ forest([T|Ts]) :- istree(T), forest(Ts).
 % ---------------------------------------------------------------------
 % P70C: count the nodes of a multiway tree (Peano naturals).
 % ---------------------------------------------------------------------
-nnodes(t(_X, F), N) :- nforest(F, N0), N = s(N0).
+nnodes(t(X, F), s(N)) :- nforest(F, N).
 
 nforest([], 0).
 nforest([T|Ts], N) :- nnodes(T, N1), nforest(Ts, N2), add(N1, N2, N).

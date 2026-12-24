@@ -30,10 +30,12 @@ operators come from P46/P47.
 | Name | Statement | Technique |
 |------|-----------|-----------|
 | `tbl:specification` | `table(Vs,E,T) <=> assign(Vs) & expr(E,T)` | completion, both directions |
+| `assign:types` | `assign(Vs) => list(Vs)` | structural induction |
+| `assign:termination` | `list(Vs) => terminates assign(Vs)` | structural induction on the list |
+| `assign:truth` | `assign(Vs) => (all V: member(V,Vs) => (V = true \/ V = fail))` | structural induction + `truth:exhaustive` |
+| `assign:complete` | `list(Vs) & (all V: member(V,Vs) => truth(V)) => assign(Vs)` | structural induction on `list/1`, inner `all` intro |
 
-Total: 1 lemma. Further obligations (not proved): `assign:complete`
-(every truth assignment of a list is enumerated) and existence of a row
-for every well-formed expression.
+Total: 5 lemmas.
 
 ## 4. Statistics
 
@@ -41,7 +43,7 @@ for every well-formed expression.
 |------|-------|
 | `p48.pl` | 16 |
 | `p48.gr` | 12 |
-| `p48.pr` | 30 |
+| `p48.pr` | 156 |
 | `p48_test.pl` | 32 |
 
 - Tests: 8 checks, all `OK`.
@@ -60,3 +62,21 @@ for every well-formed expression.
 - **Assignments enumerate the variables of the expression.** Because
   `assign(Vs)` binds each variable to `true`/`fail` before `expr/2` runs,
   no `var/1` or `call/1` is needed.
+- **The list library must be imported for `member/2` and `list/1`.**
+  Adding `assign:types` failed with `there are no clauses for list/1`
+  until `:- needs_gr($(lib)/list/list).` and
+  `:- needs_thm($(lib)/list/list).` were added to `p48.pr`.
+- **Induction-step premises must match the generated schema exactly.**
+  In `assign:types` the step over `[V|Vs]` also needs `truth(V)` in its
+  premise list; without it LPTP reports `mismatch in induction step`.
+- **The induction hypothesis does not carry the whole property.**
+  With the induction formula `list(Vs) => (inner all) => assign(Vs)`,
+  the IH available in a step is only `(inner all) => assign(Vs)` (the
+  part after the predicate call), not the `list(Vs)` antecedent. Writing
+  `list(Vs) => ...` as a premise gives a `mismatch in induction step`
+  warning.
+- **Inner `all` is proved by `assume` + forall intro.** To obtain
+  `all W: member(W,Vs) => truth(W)` from the outer hypothesis on
+  `[V|Vs]`, first `assume(member(?w,?vs))`, derive `truth(?w)` (via
+  `member(?w,[?v|?vs])`), and then state the `all` formula: the forall
+  intro rule matches the assumed implication.

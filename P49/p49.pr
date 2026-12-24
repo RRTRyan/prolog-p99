@@ -8,6 +8,8 @@
 :- needs_gr($(tmp)/p49).
 :- needs_gr($(lib)/nat/nat).
 :- needs_thm($(lib)/nat/nat).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/list/list).
 
 :- lemma(gray:zero,
 all c: succeeds gray(0,?c) => ?c = [[]],
@@ -22,6 +24,48 @@ all [n,c]: succeeds gray(s(?n),?c) =>
 assume(succeeds gray(s(?n),?c),
  [def succeeds gray(s(?n),?c) by completion],
  ex c1: succeeds gray(?n,?c1) & succeeds gray_next(?c1,?c,[]))
+).
+
+:- lemma(gray_next:list,
+all [ws,c,tail]:
+  succeeds gray_next(?ws,?c,?tail) & succeeds list(?tail) =>
+  succeeds list(?c),
+induction(
+ [all [ws,c,tail]:
+   succeeds gray_next(?ws,?c,?tail) =>
+   succeeds list(?tail) => succeeds list(?c)],
+ [step([c],
+   [],
+   assume(succeeds list(?c),
+    [],
+    succeeds list(?c)),
+   succeeds list(?c) => succeeds list(?c)),
+  step([w,ws,low,tail],
+   [succeeds list([[one|?w]|?tail]) => succeeds list(?low),
+    succeeds gray_next(?ws,?low,[[one|?w]|?tail])],
+   assume(succeeds list(?tail),
+    [succeeds list([[one|?w]|?tail]) by completion,
+     succeeds list(?low),
+     succeeds list([[zero|?w]|?low]) by completion],
+    succeeds list([[zero|?w]|?low])),
+   succeeds list(?tail) => succeeds list([[zero|?w]|?low]))])
+).
+
+:- lemma(gray:list,
+all [n,c]: succeeds gray(?n,?c) => succeeds list(?c),
+induction(
+ [all [n,c]: succeeds gray(?n,?c) => succeeds list(?c)],
+ [step([],
+   [],
+   succeeds list([[]]) by completion,
+   succeeds list([[]])),
+  step([n,c,c1],
+   [succeeds list(?c1),
+    succeeds gray(?n,?c1),
+    succeeds gray_next(?c1,?c,[])],
+   [succeeds list([]) by completion,
+    succeeds list(?c) by lemma(gray_next:list)],
+   succeeds list(?c))])
 ).
 
 :- bye(p49).

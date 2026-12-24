@@ -19,11 +19,15 @@ Peano naturals; code words are lists of `zero`/`one`; `plus/3` and
 | Name | Statement | Technique |
 |------|-----------|-----------|
 | `huffman:specification` | `huffman(Fs,Hs) <=> ex T: huffman_tree(Fs,T) & codes(T,[],Hs)` | completion, both directions |
+| `codes:list` | `codes(T,C,Hs) => list(Hs)` | structural induction, `append:types:2` |
+| `codes:ground` | `codes(T,C,Hs) & gr(T) & gr(C) => gr(Hs)` | structural induction, `append:ground:1` |
+| `huffman:list` | `huffman(Fs,Hs) => list(Hs)` | completion + `codes:list` |
 
-Total: 1 lemma.
+Total: 4 lemmas.
 
 Not proved: optimality, prefix freeness, symbol preservation, weight
-invariants.
+invariants, termination (the recursive calls are on `Fs1` from
+`insert/3`, whose length relationship to `Fs` is not established).
 
 ## 4. Statistics
 
@@ -31,7 +35,7 @@ invariants.
 |------|-------|
 | `p50.pl` | 53 |
 | `p50.gr` | 80 |
-| `p50.pr` | 28 |
+| `p50.pr` | 94 |
 | `p50_test.pl` | 36 |
 
 - Tests: 6 checks, all `OK`.
@@ -46,3 +50,17 @@ invariants.
 - **Negation is encoded as `[~, Goal]`.**
 - **`tt` is a keyword.** Variables named `tt` (bare or `?tt`) are rejected
   with `keyword 'tt' at wrong place`; `tr` works.
+- **The induction variable list must follow the clause's variable
+  order.** `step([f,l,r,code,hs,hs1,hs2], ...)` matches the `.gr` head
+  `codes(nd(F,L,R),Code,Hs) :- codes(L,[zero|Code],Hs1), ...`; any other
+  order silently renames the variables and produces a
+  `mismatch in induction step` warning.
+- **Curried conclusions.** With the induction formula
+  `codes(...) => gr(T) => gr(C) => gr(Hs)`, each step's conclusion must
+  be the curried form `gr(T) => gr(C) => gr(Hs)`, proved by nested
+  `assume`; writing the antecedent as a conjunction triggers the same
+  mismatch warning.
+- **`gr` of a constructor term needs no derivation.** `gr([hc(?s,?c)])`
+  is accepted as a step with an empty derivation once `gr(?s)` and
+  `gr(?c)` are in context; `by completion` wrongly tries to unfold
+  `hc/2` as a predicate.

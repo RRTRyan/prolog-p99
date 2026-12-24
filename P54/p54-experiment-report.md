@@ -39,11 +39,11 @@ Seven results (5 lemmas, 1 theorem, 1 corollary).
 | File | Lines |
 |------|-------|
 | `p54.pl` | 10 |
-| `p54.gr` | 18 |
+| `p54.gr` | 17 |
 | `p54.pr` | 121 |
 | `p54_test.pl` | 23 |
 
-Proof-to-code ratio (`.pr` / (`.pl` + `.gr`)): about 4.3.
+Proof-to-code ratio (`.pr` / (`.pl` + `.gr`)): about 4.5.
 
 ## 5. Difficulties and Lessons Learned
 

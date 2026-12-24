@@ -69,9 +69,11 @@ warning.
 | `ltl:types` | `(ltl(T,L,R) => list(R) => list(L)) & (forest(F,L,R) => list(R) => list(L))` | mutual structural induction |
 | `ltl:termination` | `(mtree(T) => all L,R: terminates ltl(T,L,R)) & (mforest(F) => all L,R: terminates forest(F,L,R))` | mutual structural induction |
 | `ltl:mtree` | `(ltl(T,L,R) => mtree(T)) & (forest(F,L,R) => mforest(F))` | mutual structural induction |
+| `tree_ltl:types` | `tree_ltl(T,LTL) => list(LTL)` | corollary of `ltl:types` |
+| `tree_ltl:mtree` | `tree_ltl(T,LTL) => mtree(T)` | corollary of `ltl:mtree` |
 | `tree_ltl:termination` | `mtree(T) => terminates tree_ltl(T,LTL)` | corollary of `ltl:termination` |
 
-Three theorems and one corollary.
+Three theorems and three corollaries.
 
 `ltl:types` says the difference-list discipline is respected: whenever the
 remainder is a list, the produced token sequence is a list.
@@ -87,11 +89,11 @@ of the token-list arguments.
 |------|-------|
 | `p73.pl` | 30 |
 | `p73.gr` | 45 |
-| `p73.pr` | 138 |
+| `p73.pr` | 163 |
 | `p73_test.pl` | 104 |
 
-Four declarations (`.pr`), proof-to-code ratio (`.pr` / (`.pl` + `.gr`)):
-about 1.8.
+Six declarations (`.pr`), proof-to-code ratio (`.pr` / (`.pl` + `.gr`)):
+about 2.2.
 
 ## 5. Difficulties and Lessons Learned
 

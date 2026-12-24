@@ -194,4 +194,197 @@ assume(succeeds colouring(?g,?c),
  succeeds proper(?g,?c))
 ).
 
+% count/3 terminates on proper lists.
+:- lemma(count:termination,
+all [l,a,d]: succeeds list(?l) => terminates count(?l,?a,?d),
+[induction(
+ [all l: succeeds list(?l) => (all [a,d]: terminates count(?l,?a,?d))],
+ [step([],
+   [],
+   terminates count([],?a,?d) by completion,
+   all [a,d]: terminates count([],?a,?d)),
+  step([x,l],
+   [all [a,d]: terminates count(?l,?a,?d),
+    succeeds list(?l)],
+   terminates count([?x|?l],?a,?d) by completion,
+   all [a,d]: terminates count([?x|?l],?a,?d))]),
+ assume(succeeds list(?l),
+  [all [a,d]: terminates count(?l,?a,?d),
+   terminates count(?l,?a,?d)],
+  terminates count(?l,?a,?d))]
+).
+
+% Groundness: a proper ground edge list yields ground results.
+:- lemma(incident:ground,
+all [es,x,r]: succeeds incident(?es,?x,?r) & gr(?es) => gr(?r),
+induction(
+ [all [es,x,r]: succeeds incident(?es,?x,?r) => gr(?es) => gr(?r)],
+ [step([x],
+   [],
+   assume(gr([]),
+    [],
+    gr([])),
+   gr([]) => gr([])),
+  step([e,es,x,r],
+   [gr(?es) => gr(?r),
+    succeeds endpoint(?e,?x),
+    succeeds incident(?es,?x,?r)],
+   assume(gr([?e|?es]),
+    [gr(?e),
+     gr(?es),
+     gr(?r),
+     gr([?e|?r])],
+    gr([?e|?r])),
+   gr([?e|?es]) => gr([?e|?r])),
+  step([e,es,x,r],
+   [gr(?es) => gr(?r),
+    fails endpoint(?e,?x),
+    succeeds incident(?es,?x,?r)],
+   assume(gr([?e|?es]),
+    [gr(?es),
+     gr(?r)],
+    gr(?r)),
+   gr([?e|?es]) => gr(?r))])
+).
+
+:- lemma(count:ground,
+all [l,a,d]: succeeds count(?l,?a,?d) & gr(?a) => gr(?d),
+induction(
+ [all [l,a,d]: succeeds count(?l,?a,?d) => gr(?a) => gr(?d)],
+ [step([a],
+   [],
+   assume(gr(?a),
+    [],
+    gr(?a)),
+   gr(?a) => gr(?a)),
+  step([x,l,a,d],
+   [gr(s(?a)) => gr(?d),
+    succeeds count(?l,s(?a),?d)],
+   assume(gr(?a),
+    [gr(s(?a)),
+     gr(?d)],
+    gr(?d)),
+   gr(?a) => gr(?d))])
+).
+
+:- lemma(degree:ground,
+all [ns,es,x,d]:
+  succeeds degree(graph(?ns,?es),?x,?d) & gr(graph(?ns,?es)) & gr(?x) =>
+  gr(?d),
+assume(succeeds degree(graph(?ns,?es),?x,?d) &
+   gr(graph(?ns,?es)) & gr(?x),
+ [gr(?ns),
+  gr(?es),
+  gr(?x),
+  def succeeds degree(graph(?ns,?es),?x,?d) by completion,
+  ex r: succeeds node(graph(?ns,?es),?x) & succeeds incident(?es,?x,?r) &
+   succeeds count(?r,0,?d),
+  exist(r,
+   succeeds node(graph(?ns,?es),?x) & succeeds incident(?es,?x,?r) &
+   succeeds count(?r,0,?d),
+   [gr(?r) by lemma(incident:ground),
+    gr(0),
+    gr(?d) by lemma(count:ground)],
+   gr(?d))],
+ gr(?d))
+).
+
+% The lists built by the sorting pipeline are proper lists.
+:- lemma(degree_list:list,
+all [ns,es,l]: succeeds degree_list(?ns,?es,?l) => succeeds list(?l),
+induction(
+ [all [ns,es,l]: succeeds degree_list(?ns,?es,?l) => succeeds list(?l)],
+ [step([es],
+   [],
+   succeeds list([]) by completion,
+   succeeds list([])),
+  step([x,xs,es,d,l],
+   [succeeds list(?l),
+    succeeds degree(graph([?x|?xs],?es),?x,?d),
+    succeeds degree_list(?xs,?es,?l)],
+   succeeds list([d(?x,?d)|?l]) by completion,
+   succeeds list([d(?x,?d)|?l]))])
+).
+
+:- lemma(insert_pair:list,
+all [p,l,l1]:
+  succeeds insert_pair(?p,?l,?l1) & succeeds list(?l) => succeeds list(?l1),
+induction(
+ [all [p,l,l1]:
+   succeeds insert_pair(?p,?l,?l1) => succeeds list(?l) =>
+   succeeds list(?l1)],
+ [step([p],
+   [],
+   assume(succeeds list([]),
+    [succeeds list([?p]) by completion],
+    succeeds list([?p])),
+   succeeds list([]) => succeeds list([?p])),
+  step([x,d,y,e,l],
+   [succeeds ?e @=< ?d],
+   assume(succeeds list([d(?y,?e)|?l]),
+    [def succeeds list([d(?y,?e)|?l]) by completion,
+     succeeds list([d(?x,?d),d(?y,?e)|?l]) by completion],
+    succeeds list([d(?x,?d),d(?y,?e)|?l])),
+   succeeds list([d(?y,?e)|?l]) =>
+     succeeds list([d(?x,?d),d(?y,?e)|?l])),
+  step([x,d,y,e,l,l1],
+   [succeeds list(?l) => succeeds list(?l1),
+    succeeds ?d @< ?e,
+    succeeds insert_pair(d(?x,?d),?l,?l1)],
+   assume(succeeds list([d(?y,?e)|?l]),
+    [def succeeds list([d(?y,?e)|?l]) by completion,
+     succeeds list(?l1),
+     succeeds list([d(?y,?e)|?l1]) by completion],
+    succeeds list([d(?y,?e)|?l1])),
+   succeeds list([d(?y,?e)|?l]) => succeeds list([d(?y,?e)|?l1]))])
+).
+
+:- lemma(sort_desc:list,
+all [l,s]: succeeds sort_desc(?l,?s) => succeeds list(?s),
+induction(
+ [all [l,s]: succeeds sort_desc(?l,?s) => succeeds list(?s)],
+ [step([],
+   [],
+   succeeds list([]) by completion,
+   succeeds list([])),
+  step([p,l,s,s1],
+   [succeeds list(?s1),
+    succeeds sort_desc(?l,?s1),
+    succeeds insert_pair(?p,?s1,?s)],
+   succeeds list(?s) by lemma(insert_pair:list),
+   succeeds list(?s))])
+).
+
+:- lemma(strip:list,
+all [l,s]: succeeds strip(?l,?s) => succeeds list(?s),
+induction(
+ [all [l,s]: succeeds strip(?l,?s) => succeeds list(?s)],
+ [step([],
+   [],
+   succeeds list([]) by completion,
+   succeeds list([])),
+  step([x,d,l,s],
+   [succeeds list(?s),
+    succeeds strip(?l,?s)],
+   succeeds list([?x|?s]) by completion,
+   succeeds list([?x|?s]))])
+).
+
+:- lemma(nodes_by_degree:list,
+all [g,s]: succeeds nodes_by_degree(?g,?s) => succeeds list(?s),
+assume(succeeds nodes_by_degree(?g,?s),
+ [def succeeds nodes_by_degree(?g,?s) by completion,
+  ex [ns,es,l,p]:
+   ?g = graph(?ns,?es) & succeeds degree_list(?ns,?es,?l) &
+   succeeds sort_desc(?l,?p) & succeeds strip(?p,?s),
+  exist([ns,es,l,p],
+   ?g = graph(?ns,?es) & succeeds degree_list(?ns,?es,?l) &
+   succeeds sort_desc(?l,?p) & succeeds strip(?p,?s),
+   [succeeds list(?l) by lemma(degree_list:list),
+    succeeds list(?p) by lemma(sort_desc:list),
+    succeeds list(?s) by lemma(strip:list)],
+   succeeds list(?s))],
+ succeeds list(?s))
+).
+
 :- bye(p86).
