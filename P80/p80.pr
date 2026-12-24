@@ -1,0 +1,177 @@
+/* p80.pr - Formal proofs for P80: conversions between graph representations */
+
+:- initialize.
+
+:- tex_file($(tmp)/p80).
+:- thm_file($(tmp)/p80).
+
+:- needs_gr($(tmp)/p80).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/list/list).
+
+% ============================================================
+% 1. Sorted insertion keeps the inserted element.
+% ============================================================
+
+:- lemma(insert_sorted:member:1,
+all [x,l,s]: succeeds insert_sorted(?x,?l,?s) => succeeds member(?x,?s),
+induction(
+  [all [x,l,s]: succeeds insert_sorted(?x,?l,?s) => succeeds member(?x,?s)],
+  [
+   step([x],
+    [],
+    succeeds member(?x,[?x]),
+    succeeds member(?x,[?x])),
+
+   step([x,y,ys],
+    [succeeds ?x @< ?y],
+    succeeds member(?x,[?x,?y|?ys]),
+    succeeds member(?x,[?x,?y|?ys])),
+
+   step([x,y,ys],
+    [?x = ?y],
+    succeeds member(?x,[?y|?ys]),
+    succeeds member(?x,[?y|?ys])),
+
+   step([x,y,ys,zs],
+    [succeeds member(?x,?zs),
+     fails ?x @< ?y,
+     ?x <> ?y,
+     succeeds insert_sorted(?x,?ys,?zs)],
+    succeeds member(?x,[?y|?zs]),
+    succeeds member(?x,[?y|?zs]))
+  ])
+).
+
+
+% ============================================================
+% 2. Sorted insertion keeps every old element.
+% ============================================================
+
+:- lemma(insert_sorted:member:2,
+all [x,l,s]: succeeds insert_sorted(?x,?l,?s) =>
+  (all w: succeeds member(?w,?l) => succeeds member(?w,?s)),
+induction(
+  [all [x,l,s]: succeeds insert_sorted(?x,?l,?s) =>
+    (all w: succeeds member(?w,?l) => succeeds member(?w,?s))],
+  [
+   step([x],
+    [],
+    [assume(succeeds member(?w,[]),
+      [def succeeds member(?w,[]) by completion, ff],
+      succeeds member(?w,[?x]))],
+    all w: succeeds member(?w,[]) => succeeds member(?w,[?x])),
+
+   step([x,y,ys],
+    [succeeds ?x @< ?y],
+    [assume(succeeds member(?w,[?y|?ys]),
+      [succeeds member(?w,[?x,?y|?ys]) by completion],
+      succeeds member(?w,[?x,?y|?ys]))],
+    all w: succeeds member(?w,[?y|?ys]) => succeeds member(?w,[?x,?y|?ys])),
+
+   step([x,y,ys],
+    [?x = ?y],
+    [assume(succeeds member(?w,[?y|?ys]),
+      [succeeds member(?w,[?y|?ys])],
+      succeeds member(?w,[?y|?ys]))],
+    all w: succeeds member(?w,[?y|?ys]) => succeeds member(?w,[?y|?ys])),
+
+   step([x,y,ys,zs],
+    [all w1: succeeds member(?w1,?ys) => succeeds member(?w1,?zs),
+     fails ?x @< ?y,
+     ?x <> ?y,
+     succeeds insert_sorted(?x,?ys,?zs)],
+    [assume(succeeds member(?w,[?y|?ys]),
+      [def succeeds member(?w,[?y|?ys]) by completion,
+       ?w = ?y \/ succeeds member(?w,?ys),
+       cases(
+         ?w = ?y,
+         [?w = ?y,
+          succeeds member(?y,[?y|?zs]),
+          succeeds member(?w,[?y|?zs])],
+         succeeds member(?w,?ys),
+         [succeeds member(?w,?ys) => succeeds member(?w,?zs),
+          succeeds member(?w,?zs),
+          succeeds member(?w,[?y|?zs])],
+         succeeds member(?w,[?y|?zs]))],
+      succeeds member(?w,[?y|?zs]))],
+    all w: succeeds member(?w,[?y|?ys]) => succeeds member(?w,[?y|?zs]))
+  ])
+).
+
+
+% ============================================================
+% 3. Every endpoint of an edge list is a node of the node list.
+% ============================================================
+
+:- lemma(edge_nodes:member,
+all [es,ns]: succeeds edge_nodes(?es,?ns) =>
+  (all [u,v]: succeeds member(e(?u,?v),?es) =>
+    succeeds member(?u,?ns) & succeeds member(?v,?ns)),
+induction(
+  [all [es,ns]: succeeds edge_nodes(?es,?ns) =>
+    (all [u,v]: succeeds member(e(?u,?v),?es) =>
+      succeeds member(?u,?ns) & succeeds member(?v,?ns))],
+  [
+   step([],
+    [],
+    [assume(succeeds member(e(?u,?v),[]),
+      [def succeeds member(e(?u,?v),[]) by completion, ff],
+      succeeds member(?u,[]) & succeeds member(?v,[]))],
+    all [u,v]: succeeds member(e(?u,?v),[]) =>
+      succeeds member(?u,[]) & succeeds member(?v,[])),
+
+   step([x,y,es,ns,ns0,ns1],
+    [all [u,v]: succeeds member(e(?u,?v),?es) =>
+       succeeds member(?u,?ns0) & succeeds member(?v,?ns0),
+     succeeds edge_nodes(?es,?ns0),
+     succeeds insert_sorted(?x,?ns0,?ns1),
+     succeeds insert_sorted(?y,?ns1,?ns)],
+    [assume(succeeds member(e(?u,?v),[e(?x,?y)|?es]),
+      [def succeeds member(e(?u,?v),[e(?x,?y)|?es]) by completion,
+       ?u = ?x & ?v = ?y \/ succeeds member(e(?u,?v),?es),
+       cases(
+         ?u = ?x & ?v = ?y,
+         [?u = ?x, ?v = ?y,
+          succeeds member(?x,?ns1) by lemma(insert_sorted:member:1),
+          succeeds member(?x,?ns) by lemma(insert_sorted:member:2),
+          succeeds member(?y,?ns) by lemma(insert_sorted:member:1),
+          succeeds member(?u,?ns),
+          succeeds member(?v,?ns),
+          succeeds member(?u,?ns) & succeeds member(?v,?ns)],
+         succeeds member(e(?u,?v),?es),
+         [succeeds member(e(?u,?v),?es) =>
+            succeeds member(?u,?ns0) & succeeds member(?v,?ns0),
+          succeeds member(?u,?ns0) & succeeds member(?v,?ns0),
+          succeeds member(?u,?ns0),
+          succeeds member(?v,?ns0),
+          succeeds member(?u,?ns1) by lemma(insert_sorted:member:2),
+          succeeds member(?u,?ns) by lemma(insert_sorted:member:2),
+          succeeds member(?v,?ns1) by lemma(insert_sorted:member:2),
+          succeeds member(?v,?ns) by lemma(insert_sorted:member:2),
+          succeeds member(?u,?ns) & succeeds member(?v,?ns)],
+         succeeds member(?u,?ns) & succeeds member(?v,?ns))],
+      succeeds member(?u,?ns) & succeeds member(?v,?ns))],
+    all [u,v]: succeeds member(e(?u,?v),[e(?x,?y)|?es]) =>
+      succeeds member(?u,?ns) & succeeds member(?v,?ns))
+  ])
+).
+
+
+% ============================================================
+% 4. Every endpoint of the input edge list is a node of the
+%    graph-term form built by edges_to_graph/2.
+% ============================================================
+
+:- lemma(edges_to_graph:nodes,
+all [es,ns,nes,u,v]: succeeds edges_to_graph(?es, graph(?ns,?nes)) &
+  succeeds member(e(?u,?v),?es) =>
+  succeeds member(?u,?ns) & succeeds member(?v,?ns),
+assume(succeeds edges_to_graph(?es, graph(?ns,?nes)) & succeeds member(e(?u,?v),?es),
+ [def succeeds edges_to_graph(?es, graph(?ns,?nes)) by completion,
+  succeeds edge_nodes(?es,?ns),
+  succeeds member(?u,?ns) & succeeds member(?v,?ns) by lemma(edge_nodes:member)],
+ succeeds member(?u,?ns) & succeeds member(?v,?ns))
+).
+
+:- bye(p80).

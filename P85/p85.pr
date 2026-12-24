@@ -1,0 +1,320 @@
+/* p85.pr - Formal proofs for P85: graph isomorphism.
+   Graph-term form graph(Nodes, Edges), undirected edges e(X,Y). */
+
+:- initialize.
+
+:- tex_file($(tmp)/p85).
+:- thm_file($(tmp)/p85).
+
+:- needs_gr($(tmp)/p85).
+:- needs_gr($(lib)/nat/nat).
+:- needs_thm($(lib)/nat/nat).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/list/list).
+:- needs_gr($(lib)/list/permutation).
+:- needs_thm($(lib)/list/permutation).
+
+% ============================================================
+% 1. map/4 returns an element of its range list
+% ============================================================
+
+:- lemma(map:member,
+all [x,d1,d2,y]: succeeds map(?x,?d1,?d2,?y) => succeeds member(?y,?d2),
+induction(
+ [all [x,d1,d2,y]: succeeds map(?x,?d1,?d2,?y) => succeeds member(?y,?d2)],
+ [step([x,l1,y,l2],
+   [],
+   succeeds member(?y,[?y|?l2]) by completion,
+   succeeds member(?y,[?y|?l2])),
+  step([x,z,l1,w,l2,y],
+   [succeeds member(?y,?l2),
+    succeeds map(?x,?l1,?l2,?y)],
+   succeeds member(?y,[?w|?l2]) by completion,
+   succeeds member(?y,[?w|?l2]))])
+).
+
+% ============================================================
+% 2. same_length/2 relates two lists
+% ============================================================
+
+:- lemma(same_length:types,
+all [l1,l2]: succeeds same_length(?l1,?l2) =>
+ succeeds list(?l1) & succeeds list(?l2),
+induction(
+ [all [l1,l2]: succeeds same_length(?l1,?l2) =>
+   succeeds list(?l1) & succeeds list(?l2)],
+ [step([],
+   [],
+   [succeeds list([]) by completion,
+    succeeds list([]) by completion],
+   succeeds list([]) & succeeds list([])),
+  step([x,xs,y,ys],
+   [succeeds list(?xs) & succeeds list(?ys),
+    succeeds same_length(?xs,?ys)],
+   [succeeds list([?x|?xs]) by completion,
+    succeeds list([?y|?ys]) by completion,
+    succeeds list([?x|?xs]) & succeeds list([?y|?ys])],
+   succeeds list([?x|?xs]) & succeeds list([?y|?ys]))])
+).
+
+:- lemma(same_length:length,
+all [l1,l2]: succeeds same_length(?l1,?l2) => lh(?l1) = lh(?l2),
+[induction(
+  [all l1: succeeds list(?l1) =>
+    (all l2: succeeds same_length(?l1,?l2) => lh(?l1) = lh(?l2))],
+  [step([],
+    [],
+    assume(succeeds same_length([],?l2),
+     [def succeeds same_length([],?l2) by completion,
+      ?l2 = [],
+      lh([]) = lh([])],
+     lh([]) = lh(?l2)),
+    all l2: succeeds same_length([],?l2) => lh([]) = lh(?l2)),
+   step([x,xs],
+    [all l2: succeeds same_length(?xs,?l2) => lh(?xs) = lh(?l2),
+     succeeds list(?xs)],
+    assume(succeeds same_length([?x|?xs],?l2),
+     [def succeeds same_length([?x|?xs],?l2) by completion,
+      ex [y,ys]: ?l2 = [?y|?ys] & succeeds same_length(?xs,?ys),
+      exist([y,ys],
+       ?l2 = [?y|?ys] & succeeds same_length(?xs,?ys),
+       [succeeds list(?xs) & succeeds list(?ys) by lemma(same_length:types),
+        succeeds list(?xs),
+        succeeds list(?ys),
+        lh(?xs) = lh(?ys),
+        lh([?x|?xs]) = s(lh(?xs)) by corollary(lh:cons),
+        lh([?y|?ys]) = s(lh(?ys)) by corollary(lh:cons),
+        s(lh(?xs)) = s(lh(?ys)),
+        lh([?x|?xs]) = lh([?y|?ys])],
+       lh([?x|?xs]) = lh(?l2))],
+     lh([?x|?xs]) = lh(?l2)),
+    all l2: succeeds same_length([?x|?xs],?l2) => lh([?x|?xs]) = lh(?l2))]),
+ assume(succeeds same_length(?l1,?l2),
+  [succeeds list(?l1) & succeeds list(?l2) by lemma(same_length:types),
+   all l2: succeeds same_length(?l1,?l2) => lh(?l1) = lh(?l2),
+   lh(?l1) = lh(?l2)],
+  lh(?l1) = lh(?l2))]
+).
+
+% ============================================================
+% 3. Isomorphic graphs have equally many nodes
+% ============================================================
+
+:- lemma(isomorphic:node_count,
+all [n1,e1,n2,e2]:
+ succeeds isomorphic(graph(?n1,?e1),graph(?n2,?e2)) => lh(?n1) = lh(?n2),
+assume(succeeds isomorphic(graph(?n1,?e1),graph(?n2,?e2)),
+ [def succeeds isomorphic(graph(?n1,?e1),graph(?n2,?e2)) by completion,
+  ex q: succeeds same_length(?n1,?n2) & succeeds permutation(?n2,?q) &
+   succeeds edges_map(?e1,?e2,?n1,?q) & succeeds edges_map(?e2,?e1,?q,?n1),
+  exist(q,
+   succeeds same_length(?n1,?n2) & succeeds permutation(?n2,?q) &
+   succeeds edges_map(?e1,?e2,?n1,?q) & succeeds edges_map(?e2,?e1,?q,?n1),
+   [succeeds same_length(?n1,?n2),
+    lh(?n1) = lh(?n2) by lemma(same_length:length)],
+   lh(?n1) = lh(?n2))],
+ lh(?n1) = lh(?n2))
+).
+
+% ============================================================
+% 4. map/4 is the identity on a list that contains its argument
+% ============================================================
+
+:- lemma(map:identity,
+all [x,d]: succeeds list(?d) & succeeds member(?x,?d) =>
+ succeeds map(?x,?d,?d,?x),
+induction(
+ [all d: succeeds list(?d) =>
+   (all x: succeeds member(?x,?d) => succeeds map(?x,?d,?d,?x))],
+ [step([],
+   [],
+   assume(succeeds member(?x,[]),
+    [fails member(?x,[]) by completion,
+     ff],
+    succeeds map(?x,[],[],?x)),
+   all x: succeeds member(?x,[]) => succeeds map(?x,[],[],?x)),
+  step([y,l],
+   [all x: succeeds member(?x,?l) => succeeds map(?x,?l,?l,?x),
+    succeeds list(?l)],
+   assume(succeeds member(?x,[?y|?l]),
+    [def succeeds member(?x,[?y|?l]) by completion,
+     ?x = ?y \/ succeeds member(?x,?l),
+     cases(?x = ?y,
+      [succeeds map(?y,[?y|?l],[?y|?l],?y) by completion,
+       succeeds map(?x,[?y|?l],[?y|?l],?x)],
+      succeeds member(?x,?l),
+      [succeeds map(?x,?l,?l,?x),
+       succeeds map(?x,[?y|?l],[?y|?l],?x) by completion],
+      succeeds map(?x,[?y|?l],[?y|?l],?x))],
+    succeeds map(?x,[?y|?l],[?y|?l],?x)),
+   all x: succeeds member(?x,[?y|?l]) => succeeds map(?x,[?y|?l],[?y|?l],?x))])
+).
+
+% ============================================================
+% 5. edges_map/4 is the identity on a well-formed edge list
+% ============================================================
+
+:- lemma(edges_map:identity,
+all [es1,es2,d]: succeeds edge_list(?es1) & succeeds list(?d) &
+ (all [u,v]: succeeds member(e(?u,?v),?es1) =>
+   succeeds member(?u,?d) & succeeds member(?v,?d)) &
+ (all [a,b]: succeeds member(e(?a,?b),?es1) => succeeds edge(?a,?b,?es2)) =>
+ succeeds edges_map(?es1,?es2,?d,?d),
+induction(
+ [all es1: succeeds edge_list(?es1) =>
+   (all [es2,d]: succeeds list(?d) &
+     (all [u,v]: succeeds member(e(?u,?v),?es1) =>
+       succeeds member(?u,?d) & succeeds member(?v,?d)) &
+     (all [a,b]: succeeds member(e(?a,?b),?es1) =>
+       succeeds edge(?a,?b,?es2)) =>
+     succeeds edges_map(?es1,?es2,?d,?d))],
+ [step([],
+   [],
+   assume(succeeds list(?d) &
+     (all [u,v]: succeeds member(e(?u,?v),[]) =>
+       succeeds member(?u,?d) & succeeds member(?v,?d)) &
+     (all [a,b]: succeeds member(e(?a,?b),[]) => succeeds edge(?a,?b,?es2)),
+    [succeeds edges_map([],?es2,?d,?d) by completion],
+    succeeds edges_map([],?es2,?d,?d)),
+   all [es2,d]: succeeds list(?d) &
+     (all [u,v]: succeeds member(e(?u,?v),[]) =>
+       succeeds member(?u,?d) & succeeds member(?v,?d)) &
+     (all [a,b]: succeeds member(e(?a,?b),[]) => succeeds edge(?a,?b,?es2)) =>
+     succeeds edges_map([],?es2,?d,?d)),
+  step([x,y,es],
+   [all [es2,d]: succeeds list(?d) &
+     (all [u,v]: succeeds member(e(?u,?v),?es) =>
+       succeeds member(?u,?d) & succeeds member(?v,?d)) &
+     (all [a,b]: succeeds member(e(?a,?b),?es) =>
+       succeeds edge(?a,?b,?es2)) =>
+     succeeds edges_map(?es,?es2,?d,?d),
+    succeeds edge_list(?es)],
+   assume(succeeds list(?d) &
+     (all [u,v]: succeeds member(e(?u,?v),[e(?x,?y)|?es]) =>
+       succeeds member(?u,?d) & succeeds member(?v,?d)) &
+     (all [a,b]: succeeds member(e(?a,?b),[e(?x,?y)|?es]) =>
+       succeeds edge(?a,?b,?es2)),
+    [succeeds list(?d),
+     all [u,v]: succeeds member(e(?u,?v),[e(?x,?y)|?es]) =>
+       succeeds member(?u,?d) & succeeds member(?v,?d),
+     succeeds member(e(?x,?y),[e(?x,?y)|?es]) by completion,
+     succeeds member(?x,?d) & succeeds member(?y,?d),
+     succeeds member(?x,?d),
+     succeeds member(?y,?d),
+     succeeds map(?x,?d,?d,?x) by lemma(map:identity),
+     succeeds map(?y,?d,?d,?y) by lemma(map:identity),
+     assume(succeeds member(e(?u,?v),?es),
+      [succeeds member(e(?u,?v),[e(?x,?y)|?es]) by completion,
+       succeeds member(?u,?d) & succeeds member(?v,?d)],
+      succeeds member(?u,?d) & succeeds member(?v,?d)),
+     all [u,v]: succeeds member(e(?u,?v),?es) =>
+       succeeds member(?u,?d) & succeeds member(?v,?d),
+     all [a,b]: succeeds member(e(?a,?b),[e(?x,?y)|?es]) =>
+       succeeds edge(?a,?b,?es2),
+     succeeds edge(?x,?y,?es2),
+     assume(succeeds member(e(?a,?b),?es),
+      [succeeds member(e(?a,?b),[e(?x,?y)|?es]) by completion,
+       succeeds edge(?a,?b,?es2)],
+      succeeds edge(?a,?b,?es2)),
+     all [a,b]: succeeds member(e(?a,?b),?es) => succeeds edge(?a,?b,?es2),
+     succeeds list(?d) &
+       (all [u,v]: succeeds member(e(?u,?v),?es) =>
+         succeeds member(?u,?d) & succeeds member(?v,?d)) &
+       (all [a,b]: succeeds member(e(?a,?b),?es) => succeeds edge(?a,?b,?es2)),
+     succeeds edges_map(?es,?es2,?d,?d),
+     succeeds map(?x,?d,?d,?x) & succeeds map(?y,?d,?d,?y) &
+       succeeds edge(?x,?y,?es2) & succeeds edges_map(?es,?es2,?d,?d),
+     succeeds edges_map([e(?x,?y)|?es],?es2,?d,?d) by completion],
+    succeeds edges_map([e(?x,?y)|?es],?es2,?d,?d)),
+   all [es2,d]: succeeds list(?d) &
+     (all [u,v]: succeeds member(e(?u,?v),[e(?x,?y)|?es]) =>
+       succeeds member(?u,?d) & succeeds member(?v,?d)) &
+     (all [a,b]: succeeds member(e(?a,?b),[e(?x,?y)|?es]) =>
+       succeeds edge(?a,?b,?es2)) =>
+     succeeds edges_map([e(?x,?y)|?es],?es2,?d,?d))])
+).
+
+% ============================================================
+% 6. Well-formed graphs are isomorphic to themselves
+% ============================================================
+
+:- lemma(same_length:reflexive,
+all l: succeeds list(?l) => succeeds same_length(?l,?l),
+induction(
+ [all l: succeeds list(?l) => succeeds same_length(?l,?l)],
+ [step([],
+   [],
+   succeeds same_length([],[]) by completion,
+   succeeds same_length([],[])),
+  step([x,l],
+   [succeeds same_length(?l,?l),
+    succeeds list(?l)],
+   succeeds same_length([?x|?l],[?x|?l]) by completion,
+   succeeds same_length([?x|?l],[?x|?l]))])
+).
+
+:- lemma(isomorphic:reflexive,
+all [n,e]: succeeds list(?n) & succeeds edge_list(?e) &
+ (all [x,y]: succeeds member(e(?x,?y),?e) =>
+   succeeds member(?x,?n) & succeeds member(?y,?n)) =>
+ succeeds isomorphic(graph(?n,?e),graph(?n,?e)),
+assume(succeeds list(?n) & succeeds edge_list(?e) &
+ (all [x,y]: succeeds member(e(?x,?y),?e) =>
+   succeeds member(?x,?n) & succeeds member(?y,?n)),
+ [succeeds list(?n),
+  succeeds edge_list(?e),
+  all [x,y]: succeeds member(e(?x,?y),?e) =>
+    succeeds member(?x,?n) & succeeds member(?y,?n),
+  succeeds permutation(?n,?n) by theorem(permutation:reflexive),
+  succeeds same_length(?n,?n) by lemma(same_length:reflexive),
+  succeeds edges_map(?e,?e,?n,?n) by lemma(edges_map:identity),
+  succeeds isomorphic(graph(?n,?e),graph(?n,?e)) by completion],
+ succeeds isomorphic(graph(?n,?e),graph(?n,?e)))
+).
+
+% ============================================================
+% 7. The argument of map/4 is in its domain list
+% ============================================================
+
+:- lemma(map:domain,
+all [x,d1,d2,y]: succeeds map(?x,?d1,?d2,?y) => succeeds member(?x,?d1),
+induction(
+ [all [x,d1,d2,y]: succeeds map(?x,?d1,?d2,?y) => succeeds member(?x,?d1)],
+ [step([x,l1,y,l2],
+   [],
+   succeeds member(?x,[?x|?l1]) by completion,
+   succeeds member(?x,[?x|?l1])),
+  step([x,z,l1,w,l2,y],
+   [succeeds member(?x,?l1),
+    succeeds map(?x,?l1,?l2,?y)],
+   succeeds member(?x,[?z|?l1]) by completion,
+   succeeds member(?x,[?z|?l1]))])
+).
+
+% ============================================================
+% 8. edge/3 is the undirected adjacency relation
+% ============================================================
+
+:- lemma(edge:member,
+all [x,y,es]: succeeds edge(?x,?y,?es) =>
+ (succeeds member(e(?x,?y),?es) \/ succeeds member(e(?y,?x),?es)),
+assume(succeeds edge(?x,?y,?es),
+ [def succeeds edge(?x,?y,?es) by completion],
+ succeeds member(e(?x,?y),?es) \/ succeeds member(e(?y,?x),?es))
+).
+
+:- lemma(edge:symmetric,
+all [x,y,es]: succeeds edge(?x,?y,?es) => succeeds edge(?y,?x,?es),
+assume(succeeds edge(?x,?y,?es),
+ [succeeds member(e(?x,?y),?es) \/ succeeds member(e(?y,?x),?es) by
+   lemma(edge:member),
+  cases(
+   succeeds member(e(?x,?y),?es),
+   [succeeds edge(?y,?x,?es) by completion],
+   succeeds member(e(?y,?x),?es),
+   [succeeds edge(?y,?x,?es) by completion],
+   succeeds edge(?y,?x,?es))],
+ succeeds edge(?y,?x,?es))
+).
+
+:- bye(p85).

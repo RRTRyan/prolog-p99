@@ -1,0 +1,32 @@
+:- assert_clauses(n(node,2),[
+ clause([n(node,2),[n(graph,2),$(ns),$(es)],$(x)],
+  [n(member,2),$(x),$(ns)],
+  [ns,es,x]/0)
+]).
+
+:- assert_clauses(n(adjacent,3),[
+ clause([n(adjacent,3),[n(graph,2),$(ns),$(es)],$(x),$(y)],
+  [n(member,2),[n(e,2),$(x),$(y)],$(es)],
+  [ns,es,x,y]/0),
+ clause([n(adjacent,3),[n(graph,2),$(ns),$(es)],$(x),$(y)],
+  [n(member,2),[n(e,2),$(y),$(x)],$(es)],
+  [ns,es,x,y]/0)
+]).
+
+:- assert_clauses(n(path,4),[
+ clause([n(path,4),$(g),$(a),$(b),$(p)],
+  [&,[n(node,2),$(g),$(a)],[n(node,2),$(g),$(b)],
+   [n(walk,6),$(g),$(a),$(b),$(p),[n([],0)],[n('.',2),$(a),[n([],0)]]]],
+  [g,a,b,p]/0)
+]).
+
+:- assert_clauses(n(walk,6),[
+ clause([n(walk,6),$(g),$(b),$(b),[n('.',2),$(b),$(t)],$(t),$(v)],
+  [&],
+  [g,b,t,v]/0),
+ clause([n(walk,6),$(g),$(a),$(b),[n('.',2),$(a),$(t)],$(r),$(v)],
+  [&,[n(adjacent,3),$(g),$(a),$(c)],[n(node,2),$(g),$(c)],
+   [~,[n(member,2),$(c),$(v)]],
+   [n(walk,6),$(g),$(c),$(b),$(t),$(r),[n('.',2),$(c),$(v)]]],
+  [g,a,b,t,r,v,c]/0)
+]).

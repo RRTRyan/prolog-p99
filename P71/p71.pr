@@ -1,0 +1,334 @@
+/* p71.pr — Formal proofs for P71: internal path length of a multiway tree */
+
+:- initialize.
+
+:- tex_file($(tmp)/p71).
+:- thm_file($(tmp)/p71).
+
+:- needs_gr($(tmp)/p71).
+:- needs_gr($(lib)/nat/nat).
+:- needs_thm($(lib)/nat/nat).
+
+% ============================================================
+% 1. ipl_f returns a natural number
+% ============================================================
+
+:- lemma(ipl_f:types,
+all [f,d,a,i]: succeeds ipl_f(?f,?d,?a,?i) =>
+  (succeeds nat(?d) => (succeeds nat(?a) => succeeds nat(?i))),
+induction(
+ [all [f,d,a,i]: succeeds ipl_f(?f,?d,?a,?i) =>
+   (succeeds nat(?d) => (succeeds nat(?a) => succeeds nat(?i)))],
+ [step([d,a],
+   [],
+   assume(succeeds nat(?d),
+    [assume(succeeds nat(?a),
+      [succeeds nat(?a)],
+      succeeds nat(?a))],
+    succeeds nat(?d) => (succeeds nat(?a) => succeeds nat(?a))),
+   succeeds nat(?d) => (succeeds nat(?a) => succeeds nat(?a))),
+  step([x,f1,f2,d,a,ipl,a1,a2],
+   [succeeds nat(s(?d)) => (succeeds nat(?a1) => succeeds nat(?a2)),
+    succeeds nat(?d) => (succeeds nat(?a2) => succeeds nat(?ipl)),
+    succeeds plus(?d,?a,?a1),
+    succeeds ipl_f(?f1,s(?d),?a1,?a2),
+    succeeds ipl_f(?f2,?d,?a2,?ipl)],
+   assume(succeeds nat(?d),
+    [succeeds nat(s(?d)) by completion,
+     assume(succeeds nat(?a),
+      [succeeds nat(?a1) by lemma(plus:types:2),
+       succeeds nat(?a1) => succeeds nat(?a2),
+       succeeds nat(?a2),
+       succeeds nat(?a2) => succeeds nat(?ipl),
+       succeeds nat(?ipl)],
+      succeeds nat(?ipl))],
+    succeeds nat(?a) => succeeds nat(?ipl)),
+   succeeds nat(?d) => (succeeds nat(?a) => succeeds nat(?ipl)))])
+).
+
+% ============================================================
+% 2. ipl returns a natural number
+% ============================================================
+
+:- corollary(ipl:types,
+all [t,i]: succeeds ipl(?t,?i) => succeeds nat(?i),
+assume(succeeds ipl(?t,?i),
+ [def succeeds ipl(?t,?i) by completion,
+  ex [x,f]: ?t = t(?x,?f) & succeeds ipl_f(?f,s(0),0,?i),
+  exist([x,f],
+   ?t = t(?x,?f) & succeeds ipl_f(?f,s(0),0,?i),
+   [succeeds nat(s(0)) by completion,
+    succeeds nat(0) by completion,
+    succeeds nat(s(0)) => (succeeds nat(0) => succeeds nat(?i))
+      by lemma(ipl_f:types),
+    succeeds nat(0) => succeeds nat(?i),
+    succeeds nat(?i)],
+   succeeds nat(?i))],
+ succeeds nat(?i))
+).
+
+% ============================================================
+% 3. ipl_f terminates on well-formed forests
+% ============================================================
+
+:- theorem(ipl_f:termination,
+(all f: succeeds forest(?f) =>
+  (all [d,a,i]: succeeds nat(?d) => terminates ipl_f(?f,?d,?a,?i))) &
+(all t: succeeds istree(?t) =>
+  (all [x0,f0,d,a,i]: ?t = t(?x0,?f0) & succeeds nat(?d) =>
+    terminates ipl_f(?f0,?d,?a,?i))),
+induction(
+ [all f: succeeds forest(?f) =>
+   (all [d,a,i]: succeeds nat(?d) => terminates ipl_f(?f,?d,?a,?i)),
+  all t: succeeds istree(?t) =>
+   (all [x0,f0,d,a,i]: ?t = t(?x0,?f0) & succeeds nat(?d) =>
+     terminates ipl_f(?f0,?d,?a,?i))],
+ [step([],
+   [],
+   assume(succeeds nat(?d),
+    [terminates ipl_f([],?d,?a,?i) by completion],
+    terminates ipl_f([],?d,?a,?i)),
+   all [d,a,i]: succeeds nat(?d) => terminates ipl_f([],?d,?a,?i)),
+  step([t,ts],
+   [all [x0,f0,d,a,i]: ?t = t(?x0,?f0) & succeeds nat(?d) =>
+      terminates ipl_f(?f0,?d,?a,?i),
+    all [d,a,i]: succeeds nat(?d) => terminates ipl_f(?ts,?d,?a,?i),
+    succeeds istree(?t),
+    succeeds forest(?ts)],
+   assume(succeeds nat(?d),
+    [assume(?t = t(?x1,?f1),
+      [terminates plus(?d,?a,?a1) by lemma(plus:termination:1),
+       ?t = t(?x1,?f1) & succeeds nat(s(?d)) =>
+         terminates ipl_f(?f1,s(?d),?a1,?a2),
+       succeeds nat(s(?d)) by completion,
+       terminates ipl_f(?f1,s(?d),?a1,?a2),
+       succeeds nat(?d) => terminates ipl_f(?ts,?d,?a2,?i),
+       terminates ipl_f(?ts,?d,?a2,?i),
+       terminates (plus(?d,?a,?a1) & ipl_f(?f1,s(?d),?a1,?a2) &
+         ipl_f(?ts,?d,?a2,?i))],
+      terminates (plus(?d,?a,?a1) & ipl_f(?f1,s(?d),?a1,?a2) &
+        ipl_f(?ts,?d,?a2,?i))),
+     all [x2,f2,a1,a2]: ?t = t(?x2,?f2) =>
+       terminates (plus(?d,?a,?a1) & ipl_f(?f2,s(?d),?a1,?a2) &
+         ipl_f(?ts,?d,?a2,?i)),
+     terminates ipl_f([?t|?ts],?d,?a,?i) by completion],
+    terminates ipl_f([?t|?ts],?d,?a,?i)),
+   all [d,a,i]: succeeds nat(?d) => terminates ipl_f([?t|?ts],?d,?a,?i)),
+  step([x,f],
+   [all [d,a,i]: succeeds nat(?d) => terminates ipl_f(?f,?d,?a,?i),
+    succeeds forest(?f)],
+   assume(t(?x,?f) = t(?x1,?f1) & succeeds nat(?d),
+    [?f1 = ?f,
+     terminates ipl_f(?f,?d,?a,?i),
+     terminates ipl_f(?f1,?d,?a,?i)],
+    terminates ipl_f(?f1,?d,?a,?i)),
+   all [x1,f1,d,a,i]: t(?x,?f) = t(?x1,?f1) & succeeds nat(?d) =>
+     terminates ipl_f(?f1,?d,?a,?i))])
+).
+
+% ============================================================
+% 4. ipl terminates on well-formed trees
+% ============================================================
+
+:- corollary(ipl:termination,
+all [t,i]: succeeds istree(?t) => terminates ipl(?t,?i),
+assume(succeeds istree(?t),
+ [def succeeds istree(?t) by completion,
+  ex [x,f]: ?t = t(?x,?f) & succeeds forest(?f),
+  exist([x,f],
+   ?t = t(?x,?f) & succeeds forest(?f),
+   [succeeds nat(s(0)) by completion,
+    succeeds nat(0) by completion,
+    ((all f: succeeds forest(?f) =>
+       (all [d,a,i]: succeeds nat(?d) => terminates ipl_f(?f,?d,?a,?i))) &
+     (all t0: succeeds istree(?t0) =>
+       (all [x0,f0,d,a,i]: ?t0 = t(?x0,?f0) & succeeds nat(?d) =>
+         terminates ipl_f(?f0,?d,?a,?i)))) by theorem(ipl_f:termination),
+    all [d,a,i]: succeeds nat(?d) => terminates ipl_f(?f,?d,?a,?i),
+    terminates ipl_f(?f,s(0),0,?i),
+    terminates ipl(t(?x,?f),?i) by completion],
+   terminates ipl(?t,?i))],
+ terminates ipl(?t,?i))
+).
+
+% ============================================================
+% 5. ipl_f is deterministic
+% ============================================================
+
+:- lemma(ipl_f:uniqueness,
+all [f,d,a,i1]: succeeds ipl_f(?f,?d,?a,?i1) =>
+  (all i2: succeeds ipl_f(?f,?d,?a,?i2) => ?i1 = ?i2),
+induction(
+ [all [f,d,a,i1]: succeeds ipl_f(?f,?d,?a,?i1) =>
+   (all i2: succeeds ipl_f(?f,?d,?a,?i2) => ?i1 = ?i2)],
+ [step([d,a],
+   [],
+   assume(succeeds ipl_f([],?d,?a,?i2),
+    [def succeeds ipl_f([],?d,?a,?i2) by completion,
+     ?i2 = ?a],
+    ?a = ?i2),
+   all i2: succeeds ipl_f([],?d,?a,?i2) => ?a = ?i2),
+  step([x,f1,f2,d,a,ipl,a1,a2],
+   [all i2: succeeds ipl_f(?f1,s(?d),?a1,?i2) => ?a2 = ?i2,
+    all i2: succeeds ipl_f(?f2,?d,?a2,?i2) => ?ipl = ?i2,
+    succeeds plus(?d,?a,?a1),
+    succeeds ipl_f(?f1,s(?d),?a1,?a2),
+    succeeds ipl_f(?f2,?d,?a2,?ipl)],
+   assume(succeeds ipl_f([t(?x,?f1)|?f2],?d,?a,?i2),
+    [def succeeds ipl_f([t(?x,?f1)|?f2],?d,?a,?i2) by completion,
+     ex [a1p,a2p]: succeeds plus(?d,?a,?a1p) &
+       succeeds ipl_f(?f1,s(?d),?a1p,?a2p) &
+       succeeds ipl_f(?f2,?d,?a2p,?i2),
+     exist([a1p,a2p],
+      succeeds plus(?d,?a,?a1p) &
+        succeeds ipl_f(?f1,s(?d),?a1p,?a2p) &
+        succeeds ipl_f(?f2,?d,?a2p,?i2),
+      [?a1 = ?a1p by lemma(plus:uniqueness),
+       succeeds ipl_f(?f1,s(?d),?a1,?a2p),
+       ?a2 = ?a2p,
+       succeeds ipl_f(?f2,?d,?a2,?i2),
+       ?ipl = ?i2],
+      ?ipl = ?i2)],
+    ?ipl = ?i2),
+   all i2: succeeds ipl_f([t(?x,?f1)|?f2],?d,?a,?i2) => ?ipl = ?i2)])
+).
+
+% ============================================================
+% 6. ipl is deterministic
+% ============================================================
+
+:- corollary(ipl:uniqueness,
+all [t,i1,i2]: succeeds ipl(?t,?i1) & succeeds ipl(?t,?i2) => ?i1 = ?i2,
+assume(succeeds ipl(?t,?i1) & succeeds ipl(?t,?i2),
+ [def succeeds ipl(?t,?i1) by completion,
+  ex [x1,f1]: ?t = t(?x1,?f1) & succeeds ipl_f(?f1,s(0),0,?i1),
+  def succeeds ipl(?t,?i2) by completion,
+  ex [x2,f2]: ?t = t(?x2,?f2) & succeeds ipl_f(?f2,s(0),0,?i2),
+  exist([x1,f1],
+   ?t = t(?x1,?f1) & succeeds ipl_f(?f1,s(0),0,?i1),
+   [exist([x2,f2],
+     ?t = t(?x2,?f2) & succeeds ipl_f(?f2,s(0),0,?i2),
+     [?f1 = ?f2,
+      succeeds ipl_f(?f2,s(0),0,?i1),
+      ?i1 = ?i2 by lemma(ipl_f:uniqueness)],
+     ?i1 = ?i2)],
+   ?i1 = ?i2)],
+ ?i1 = ?i2)
+).
+% ============================================================
+% 7. ipl_f succeeds on well-formed forests
+% ============================================================
+
+:- theorem(ipl_f:existence,
+(all f: succeeds forest(?f) =>
+  (all [d,a]: succeeds nat(?d) & succeeds nat(?a) =>
+    (ex i: succeeds ipl_f(?f,?d,?a,?i)))) &
+(all t: succeeds istree(?t) =>
+  (all [x0,f0,d,a]: ?t = t(?x0,?f0) & succeeds nat(?d) & succeeds nat(?a) =>
+    (ex i: succeeds ipl_f(?f0,?d,?a,?i)))),
+induction(
+ [all f: succeeds forest(?f) =>
+   (all [d,a]: succeeds nat(?d) & succeeds nat(?a) =>
+     (ex i: succeeds ipl_f(?f,?d,?a,?i))),
+  all t: succeeds istree(?t) =>
+   (all [x0,f0,d,a]: ?t = t(?x0,?f0) & succeeds nat(?d) & succeeds nat(?a) =>
+     (ex i: succeeds ipl_f(?f0,?d,?a,?i)))],
+ [step([],
+   [],
+   assume(succeeds nat(?d) & succeeds nat(?a),
+    [succeeds ipl_f([],?d,?a,?a) by completion,
+     ex i: succeeds ipl_f([],?d,?a,?i)],
+    ex i: succeeds ipl_f([],?d,?a,?i)),
+   all [d,a]: succeeds nat(?d) & succeeds nat(?a) =>
+     (ex i: succeeds ipl_f([],?d,?a,?i))),
+  step([t,ts],
+   [all [x0,f0,d,a]: ?t = t(?x0,?f0) & succeeds nat(?d) & succeeds nat(?a) =>
+      (ex i: succeeds ipl_f(?f0,?d,?a,?i)),
+    all [d,a]: succeeds nat(?d) & succeeds nat(?a) =>
+      (ex i: succeeds ipl_f(?ts,?d,?a,?i)),
+    succeeds istree(?t),
+    succeeds forest(?ts)],
+   assume(succeeds nat(?d) & succeeds nat(?a),
+    [succeeds nat(?d),
+     succeeds nat(?a),
+     def succeeds istree(?t) by completion,
+     ex [x,f]: ?t = t(?x,?f) & succeeds forest(?f),
+     exist([x,f],
+      ?t = t(?x,?f) & succeeds forest(?f),
+      [succeeds plus(?d,?a,?d @+ ?a) by existence(@+,2),
+       succeeds nat(?d @+ ?a) by lemma(plus:types:2),
+       ?t = t(?x,?f) & succeeds nat(s(?d)) & succeeds nat(?d @+ ?a) =>
+         (ex i: succeeds ipl_f(?f,s(?d),?d @+ ?a,?i)),
+       succeeds nat(s(?d)) by completion,
+       ?t = t(?x,?f) & succeeds nat(s(?d)) & succeeds nat(?d @+ ?a),
+       ex i: succeeds ipl_f(?f,s(?d),?d @+ ?a,?i),
+       exist(i,
+        succeeds ipl_f(?f,s(?d),?d @+ ?a,?i),
+        [succeeds nat(?i) by lemma(ipl_f:types),
+         succeeds nat(?d) & succeeds nat(?i) =>
+           (ex i2: succeeds ipl_f(?ts,?d,?i,?i2)),
+         succeeds nat(?d) & succeeds nat(?i),
+         ex i2: succeeds ipl_f(?ts,?d,?i,?i2),
+         exist(i2,
+          succeeds ipl_f(?ts,?d,?i,?i2),
+          [succeeds ipl_f([t(?x,?f)|?ts],?d,?a,?i2) by completion,
+           succeeds ipl_f([?t|?ts],?d,?a,?i2),
+           ex i: succeeds ipl_f([?t|?ts],?d,?a,?i)],
+          ex i: succeeds ipl_f([?t|?ts],?d,?a,?i))],
+        ex i: succeeds ipl_f([?t|?ts],?d,?a,?i))],
+      ex i: succeeds ipl_f([?t|?ts],?d,?a,?i))],
+     ex i: succeeds ipl_f([?t|?ts],?d,?a,?i)),
+   all [d,a]: succeeds nat(?d) & succeeds nat(?a) =>
+     (ex i: succeeds ipl_f([?t|?ts],?d,?a,?i))),
+  step([x,f],
+   [all [d,a]: succeeds nat(?d) & succeeds nat(?a) =>
+      (ex i: succeeds ipl_f(?f,?d,?a,?i)),
+    succeeds forest(?f)],
+   assume(t(?x,?f) = t(?x1,?f1) & succeeds nat(?d) & succeeds nat(?a),
+    [?f1 = ?f,
+     succeeds nat(?d) & succeeds nat(?a) =>
+       (ex i: succeeds ipl_f(?f,?d,?a,?i)),
+     succeeds nat(?d) & succeeds nat(?a),
+     ex i: succeeds ipl_f(?f,?d,?a,?i),
+     ex i: succeeds ipl_f(?f1,?d,?a,?i)],
+    ex i: succeeds ipl_f(?f1,?d,?a,?i)),
+   all [x1,f1,d,a]:
+     t(?x,?f) = t(?x1,?f1) & succeeds nat(?d) & succeeds nat(?a) =>
+     (ex i: succeeds ipl_f(?f1,?d,?a,?i)))])
+).
+
+% ============================================================
+% 8. ipl succeeds on well-formed trees
+% ============================================================
+
+:- corollary(ipl:existence,
+all t: succeeds istree(?t) => (ex i: succeeds ipl(?t,?i)),
+assume(succeeds istree(?t),
+ [def succeeds istree(?t) by completion,
+  ex [x,f]: ?t = t(?x,?f) & succeeds forest(?f),
+  exist([x,f],
+   ?t = t(?x,?f) & succeeds forest(?f),
+   [succeeds nat(s(0)) by completion,
+    succeeds nat(0) by completion,
+    ((all f: succeeds forest(?f) =>
+       (all [d,a]: succeeds nat(?d) & succeeds nat(?a) =>
+         (ex i: succeeds ipl_f(?f,?d,?a,?i)))) &
+     (all t0: succeeds istree(?t0) =>
+       (all [x0,f0,d,a]: ?t0 = t(?x0,?f0) & succeeds nat(?d) & succeeds nat(?a) =>
+         (ex i: succeeds ipl_f(?f0,?d,?a,?i))))) by theorem(ipl_f:existence),
+    all [d,a]: succeeds nat(?d) & succeeds nat(?a) =>
+      (ex i: succeeds ipl_f(?f,?d,?a,?i)),
+    succeeds nat(s(0)) & succeeds nat(0),
+    succeeds nat(s(0)) & succeeds nat(0) =>
+      (ex i: succeeds ipl_f(?f,s(0),0,?i)),
+    ex i: succeeds ipl_f(?f,s(0),0,?i),
+    exist(i,
+     succeeds ipl_f(?f,s(0),0,?i),
+     [succeeds ipl(t(?x,?f),?i) by completion,
+      ex i: succeeds ipl(t(?x,?f),?i)],
+     ex i: succeeds ipl(?t,?i))],
+   ex i: succeeds ipl(?t,?i))],
+ ex i: succeeds ipl(?t,?i))
+).
+
+:- bye(p71).

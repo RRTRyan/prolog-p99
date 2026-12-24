@@ -1,0 +1,253 @@
+/* p63.pr — Formal proofs for P63: Construct a complete binary tree */
+
+:- initialize.
+
+:- tex_file($(tmp)/p63).
+:- thm_file($(tmp)/p63).
+
+:- needs_gr($(tmp)/p63).
+:- needs_gr($(lib)/nat/nat).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/nat/nat).
+:- needs_thm($(lib)/list/list).
+
+% ============================================================
+% 1. nlist produces a list
+% ============================================================
+
+:- lemma(nlist:types,
+all [n,l]: succeeds nlist(?n,?l) => succeeds list(?l),
+induction(
+ [all [n,l]: succeeds nlist(?n,?l) => succeeds list(?l)],
+ [step([],
+   [],
+   succeeds list([]) by completion,
+   succeeds list([])),
+  step([n,l],
+   [succeeds list(?l),
+    succeeds nlist(?n,?l)],
+   [succeeds list([x|?l]) by completion],
+   succeeds list([x|?l]))])
+).
+
+% ============================================================
+% 2. nlist terminates
+% ============================================================
+
+:- lemma(nlist:termination,
+all [n,l]: succeeds nat(?n) => terminates nlist(?n,?l),
+[induction(
+ [all n: succeeds nat(?n) => (all l: terminates nlist(?n,?l))],
+ [step([],
+   [],
+   terminates nlist(0,?l) by completion,
+   all l: terminates nlist(0,?l)),
+  step([n],
+   [all l: terminates nlist(?n,?l),
+    succeeds nat(?n)],
+   terminates nlist(s(?n),?l) by completion,
+   all l: terminates nlist(s(?n),?l))]),
+ assume(succeeds nat(?n),
+  [all l: terminates nlist(?n,?l),
+   terminates nlist(?n,?l)],
+  terminates nlist(?n,?l))
+]).
+
+% ============================================================
+% 3. nils makes every hole a tree
+% ============================================================
+
+:- lemma(nils:btree,
+all q: succeeds nils(?q) =>
+  (all h: succeeds member(?h,?q) => succeeds btree(?h)),
+induction(
+ [all q: succeeds nils(?q) =>
+   (all h: succeeds member(?h,?q) => succeeds btree(?h))],
+ [step([],
+   [],
+   assume(succeeds member(?h,[]),
+    [def succeeds member(?h,[]) by completion],
+    succeeds btree(?h)),
+   all h: succeeds member(?h,[]) => succeeds btree(?h)),
+  step([hs],
+   [all h: succeeds member(?h,?hs) => succeeds btree(?h),
+    succeeds nils(?hs)],
+   assume(succeeds member(?h,[nil|?hs]),
+    [def succeeds member(?h,[nil|?hs]) by completion,
+     cases(
+      ?h = nil,
+      [succeeds btree(nil) by completion,
+       succeeds btree(?h)],
+      succeeds member(?h,?hs),
+      [all h: succeeds member(?h,?hs) => succeeds btree(?h),
+       succeeds member(?h,?hs) => succeeds btree(?h),
+       succeeds btree(?h)],
+      succeeds btree(?h))],
+    succeeds btree(?h)),
+   all h: succeeds member(?h,[nil|?hs]) => succeeds btree(?h))])
+).
+
+
+% ============================================================
+% 4. nils terminates on proper lists
+% ============================================================
+
+:- lemma(nils:termination,
+all q: succeeds list(?q) => terminates nils(?q),
+[induction(
+ [all q: succeeds list(?q) => terminates nils(?q)],
+ [step([],
+   [],
+   terminates nils([]) by completion,
+   terminates nils([])),
+  step([h,hs],
+   [terminates nils(?hs),
+    succeeds list(?hs)],
+   [def succeeds list([?h|?hs]) by completion,
+    terminates nils([?h|?hs]) by completion],
+   terminates nils([?h|?hs]))]),
+ assume(succeeds list(?q),
+  [all q: succeeds list(?q) => terminates nils(?q),
+   terminates nils(?q)],
+  terminates nils(?q))
+]).
+
+% ============================================================
+% 5. build_q terminates (induction on the list of nodes)
+% ============================================================
+
+:- lemma(build_q:termination,
+all [l,q]: succeeds list(?l) & succeeds list(?q) => terminates build_q(?l,?q),
+[induction(
+  [all l0: succeeds list(?l0) =>
+    (all q: succeeds list(?q) => terminates build_q(?l0,?q))],
+  [step([],
+    [],
+    assume(succeeds list(?q),
+     [terminates nils(?q) by lemma(nils:termination),
+      terminates build_q([],?q) by completion],
+     terminates build_q([],?q)),
+    all q: succeeds list(?q) => terminates build_q([],?q)),
+   step([x,l],
+    [all q: succeeds list(?q) => terminates build_q(?l,?q),
+     succeeds list(?l)],
+    assume(succeeds list(?q),
+     [assume(?q = [t(?x,?ll,?r)|?hs],
+       [succeeds list([t(?x,?ll,?r)|?hs]),
+        def succeeds list([t(?x,?ll,?r)|?hs]) by completion,
+        succeeds list(?hs),
+        terminates append(?hs,[?ll,?r],?q1) by lemma(append:termination:1),
+        assume(succeeds append(?hs,[?ll,?r],?q1),
+         [succeeds list([?ll,?r]) by lemma(list:2),
+          succeeds list(?q1) by lemma(append:types:2),
+          succeeds list(?q1) => terminates build_q(?l,?q1),
+          terminates build_q(?l,?q1)],
+         terminates build_q(?l,?q1)),
+        terminates (append(?hs,[?ll,?r],?q1) & build_q(?l,?q1))],
+       terminates (append(?hs,[?ll,?r],?q1) & build_q(?l,?q1))),
+      all [ll1,r1,hs1,q2]: ?q = [t(?x,?ll1,?r1)|?hs1] =>
+        terminates (append(?hs1,[?ll1,?r1],?q2) & build_q(?l,?q2)),
+      terminates build_q([?x|?l],?q) by completion],
+     terminates build_q([?x|?l],?q)),
+    all q: succeeds list(?q) => terminates build_q([?x|?l],?q))]),
+ assume(succeeds list(?l) & succeeds list(?q),
+  [all q: succeeds list(?q) => terminates build_q(?l,?q),
+   succeeds list(?q) => terminates build_q(?l,?q),
+   terminates build_q(?l,?q)],
+  terminates build_q(?l,?q))]
+).
+
+% ============================================================
+% 6. build_q fills every hole with a binary tree
+% ============================================================
+
+:- lemma(build_q:btree,
+all [l,q]: succeeds build_q(?l,?q) & succeeds list(?l) & succeeds list(?q) =>
+  (all h: succeeds member(?h,?q) => succeeds btree(?h)),
+[induction(
+  [all [l0,q]: succeeds build_q(?l0,?q) =>
+    succeeds list(?l0) => succeeds list(?q) =>
+    (all h: succeeds member(?h,?q) => succeeds btree(?h))],
+  [step([q],
+    [succeeds nils(?q)],
+    assume(succeeds list([]),
+     [assume(succeeds list(?q),
+       [all h: succeeds member(?h,?q) => succeeds btree(?h) by lemma(nils:btree)],
+       all h: succeeds member(?h,?q) => succeeds btree(?h))],
+     succeeds list(?q) =>
+       (all h: succeeds member(?h,?q) => succeeds btree(?h))),
+    succeeds list([]) => succeeds list(?q) =>
+      (all h: succeeds member(?h,?q) => succeeds btree(?h))),
+   step([x,xs,ll,r,hs,q1],
+    [succeeds list(?xs) => succeeds list(?q1) =>
+       (all h: succeeds member(?h,?q1) => succeeds btree(?h)),
+     succeeds append(?hs,[?ll,?r],?q1),
+     succeeds build_q(?xs,?q1)],
+    assume(succeeds list([?x|?xs]),
+     [def succeeds list([?x|?xs]) by completion,
+      succeeds list(?xs),
+      assume(succeeds list([t(?x,?ll,?r)|?hs]),
+       [succeeds list([?ll,?r]) by lemma(list:2),
+        succeeds list(?q1) by lemma(append:types:2),
+        succeeds list(?xs) => succeeds list(?q1) =>
+          (all h: succeeds member(?h,?q1) => succeeds btree(?h)),
+        all h: succeeds member(?h,?q1) => succeeds btree(?h),
+        assume(succeeds member(?h,[t(?x,?ll,?r)|?hs]),
+         [def succeeds member(?h,[t(?x,?ll,?r)|?hs]) by completion,
+          cases(
+           ?h = t(?x,?ll,?r),
+           [succeeds member(?ll,[?ll,?r]) by completion,
+            succeeds member(?ll,?q1) by lemma(append:member:2),
+            succeeds member(?ll,?q1) => succeeds btree(?ll),
+            succeeds btree(?ll),
+            succeeds member(?r,[?ll,?r]) by completion,
+            succeeds member(?r,?q1) by lemma(append:member:2),
+            succeeds member(?r,?q1) => succeeds btree(?r),
+            succeeds btree(?r),
+            succeeds btree(t(?x,?ll,?r)) by completion,
+            succeeds btree(?h)],
+           succeeds member(?h,?hs),
+           [succeeds member(?h,?q1) by lemma(append:member:1),
+            succeeds member(?h,?q1) => succeeds btree(?h),
+            succeeds btree(?h)],
+           succeeds btree(?h))],
+         succeeds btree(?h)),
+        all h: succeeds member(?h,[t(?x,?ll,?r)|?hs]) => succeeds btree(?h)],
+       all h: succeeds member(?h,[t(?x,?ll,?r)|?hs]) => succeeds btree(?h))],
+     succeeds list([t(?x,?ll,?r)|?hs]) =>
+       (all h: succeeds member(?h,[t(?x,?ll,?r)|?hs]) => succeeds btree(?h))),
+    succeeds list([?x|?xs]) => succeeds list([t(?x,?ll,?r)|?hs]) =>
+      (all h: succeeds member(?h,[t(?x,?ll,?r)|?hs]) => succeeds btree(?h)))]),
+ assume(succeeds build_q(?l,?q) & succeeds list(?l) & succeeds list(?q),
+  [all [l0,q]: succeeds build_q(?l0,?q) =>
+     succeeds list(?l0) => succeeds list(?q) =>
+     (all h: succeeds member(?h,?q) => succeeds btree(?h)),
+   succeeds build_q(?l,?q) & succeeds list(?l) & succeeds list(?q) =>
+     (all h: succeeds member(?h,?q) => succeeds btree(?h)),
+   all h: succeeds member(?h,?q) => succeeds btree(?h)],
+  all h: succeeds member(?h,?q) => succeeds btree(?h))]
+).
+
+% ============================================================
+% 7. complete_binary_tree builds a binary tree
+% ============================================================
+
+:- lemma(complete_binary_tree:types,
+all [n,t]: succeeds complete_binary_tree(?n,?t) => succeeds btree(?t),
+assume(succeeds complete_binary_tree(?n,?t),
+ [def succeeds complete_binary_tree(?n,?t) by completion,
+  ex l: succeeds nlist(?n,?l) & succeeds build_q(?l,[?t]),
+  exist(l, succeeds nlist(?n,?l) & succeeds build_q(?l,[?t]),
+   [succeeds nlist(?n,?l),
+    succeeds build_q(?l,[?t]),
+    succeeds list(?l) by lemma(nlist:types),
+    succeeds list([?t]) by lemma(list:1),
+    all h: succeeds member(?h,[?t]) => succeeds btree(?h) by lemma(build_q:btree),
+    succeeds member(?t,[?t]) by completion,
+    succeeds member(?t,[?t]) => succeeds btree(?t),
+    succeeds btree(?t)],
+   succeeds btree(?t))],
+ succeeds btree(?t))
+).
+
+:- bye(p63).

@@ -1,0 +1,538 @@
+/* p65.pr — Formal proofs for P65: Layout a binary tree (2) */
+
+:- initialize.
+
+:- tex_file($(tmp)/p65).
+:- thm_file($(tmp)/p65).
+
+:- needs_gr($(tmp)/p65).
+:- needs_gr($(lib)/nat/nat).
+:- needs_thm($(lib)/nat/nat).
+
+% ============================================================
+% 1. layout2 produces a positioned tree
+% ============================================================
+
+:- lemma(layout2:types,
+all [t,x,y,d,pt]: succeeds layout2(?t,?x,?y,?d,?pt) => succeeds ptree(?pt),
+induction(
+ [all [t,x,y,d,pt]: succeeds layout2(?t,?x,?y,?d,?pt) =>
+   succeeds ptree(?pt)],
+ [step([x,y,d],
+   [],
+   succeeds ptree(nil) by completion,
+   succeeds ptree(nil)),
+  step([w,l,r,x,y,d,pl,pr,d2,xl,xr],
+   [succeeds ptree(?pl),
+    succeeds ptree(?pr),
+    succeeds half(?d,?d2),
+    succeeds minus(?x,?d2,?xl),
+    succeeds plus(?x,?d2,?xr),
+    succeeds layout2(?l,?xl,s(?y),?d2,?pl),
+    succeeds layout2(?r,?xr,s(?y),?d2,?pr)],
+   succeeds ptree(t(?w,?x,?y,?pl,?pr)) by completion,
+   succeeds ptree(t(?w,?x,?y,?pl,?pr)))])
+).
+
+% ============================================================
+% 2. Arithmetic helpers: half
+% ============================================================
+
+:- lemma(half:types,
+all [d,h]: succeeds half(?d,?h) => succeeds nat(?h),
+induction(
+ [all [d,h]: succeeds half(?d,?h) => succeeds nat(?h)],
+ [step([],[],[],succeeds nat(0)),
+  step([],[],[],succeeds nat(0)),
+  step([n,h],
+   [succeeds nat(?h),
+    succeeds half(?n,?h)],
+   [],
+   succeeds nat(s(?h)))])
+).
+
+:- lemma(half:termination,
+all [d,h]: succeeds nat(?d) => terminates half(?d,?h),
+[induction(
+  [all d: succeeds nat(?d) =>
+    (all h: terminates half(?d,?h)) & (all h: terminates half(s(?d),?h))],
+  [step([],
+    [],
+    [terminates half(0,?h) by completion,
+     all h: terminates half(0,?h),
+     terminates half(s(0),?h) by completion,
+     all h: terminates half(s(0),?h)],
+    (all h: terminates half(0,?h)) & (all h: terminates half(s(0),?h))),
+   step([d],
+    [(all h: terminates half(?d,?h)) & (all h: terminates half(s(?d),?h)),
+     succeeds nat(?d)],
+    [all h: terminates half(?d,?h),
+     all h: terminates half(s(?d),?h),
+     all h0: ?h = s(?h0) => terminates half(?d,?h0),
+     terminates half(s(s(?d)),?h) by completion,
+     all h: terminates half(s(s(?d)),?h)],
+    (all h: terminates half(s(?d),?h)) & (all h: terminates half(s(s(?d)),?h)))]),
+ assume(succeeds nat(?d),
+  [(all h: terminates half(?d,?h)) & (all h: terminates half(s(?d),?h)),
+   all h: terminates half(?d,?h),
+   terminates half(?d,?h)],
+  terminates half(?d,?h))]
+).
+
+% ============================================================
+% 3. Arithmetic helpers: minus, plus, pow2
+% ============================================================
+
+:- lemma(minus:types,
+all [x,d,xl]: succeeds minus(?x,?d,?xl) & succeeds nat(?x) => succeeds nat(?xl),
+assume(succeeds minus(?x,?d,?xl) & succeeds nat(?x),
+ [def succeeds minus(?x,?d,?xl) by completion,
+  succeeds plus(?d,?xl,?x),
+  succeeds plus(?d,?xl,?x) & succeeds nat(?x),
+  succeeds nat(?xl) by lemma(plus:types:3)],
+ succeeds nat(?xl))
+).
+
+:- lemma(minus:termination,
+all [x,d,xl]: succeeds nat(?x) & succeeds nat(?d) => terminates minus(?x,?d,?xl),
+assume(succeeds nat(?x) & succeeds nat(?d),
+ [terminates plus(?d,?xl,?x) by lemma(plus:termination:1),
+  terminates minus(?x,?d,?xl) by completion],
+ terminates minus(?x,?d,?xl))
+).
+
+:- lemma(pow2:types,
+all [n,p]: succeeds pow2(?n,?p) => succeeds nat(?p),
+induction(
+ [all [n,p]: succeeds pow2(?n,?p) => succeeds nat(?p)],
+ [step([],[],[],succeeds nat(s(0))),
+  step([n,p,p0],
+   [succeeds nat(?p0),
+    succeeds pow2(?n,?p0),
+    succeeds plus(?p0,?p0,?p)],
+   [succeeds plus(?p0,?p0,?p) & succeeds nat(?p0),
+    succeeds nat(?p) by lemma(plus:types:2)],
+   succeeds nat(?p))])
+).
+
+:- lemma(pow2:termination,
+all [n,p]: succeeds nat(?n) => terminates pow2(?n,?p),
+[induction(
+  [all n: succeeds nat(?n) => (all p: terminates pow2(?n,?p))],
+  [step([],
+    [],
+    terminates pow2(0,?p) by completion,
+    all p: terminates pow2(0,?p)),
+   step([n],
+    [all p: terminates pow2(?n,?p),
+     succeeds nat(?n)],
+    [terminates pow2(?n,?p0),
+     assume(succeeds pow2(?n,?p0),
+      [succeeds nat(?p0) by lemma(pow2:types),
+       terminates plus(?p0,?p0,?p) by lemma(plus:termination:1)],
+      terminates plus(?p0,?p0,?p)),
+     terminates (pow2(?n,?p0) & plus(?p0,?p0,?p)),
+     terminates pow2(s(?n),?p) by completion],
+    all p: terminates pow2(s(?n),?p))]),
+ assume(succeeds nat(?n),
+  [all p: terminates pow2(?n,?p),
+   terminates pow2(?n,?p)],
+  terminates pow2(?n,?p))]
+).
+
+:- lemma(max:types,
+all [x,y,z]: succeeds max(?x,?y,?z) & succeeds nat(?x) & succeeds nat(?y) =>
+ succeeds nat(?z),
+assume(succeeds max(?x,?y,?z) & succeeds nat(?x) & succeeds nat(?y),
+ [def succeeds max(?x,?y,?z) by completion,
+  (?z = ?x & succeeds leq(?y,?x)) \/ (?z = ?y & succeeds leq(?x,?y)),
+  cases(?z = ?x & succeeds leq(?y,?x),
+   [?z = ?x,
+    succeeds nat(?z)],
+   ?z = ?y & succeeds leq(?x,?y),
+   [?z = ?y,
+    succeeds nat(?z)],
+   succeeds nat(?z))],
+ succeeds nat(?z))
+).
+
+:- lemma(leq:termination,
+all [x,y]: succeeds nat(?x) => terminates leq(?x,?y),
+[induction(
+  [all x: succeeds nat(?x) => (all y: terminates leq(?x,?y))],
+  [step([],
+    [],
+    terminates leq(0,?y) by completion,
+    all y: terminates leq(0,?y)),
+   step([x],
+    [all y: terminates leq(?x,?y),
+     succeeds nat(?x)],
+    [all y0: ?y = s(?y0) => terminates leq(?x,?y0),
+     terminates leq(s(?x),?y) by completion],
+    all y: terminates leq(s(?x),?y))]),
+ assume(succeeds nat(?x),
+  [all y: terminates leq(?x,?y),
+   terminates leq(?x,?y)],
+  terminates leq(?x,?y))]
+).
+
+:- lemma(max:termination,
+all [x,y,z]: succeeds nat(?x) & succeeds nat(?y) => terminates max(?x,?y,?z),
+assume(succeeds nat(?x) & succeeds nat(?y),
+ [terminates leq(?y,?x) by lemma(leq:termination),
+  terminates leq(?x,?y) by lemma(leq:termination),
+  terminates max(?x,?y,?z) by completion],
+ terminates max(?x,?y,?z))
+).
+
+% ============================================================
+% 4. Height
+% ============================================================
+
+:- lemma(height:types,
+all [t,h]: succeeds height(?t,?h) => succeeds nat(?h),
+induction(
+ [all [t,h]: succeeds height(?t,?h) => succeeds nat(?h)],
+ [step([],[],[],succeeds nat(0)),
+  step([w,l,r,m,hl,hr],
+   [succeeds nat(?hl),
+    succeeds nat(?hr),
+    succeeds height(?l,?hl),
+    succeeds height(?r,?hr),
+    succeeds max(?hl,?hr,?m)],
+   [succeeds max(?hl,?hr,?m) & succeeds nat(?hl) & succeeds nat(?hr),
+    succeeds nat(?m) by lemma(max:types),
+    succeeds nat(s(?m))],
+   succeeds nat(s(?m)))])
+).
+
+:- lemma(height:termination,
+all [t,h]: succeeds btree(?t) => terminates height(?t,?h),
+[induction(
+  [all t: succeeds btree(?t) => (all h: terminates height(?t,?h))],
+  [step([],
+    [],
+    terminates height(nil,?h) by completion,
+    all h: terminates height(nil,?h)),
+   step([w,l,r],
+    [all h: terminates height(?l,?h),
+     all h: terminates height(?r,?h),
+     succeeds btree(?l),
+     succeeds btree(?r)],
+    [terminates height(?l,?hl),
+     assume(succeeds height(?l,?hl),
+      [succeeds nat(?hl) by lemma(height:types),
+       terminates height(?r,?hr),
+       assume(succeeds height(?r,?hr),
+        [succeeds nat(?hr) by lemma(height:types),
+         terminates max(?hl,?hr,?m) by lemma(max:termination)],
+        terminates max(?hl,?hr,?m)),
+       terminates (height(?r,?hr) & max(?hl,?hr,?m))],
+      terminates (height(?r,?hr) & max(?hl,?hr,?m))),
+     terminates (height(?l,?hl) & height(?r,?hr) & max(?hl,?hr,?m)),
+     terminates height(t(?w,?l,?r),?h) by completion],
+    all h: terminates height(t(?w,?l,?r),?h))]),
+ assume(succeeds btree(?t),
+  [all h: terminates height(?t,?h),
+   terminates height(?t,?h)],
+  terminates height(?t,?h))]
+).
+
+% ============================================================
+% 5. Termination of layout2
+% ============================================================
+
+:- lemma(layout2:termination,
+all t: succeeds btree(?t) =>
+  (all [x,y,d,pt]: succeeds nat(?x) & succeeds nat(?y) & succeeds nat(?d) =>
+    terminates layout2(?t,?x,?y,?d,?pt)),
+[induction(
+  [all t: succeeds btree(?t) =>
+    (all [x,y,d,pt]: succeeds nat(?x) & succeeds nat(?y) & succeeds nat(?d) =>
+      terminates layout2(?t,?x,?y,?d,?pt))],
+  [step([],
+    [],
+    assume(succeeds nat(?x) & succeeds nat(?y) & succeeds nat(?d),
+     terminates layout2(nil,?x,?y,?d,?pt) by completion,
+     terminates layout2(nil,?x,?y,?d,?pt)),
+    all [x,y,d,pt]: succeeds nat(?x) & succeeds nat(?y) & succeeds nat(?d) =>
+      terminates layout2(nil,?x,?y,?d,?pt)),
+   step([w,l,r],
+    [all [x,y,d,pt]: succeeds nat(?x) & succeeds nat(?y) & succeeds nat(?d) =>
+      terminates layout2(?l,?x,?y,?d,?pt),
+     all [x,y,d,pt]: succeeds nat(?x) & succeeds nat(?y) & succeeds nat(?d) =>
+      terminates layout2(?r,?x,?y,?d,?pt),
+     succeeds btree(?l),
+     succeeds btree(?r)],
+    [assume(succeeds nat(?x) & succeeds nat(?y) & succeeds nat(?d),
+     [terminates half(?d,?d2) by lemma(half:termination),
+      assume(succeeds half(?d,?d2),
+       [succeeds nat(?d2) by lemma(half:types),
+        succeeds nat(s(?y)) by completion,
+        terminates minus(?x,?d2,?xl) by lemma(minus:termination),
+        assume(succeeds minus(?x,?d2,?xl),
+         [succeeds nat(?xl) by lemma(minus:types),
+          terminates plus(?x,?d2,?xr) by lemma(plus:termination:1),
+          assume(succeeds plus(?x,?d2,?xr),
+           [succeeds nat(?xr) by lemma(plus:types:2),
+            terminates layout2(?l,?xl,s(?y),?d2,?pl),
+            terminates layout2(?r,?xr,s(?y),?d2,?pr)],
+           terminates (layout2(?l,?xl,s(?y),?d2,?pl) &
+             layout2(?r,?xr,s(?y),?d2,?pr))),
+          terminates (plus(?x,?d2,?xr) &
+            layout2(?l,?xl,s(?y),?d2,?pl) &
+            layout2(?r,?xr,s(?y),?d2,?pr))],
+         terminates (plus(?x,?d2,?xr) &
+           layout2(?l,?xl,s(?y),?d2,?pl) &
+           layout2(?r,?xr,s(?y),?d2,?pr))),
+        terminates (minus(?x,?d2,?xl) &
+          plus(?x,?d2,?xr) &
+          layout2(?l,?xl,s(?y),?d2,?pl) &
+          layout2(?r,?xr,s(?y),?d2,?pr))],
+       terminates (minus(?x,?d2,?xl) &
+         plus(?x,?d2,?xr) &
+         layout2(?l,?xl,s(?y),?d2,?pl) &
+         layout2(?r,?xr,s(?y),?d2,?pr))),
+     terminates (half(?d,?d2) &
+       minus(?x,?d2,?xl) &
+       plus(?x,?d2,?xr) &
+       layout2(?l,?xl,s(?y),?d2,?pl) &
+       layout2(?r,?xr,s(?y),?d2,?pr)),
+      terminates layout2(t(?w,?l,?r),?x,?y,?d,?pt) by completion],
+     terminates layout2(t(?w,?l,?r),?x,?y,?d,?pt))],
+    (all [x1,y1,d1,pt1]: succeeds nat(?x1) & succeeds nat(?y1) & succeeds nat(?d1) =>
+      terminates layout2(t(?w,?l,?r),?x1,?y1,?d1,?pt1)))])]).
+
+
+% ============================================================
+% 6. Termination of layout_binary_tree
+% ============================================================
+
+:- lemma(layout_binary_tree:termination,
+all [t,pt]: succeeds btree(?t) => terminates layout_binary_tree(?t,?pt),
+[induction(
+  [all t: succeeds btree(?t) => (all pt: terminates layout_binary_tree(?t,?pt))],
+  [step([],
+    [],
+    terminates layout_binary_tree(nil,?pt) by completion,
+    all pt: terminates layout_binary_tree(nil,?pt)),
+   step([w,l,r],
+    [all pt: terminates layout_binary_tree(?l,?pt),
+     all pt: terminates layout_binary_tree(?r,?pt),
+     succeeds btree(?l),
+     succeeds btree(?r)],
+    [terminates height(t(?w,?l,?r),s(?h0)) by lemma(height:termination),
+     assume(succeeds height(t(?w,?l,?r),s(?h0)),
+      [succeeds nat(s(?h0)) by lemma(height:types),
+       def succeeds nat(s(?h0)) by completion,
+       succeeds nat(?h0),
+       terminates pow2(?h0,?d0) by lemma(pow2:termination),
+       assume(succeeds pow2(?h0,?d0),
+        [succeeds nat(?d0) by lemma(pow2:types),
+         succeeds nat(s(0)) by completion,
+         succeeds btree(t(?w,?l,?r)) by completion,
+         succeeds btree(t(?w,?l,?r)) & succeeds nat(?d0) &
+           succeeds nat(s(0)) & succeeds nat(?d0),
+         terminates layout2(t(?w,?l,?r),?d0,s(0),?d0,?pt) by
+           lemma(layout2:termination)],
+        terminates layout2(t(?w,?l,?r),?d0,s(0),?d0,?pt)),
+       terminates (pow2(?h0,?d0) & layout2(t(?w,?l,?r),?d0,s(0),?d0,?pt))],
+      terminates (pow2(?h0,?d0) & layout2(t(?w,?l,?r),?d0,s(0),?d0,?pt))),
+     terminates (height(t(?w,?l,?r),s(?h0)) &
+       pow2(?h0,?d0) & layout2(t(?w,?l,?r),?d0,s(0),?d0,?pt)),
+     terminates layout_binary_tree(t(?w,?l,?r),?pt) by completion],
+    all pt: terminates layout_binary_tree(t(?w,?l,?r),?pt))])
+]).
+
+% ============================================================
+% 7. The grid invariant: children at X-D/2 and X+D/2,
+%    the offset halved at every level
+% ============================================================
+
+:- lemma(layout2:grid,
+all [t,x,y,d,pt]: succeeds layout2(?t,?x,?y,?d,?pt) =>
+  succeeds grid(?pt,?y,?d,?x),
+induction(
+ [all [t,x,y,d,pt]: succeeds layout2(?t,?x,?y,?d,?pt) =>
+   succeeds grid(?pt,?y,?d,?x)],
+ [step([x,y,d],
+   [],
+   succeeds grid(nil,?y,?d,?x) by completion,
+   succeeds grid(nil,?y,?d,?x)),
+  step([w,l,r,x,y,d,pl,pr,d2,xl,xr],
+   [succeeds grid(?pl,s(?y),?d2,?xl),
+    succeeds grid(?pr,s(?y),?d2,?xr),
+    succeeds half(?d,?d2),
+    succeeds minus(?x,?d2,?xl),
+    succeeds plus(?x,?d2,?xr),
+    succeeds layout2(?l,?xl,s(?y),?d2,?pl),
+    succeeds layout2(?r,?xr,s(?y),?d2,?pr)],
+   succeeds grid(t(?w,?x,?y,?pl,?pr),?y,?d,?x) by completion,
+   succeeds grid(t(?w,?x,?y,?pl,?pr),?y,?d,?x))])
+).
+
+% ============================================================
+% 8. Halving powers of two: the offset halves at each level
+% ============================================================
+
+:- lemma(half:uniqueness,
+all [d,h1,h2]: succeeds half(?d,?h1) & succeeds half(?d,?h2) => ?h1 = ?h2,
+induction(
+ [all [d,h1]: succeeds half(?d,?h1) =>
+   (all h2: succeeds half(?d,?h2) => ?h1 = ?h2)],
+ [step([],
+   [],
+   assume(succeeds half(0,?h2),
+    [def succeeds half(0,?h2) by completion,
+     ?h2 = 0],
+    0 = ?h2),
+   all h2: succeeds half(0,?h2) => 0 = ?h2),
+  step([],
+   [],
+   assume(succeeds half(s(0),?h2),
+    [def succeeds half(s(0),?h2) by completion,
+     ?h2 = 0],
+    0 = ?h2),
+   all h2: succeeds half(s(0),?h2) => 0 = ?h2),
+  step([n,h],
+   [all h2: succeeds half(?n,?h2) => ?h = ?h2,
+    succeeds half(?n,?h)],
+   assume(succeeds half(s(s(?n)),?h2),
+    [def succeeds half(s(s(?n)),?h2) by completion,
+     ex h3: ?h2 = s(?h3) & succeeds half(?n,?h3),
+     exist(h3,
+      ?h2 = s(?h3) & succeeds half(?n,?h3),
+      [succeeds half(?n,?h3) => ?h = ?h3,
+       ?h = ?h3,
+       s(?h) = s(?h3),
+       ?h2 = s(?h3),
+       s(?h) = ?h2],
+      s(?h) = ?h2)],
+    s(?h) = ?h2),
+   all h2: succeeds half(s(s(?n)),?h2) => s(?h) = ?h2)])
+).
+
+:- lemma(half:double,
+all p: succeeds nat(?p) => succeeds half(?p @+ ?p, ?p),
+[induction(
+ [all x: succeeds nat(?x) => succeeds half(?x @+ ?x, ?x)],
+ [step([],
+   [],
+   [0 @+ 0 = 0 by corollary(plus:zero),
+    succeeds half(0,0) by completion],
+   succeeds half(0 @+ 0, 0)),
+  step([x],
+   [succeeds half(?x @+ ?x, ?x),
+    succeeds nat(?x)],
+   [succeeds plus(?x,?x,?x @+ ?x) by existence(@+,2),
+    succeeds plus(s(?x),?x,s(?x @+ ?x)) by completion,
+    s(?x) @+ ?x = s(?x @+ ?x) by uniqueness(@+,2),
+    succeeds plus(?x,s(?x),?x @+ s(?x)) by existence(@+,2),
+    ?x @+ s(?x) = s(?x) @+ ?x by lemma(plus:successor),
+    succeeds plus(?x,s(?x),s(?x) @+ ?x),
+    succeeds plus(s(?x),s(?x),s(s(?x) @+ ?x)) by completion,
+    succeeds half(s(s(?x @+ ?x)), s(?x)) by completion,
+    s(s(?x @+ ?x)) = s(?x) @+ s(?x) by uniqueness(@+,2),
+    succeeds half(s(?x) @+ s(?x), s(?x))],
+   succeeds half(s(?x) @+ s(?x), s(?x)))]),
+ assume(succeeds nat(?p),
+  [all q: succeeds nat(?q) => succeeds half(?q @+ ?q, ?q),
+   succeeds nat(?p) => succeeds half(?p @+ ?p, ?p),
+   succeeds half(?p @+ ?p, ?p)],
+  succeeds half(?p @+ ?p, ?p))]
+).
+
+:- lemma(pow2:half,
+all [n,p,h]: succeeds pow2(s(?n),?p) & succeeds half(?p,?h) => succeeds pow2(?n,?h),
+assume(succeeds pow2(s(?n),?p) & succeeds half(?p,?h),
+ [def succeeds pow2(s(?n),?p) by completion,
+  ex p0: succeeds pow2(?n,?p0) & succeeds plus(?p0,?p0,?p),
+  exist(p0,
+   succeeds pow2(?n,?p0) & succeeds plus(?p0,?p0,?p),
+   [succeeds nat(?p0) by lemma(pow2:types),
+    ?p0 @+ ?p0 = ?p by uniqueness(@+,2),
+    succeeds half(?p0 @+ ?p0, ?p0) by lemma(half:double),
+    succeeds half(?p, ?p0),
+    succeeds half(?p, ?h),
+    ?h = ?p0 by lemma(half:uniqueness),
+    succeeds pow2(?n, ?p0),
+    succeeds pow2(?n, ?h)],
+   succeeds pow2(?n, ?h))],
+ succeeds pow2(?n,?h))
+).
+
+% ============================================================
+% 9. The slot-indexed column rule
+% ============================================================
+
+:- lemma(times:double,
+all [j,d2]: succeeds nat(?j) & succeeds nat(?d2) =>
+  ?j @* (?d2 @+ ?d2) = (?j @+ ?j) @* ?d2,
+assume(succeeds nat(?j) & succeeds nat(?d2),
+ [succeeds nat(?j @+ ?j) by corollary(plus:types),
+  ?j @* (?d2 @+ ?d2) = ?j @* ?d2 @+ ?j @* ?d2 by corollary(plus:times:distributive),
+  (?j @+ ?j) @* ?d2 = ?j @* ?d2 @+ ?j @* ?d2 by theorem(plus:times:distributive),
+  ?j @* (?d2 @+ ?d2) = ?j @* ?d2 @+ ?j @* ?d2 = (?j @+ ?j) @* ?d2],
+ ?j @* (?d2 @+ ?d2) = (?j @+ ?j) @* ?d2)
+).
+
+:- lemma(times:step:left,
+all [j2,d2,d,x,xl]:
+  succeeds nat(?j2) & succeeds nat(?d2) &
+  succeeds plus(?d2,?d2,?d) &
+  succeeds times(s(?j2),?d,?x) &
+  succeeds plus(?xl,?d2,?x) =>
+  succeeds times(s(?j2 @+ ?j2),?d2,?xl),
+assume(succeeds nat(?j2) & succeeds nat(?d2) &
+  succeeds plus(?d2,?d2,?d) &
+  succeeds times(s(?j2),?d,?x) &
+  succeeds plus(?xl,?d2,?x),
+ [succeeds nat(?d) by lemma(plus:types:2),
+  succeeds nat(s(?j2)) by completion,
+  succeeds nat(?j2 @+ ?j2) by corollary(plus:types),
+  succeeds nat(?x) by lemma(times:types:2),
+  s(?j2) @* ?d = ?x by uniqueness(@*,2),
+  s(?j2) @* ?d = ?d @+ ?j2 @* ?d by corollary(times:successor),
+  ?d2 @+ ?d2 = ?d by uniqueness(@+,2),
+  ?j2 @* ?d = ?j2 @* (?d2 @+ ?d2),
+  ?j2 @* (?d2 @+ ?d2) = ?j2 @* ?d2 @+ ?j2 @* ?d2 by corollary(plus:times:distributive),
+  (?j2 @+ ?j2) @* ?d2 = ?j2 @* ?d2 @+ ?j2 @* ?d2 by theorem(plus:times:distributive),
+  ?j2 @* ?d = (?j2 @+ ?j2) @* ?d2,
+  ?x = ?d @+ (?j2 @+ ?j2) @* ?d2,
+  ?x = (?d2 @+ ?d2) @+ (?j2 @+ ?j2) @* ?d2,
+  succeeds nat(?xl) by lemma(plus:types:1),
+  succeeds plus(?xl,?d2,?xl @+ ?d2) by existence(@+,2),
+  ?xl @+ ?d2 = ?x by uniqueness(@+,2),
+  ?xl @+ ?d2 = (?d2 @+ ?d2) @+ (?j2 @+ ?j2) @* ?d2,
+  s(?j2 @+ ?j2) @* ?d2 = ?d2 @+ (?j2 @+ ?j2) @* ?d2 by corollary(times:successor),
+  ?xl @+ ?d2 = (?d2 @+ ?d2) @+ (?j2 @+ ?j2) @* ?d2,
+  succeeds nat((?j2 @+ ?j2) @* ?d2) by corollary(times:types),
+  (?d2 @+ ?d2) @+ (?j2 @+ ?j2) @* ?d2 =
+    ?d2 @+ (?d2 @+ (?j2 @+ ?j2) @* ?d2) by theorem(plus:associative),
+  ?d2 @+ (?d2 @+ (?j2 @+ ?j2) @* ?d2) = ?d2 @+ s(?j2 @+ ?j2) @* ?d2,
+  ?xl @+ ?d2 = ?d2 @+ s(?j2 @+ ?j2) @* ?d2,
+  ?xl @+ ?d2 = ?d2 @+ ?xl by theorem(plus:commutative),
+  ?d2 @+ ?xl = ?d2 @+ s(?j2 @+ ?j2) @* ?d2,
+  ?xl = s(?j2 @+ ?j2) @* ?d2 by lemma(plus:injective:second),
+  succeeds times(s(?j2 @+ ?j2),?d2,s(?j2 @+ ?j2) @* ?d2) by existence(@*,2),
+  succeeds times(s(?j2 @+ ?j2),?d2,?xl)],
+ succeeds times(s(?j2 @+ ?j2),?d2,?xl))
+).
+
+:- lemma(plus:swap,
+all [a,b,c]: succeeds nat(?a) & succeeds nat(?b) & succeeds nat(?c) =>
+  (?a @+ ?b) @+ ?c = (?a @+ ?c) @+ ?b,
+assume(succeeds nat(?a) & succeeds nat(?b) & succeeds nat(?c),
+ [succeeds nat(?b @+ ?c) by corollary(plus:types),
+  succeeds nat(?a @+ ?c) by corollary(plus:types),
+  ?a @+ ?b @+ ?c = ?a @+ (?b @+ ?c) by theorem(plus:associative),
+  ?b @+ ?c = ?c @+ ?b by theorem(plus:commutative),
+  ?a @+ ?c @+ ?b = ?a @+ (?c @+ ?b) by theorem(plus:associative),
+  (?a @+ ?b) @+ ?c = ?a @+ (?b @+ ?c),
+  ?a @+ (?b @+ ?c) = ?a @+ (?c @+ ?b),
+  ?a @+ (?c @+ ?b) = ?a @+ ?c @+ ?b,
+  (?a @+ ?b) @+ ?c = ?a @+ ?c @+ ?b],
+ (?a @+ ?b) @+ ?c = (?a @+ ?c) @+ ?b)
+).
+
+:- bye(p65).

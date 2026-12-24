@@ -1,0 +1,329 @@
+/* p62.pr — Formal proofs for P62: Collect the internal nodes of a binary
+   tree in a list */
+
+:- initialize.
+
+:- tex_file($(tmp)/p62).
+:- thm_file($(tmp)/p62).
+
+:- needs_gr($(tmp)/p62).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/list/list).
+
+% ============================================================
+% 1. The result is a list
+% ============================================================
+
+:- lemma(internals:types,
+all [t,s]: succeeds internals(?t,?s) => succeeds list(?s),
+induction(
+ [all [t,s]: succeeds internals(?t,?s) => succeeds list(?s)],
+ [step([],
+   [],
+   succeeds list([]) by completion,
+   succeeds list([])),
+  step([x],
+   [],
+   succeeds list([]) by completion,
+   succeeds list([])),
+  step([x,ln,ll,lr,r,s,sl,sr],
+   [succeeds list(?sl),
+    succeeds list(?sr),
+    succeeds internals(t(?ln,?ll,?lr),?sl),
+    succeeds internals(?r,?sr),
+    succeeds append(?sl,?sr,?s)],
+   [succeeds list(?s) by lemma(append:types:2),
+    succeeds list([?x|?s]) by completion],
+   succeeds list([?x|?s])),
+  step([x,rn,rl,rr,sr],
+   [succeeds list(?sr),
+    succeeds internals(t(?rn,?rl,?rr),?sr)],
+   [succeeds list([?x|?sr]) by completion],
+   succeeds list([?x|?sr]))])
+).
+
+% ============================================================
+% 2. Shape of binary trees
+% ============================================================
+
+:- lemma(btree:shape,
+all t: succeeds btree(?t) =>
+  (?t = nil \/
+   (ex [node,l,r]: ?t = t(?node,?l,?r) &
+     succeeds btree(?l) & succeeds btree(?r))),
+assume(succeeds btree(?t),
+ [def succeeds btree(?t) by completion],
+ ?t = nil \/
+ (ex [node,l,r]: ?t = t(?node,?l,?r) &
+   succeeds btree(?l) & succeeds btree(?r)))
+).
+
+% ============================================================
+% 3. Empty tree and leaf cases
+% ============================================================
+
+:- lemma(internals:nil,
+all s: succeeds internals(nil,?s) => ?s = [],
+assume(succeeds internals(nil,?s),
+ [def succeeds internals(nil,?s) by completion],
+ ?s = [])
+).
+
+:- lemma(internals:leaf,
+all [x,s]: succeeds internals(t(?x,nil,nil),?s) => ?s = [],
+assume(succeeds internals(t(?x,nil,nil),?s),
+ [def succeeds internals(t(?x,nil,nil),?s) by completion],
+ ?s = [])
+).
+
+% ============================================================
+% 4. Uniqueness of the internal-node list
+% ============================================================
+
+:- lemma(internals:uniqueness,
+all [t,s1]: succeeds internals(?t,?s1) =>
+  (all q: succeeds internals(?t,?q) => ?s1 = ?q),
+induction(
+ [all [t,s1]: succeeds internals(?t,?s1) =>
+   (all q: succeeds internals(?t,?q) => ?s1 = ?q)],
+ [step([],
+   [],
+   assume(succeeds internals(nil,?q),
+    [def succeeds internals(nil,?q) by completion,
+     ?q = []],
+    [] = ?q),
+   all q: succeeds internals(nil,?q) => [] = ?q),
+  step([x],
+   [],
+   assume(succeeds internals(t(?x,nil,nil),?q),
+    [def succeeds internals(t(?x,nil,nil),?q) by completion,
+     ?q = []],
+    [] = ?q),
+   all q: succeeds internals(t(?x,nil,nil),?q) => [] = ?q),
+  step([x,ln,ll,lr,r,s,sl,sr],
+   [all q: succeeds internals(t(?ln,?ll,?lr),?q) => ?sl = ?q,
+    all q: succeeds internals(?r,?q) => ?sr = ?q,
+    succeeds internals(t(?ln,?ll,?lr),?sl),
+    succeeds internals(?r,?sr),
+    succeeds append(?sl,?sr,?s)],
+   assume(succeeds internals(t(?x,t(?ln,?ll,?lr),?r),?q),
+    [def succeeds internals(t(?x,t(?ln,?ll,?lr),?r),?q) by completion,
+     ex [s0,s4,s5]:
+       ?q = [?x|?s0] &
+       succeeds internals(t(?ln,?ll,?lr),?s4) &
+       succeeds internals(?r,?s5) &
+       succeeds append(?s4,?s5,?s0),
+     exist([s0,s4,s5],
+      ?q = [?x|?s0] &
+       succeeds internals(t(?ln,?ll,?lr),?s4) &
+       succeeds internals(?r,?s5) &
+       succeeds append(?s4,?s5,?s0),
+      [succeeds internals(t(?ln,?ll,?lr),?s4) => ?sl = ?s4,
+       ?sl = ?s4,
+       succeeds internals(?r,?s5) => ?sr = ?s5,
+       ?sr = ?s5,
+       succeeds append(?sl,?sr,?s0),
+       ?s = ?s0 by lemma(append:uniqueness),
+       [?x|?s0] = ?q,
+       [?x|?s] = [?x|?s0],
+       [?x|?s] = ?q],
+      [?x|?s] = ?q)],
+    [?x|?s] = ?q),
+   all q: succeeds internals(t(?x,t(?ln,?ll,?lr),?r),?q) => [?x|?s] = ?q),
+  step([x,rn,rl,rr,sr],
+   [all q: succeeds internals(t(?rn,?rl,?rr),?q) => ?sr = ?q,
+    succeeds internals(t(?rn,?rl,?rr),?sr)],
+   assume(succeeds internals(t(?x,nil,t(?rn,?rl,?rr)),?q),
+    [def succeeds internals(t(?x,nil,t(?rn,?rl,?rr)),?q) by completion,
+     ex s0: ?q = [?x|?s0] & succeeds internals(t(?rn,?rl,?rr),?s0),
+     exist(s0,
+      ?q = [?x|?s0] & succeeds internals(t(?rn,?rl,?rr),?s0),
+      [succeeds internals(t(?rn,?rl,?rr),?s0) => ?sr = ?s0,
+       ?sr = ?s0,
+       [?x|?s0] = ?q,
+       [?x|?sr] = [?x|?s0],
+       [?x|?sr] = ?q],
+      [?x|?sr] = ?q)],
+    [?x|?sr] = ?q),
+   all q: succeeds internals(t(?x,nil,t(?rn,?rl,?rr)),?q) =>
+     [?x|?sr] = ?q)])
+).
+
+% ============================================================
+% 5. Existence of the internal-node list
+% ============================================================
+
+:- lemma(internals:exists:leaf,
+all x: ex s: succeeds internals(t(?x,nil,nil),?s),
+[succeeds internals(t(?x,nil,nil),[]) by completion,
+ ex s: succeeds internals(t(?x,nil,nil),?s)]
+).
+
+:- lemma(internals:exists:right,
+all [x,rn,rl,rr,sr]: succeeds internals(t(?rn,?rl,?rr),?sr) =>
+  (ex s: succeeds internals(t(?x,nil,t(?rn,?rl,?rr)),?s)),
+assume(succeeds internals(t(?rn,?rl,?rr),?sr),
+ [succeeds internals(t(?x,nil,t(?rn,?rl,?rr)),[?x|?sr]) by completion,
+  ex s: succeeds internals(t(?x,nil,t(?rn,?rl,?rr)),?s)],
+ ex s: succeeds internals(t(?x,nil,t(?rn,?rl,?rr)),?s))
+).
+
+:- lemma(internals:exists:left,
+all [x,ln,ll,lr,r,sl,sr]:
+  succeeds internals(t(?ln,?ll,?lr),?sl) &
+  succeeds internals(?r,?sr) =>
+  (ex s: succeeds internals(t(?x,t(?ln,?ll,?lr),?r),?s)),
+assume(succeeds internals(t(?ln,?ll,?lr),?sl) & succeeds internals(?r,?sr),
+ [succeeds list(?sl) by lemma(internals:types),
+  ex s0: succeeds append(?sl,?sr,?s0) by lemma(append:existence),
+  exist(s0,
+   succeeds append(?sl,?sr,?s0),
+   [succeeds internals(t(?x,t(?ln,?ll,?lr),?r),[?x|?s0]) by completion,
+    ex s: succeeds internals(t(?x,t(?ln,?ll,?lr),?r),?s)],
+   ex s: succeeds internals(t(?x,t(?ln,?ll,?lr),?r),?s))],
+ ex s: succeeds internals(t(?x,t(?ln,?ll,?lr),?r),?s))
+).
+
+:- lemma(internals:existence,
+all t: succeeds btree(?t) => (ex s: succeeds internals(?t,?s)),
+induction(
+ [all t: succeeds btree(?t) => (ex s: succeeds internals(?t,?s))],
+ [step([],
+   [],
+   [succeeds internals(nil,[]) by completion,
+    ex s: succeeds internals(nil,?s)],
+   ex s: succeeds internals(nil,?s)),
+  step([node,l,r],
+   [ex s: succeeds internals(?l,?s),
+    ex s: succeeds internals(?r,?s),
+    succeeds btree(?l),
+    succeeds btree(?r)],
+   [?l = nil \/
+     (ex [ln,ll,lr]: ?l = t(?ln,?ll,?lr) &
+       succeeds btree(?ll) & succeeds btree(?lr)) by lemma(btree:shape),
+    cases(
+     ?l = nil,
+     [?r = nil \/
+       (ex [rn,rl,rr]: ?r = t(?rn,?rl,?rr) &
+         succeeds btree(?rl) & succeeds btree(?rr)) by lemma(btree:shape),
+      cases(
+       ?r = nil,
+       [ex s: succeeds internals(t(?node,nil,nil),?s)
+          by lemma(internals:exists:leaf),
+        ex s: succeeds internals(t(?node,?l,?r),?s)],
+       ex [rn,rl,rr]: ?r = t(?rn,?rl,?rr) &
+         succeeds btree(?rl) & succeeds btree(?rr),
+       [exist([rn,rl,rr],
+         ?r = t(?rn,?rl,?rr) & succeeds btree(?rl) & succeeds btree(?rr),
+         [ex s: succeeds internals(t(?rn,?rl,?rr),?s),
+          exist(sr,
+           succeeds internals(t(?rn,?rl,?rr),?sr),
+           [ex s: succeeds internals(t(?node,nil,t(?rn,?rl,?rr)),?s)
+              by lemma(internals:exists:right),
+            ex s: succeeds internals(t(?node,?l,?r),?s)],
+           ex s: succeeds internals(t(?node,?l,?r),?s))],
+         ex s: succeeds internals(t(?node,?l,?r),?s))],
+       ex s: succeeds internals(t(?node,?l,?r),?s)),
+      ex s: succeeds internals(t(?node,?l,?r),?s)],
+     ex [ln,ll,lr]: ?l = t(?ln,?ll,?lr) &
+       succeeds btree(?ll) & succeeds btree(?lr),
+     [exist([ln,ll,lr],
+       ?l = t(?ln,?ll,?lr) & succeeds btree(?ll) & succeeds btree(?lr),
+       [ex s: succeeds internals(t(?ln,?ll,?lr),?s),
+        exist(sl,
+         succeeds internals(t(?ln,?ll,?lr),?sl),
+         [ex s: succeeds internals(?r,?s),
+          exist(sr,
+           succeeds internals(?r,?sr),
+           [ex s: succeeds internals(t(?node,t(?ln,?ll,?lr),?r),?s)
+              by lemma(internals:exists:left),
+            ex s: succeeds internals(t(?node,?l,?r),?s)],
+           ex s: succeeds internals(t(?node,?l,?r),?s))],
+         ex s: succeeds internals(t(?node,?l,?r),?s))],
+       ex s: succeeds internals(t(?node,?l,?r),?s))],
+     ex s: succeeds internals(t(?node,?l,?r),?s))],
+   ex s: succeeds internals(t(?node,?l,?r),?s))])
+).
+
+% ============================================================
+% 6. Termination of internals/2 on binary trees
+% ============================================================
+
+:- lemma(internals:termination,
+all t: succeeds btree(?t) => (all s: terminates internals(?t,?s)),
+induction(
+ [all t: succeeds btree(?t) => (all s: terminates internals(?t,?s))],
+ [step([],
+   [],
+   [terminates internals(nil,?s) by completion,
+    all s: terminates internals(nil,?s)],
+   all s: terminates internals(nil,?s)),
+  step([node,l,r],
+   [all s: terminates internals(?l,?s),
+    all s: terminates internals(?r,?s),
+    succeeds btree(?l),
+    succeeds btree(?r)],
+   [?l = nil \/
+     (ex [ln,ll,lr]: ?l = t(?ln,?ll,?lr) &
+       succeeds btree(?ll) & succeeds btree(?lr)) by lemma(btree:shape),
+    cases(
+     ?l = nil,
+     [?r = nil \/
+       (ex [rn,rl,rr]: ?r = t(?rn,?rl,?rr) &
+         succeeds btree(?rl) & succeeds btree(?rr)) by lemma(btree:shape),
+      cases(
+       ?r = nil,
+       [terminates internals(t(?node,nil,nil),?s) by completion,
+        all s: terminates internals(t(?node,nil,nil),?s),
+        all s: terminates internals(t(?node,?l,?r),?s)],
+       ex [rn,rl,rr]: ?r = t(?rn,?rl,?rr) &
+         succeeds btree(?rl) & succeeds btree(?rr),
+       [exist([rn,rl,rr],
+         ?r = t(?rn,?rl,?rr) & succeeds btree(?rl) & succeeds btree(?rr),
+         [all s: terminates internals(?r,?s),
+          terminates internals(?r,?s1),
+          terminates internals(t(?rn,?rl,?rr),?s1),
+          assume(?s = [?node|?s1],
+           [terminates internals(t(?rn,?rl,?rr),?s1)],
+           terminates internals(t(?rn,?rl,?rr),?s1)),
+          all q: ?s = [?node|?q] => terminates internals(t(?rn,?rl,?rr),?q),
+          terminates internals(t(?node,nil,t(?rn,?rl,?rr)),?s) by completion,
+          all s: terminates internals(t(?node,nil,t(?rn,?rl,?rr)),?s),
+          all s: terminates internals(t(?node,?l,?r),?s)],
+         all s: terminates internals(t(?node,?l,?r),?s))],
+       all s: terminates internals(t(?node,?l,?r),?s)),
+      all s: terminates internals(t(?node,?l,?r),?s)],
+     ex [ln,ll,lr]: ?l = t(?ln,?ll,?lr) &
+       succeeds btree(?ll) & succeeds btree(?lr),
+     [exist([ln,ll,lr],
+       ?l = t(?ln,?ll,?lr) & succeeds btree(?ll) & succeeds btree(?lr),
+       [all s: terminates internals(?l,?s),
+        terminates internals(?l,?sl),
+        terminates internals(t(?ln,?ll,?lr),?sl),
+        assume(succeeds internals(t(?ln,?ll,?lr),?sl),
+         [succeeds list(?sl) by lemma(internals:types),
+          all s: terminates internals(?r,?s),
+          terminates internals(?r,?sr),
+          assume(succeeds internals(?r,?sr),
+           [succeeds list(?sr) by lemma(internals:types),
+            terminates append(?sl,?sr,?s0) by lemma(append:termination:1)],
+           terminates append(?sl,?sr,?s0)),
+          terminates (internals(?r,?sr) & append(?sl,?sr,?s0))],
+         terminates (internals(?r,?sr) & append(?sl,?sr,?s0))),
+        terminates (internals(t(?ln,?ll,?lr),?sl) &
+          internals(?r,?sr) & append(?sl,?sr,?s0)),
+        ?s = [?node|?s0] =>
+          terminates (internals(t(?ln,?ll,?lr),?sl) &
+            internals(?r,?sr) & append(?sl,?sr,?s0)),
+        all q: ?s = [?node|?q] =>
+          terminates (internals(t(?ln,?ll,?lr),?sl) &
+            internals(?r,?sr) & append(?sl,?sr,?q)),
+        terminates internals(t(?node,t(?ln,?ll,?lr),?r),?s) by completion,
+        all s: terminates internals(t(?node,t(?ln,?ll,?lr),?r),?s),
+        all s: terminates internals(t(?node,?l,?r),?s)],
+       all s: terminates internals(t(?node,?l,?r),?s))],
+     all s: terminates internals(t(?node,?l,?r),?s))],
+   all s: terminates internals(t(?node,?l,?r),?s))])
+).
+
+:- bye(p62).

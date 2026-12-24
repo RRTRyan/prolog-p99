@@ -1,0 +1,34 @@
+% Ground representation of p72.pl (library predicates omitted).
+% Multiway trees are t(X,F); forests are Prolog lists.
+
+:- assert_clauses(n(mtree,1),[
+ clause([n(mtree,1),[n(t,2),$(x),$(f)]],
+  [n(mforest,1),$(f)],
+  [x,f]/0)
+]).
+
+:- assert_clauses(n(mforest,1),[
+ clause([n(mforest,1),[n([],0)]],
+  [&],
+  []/0),
+ clause([n(mforest,1),[n('.',2),$(t),$(ts)]],
+  [&,[n(mtree,1),$(t)],[n(mforest,1),$(ts)]],
+  [t,ts]/0)
+]).
+
+:- assert_clauses(n(bottom_up,2),[
+ clause([n(bottom_up,2),[n(t,2),$(x),$(f)],$(s)],
+  [&,[n(bu_forest,2),$(f),$(fs)],
+     [n(append,3),$(fs),[n('.',2),$(x),[n([],0)]],$(s)]],
+  [x,f,s,fs]/0)
+]).
+
+:- assert_clauses(n(bu_forest,2),[
+ clause([n(bu_forest,2),[n([],0)],[n([],0)]],
+  [&],
+  []/0),
+ clause([n(bu_forest,2),[n('.',2),$(t),$(ts)],$(s)],
+  [&,[n(bottom_up,2),$(t),$(s1)],[n(bu_forest,2),$(ts),$(s2)],
+     [n(append,3),$(s1),$(s2),$(s)]],
+  [t,ts,s,s1,s2]/0)
+]).

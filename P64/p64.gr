@@ -1,0 +1,77 @@
+:- assert_clauses(n(btree,1),[
+ clause([n(btree,1),[n(nil,0)]],
+  [&],
+  []/0),
+ clause([n(btree,1),[n(t,3),$(w),$(l),$(r)]],
+  [&,[n(btree,1),$(l)],[n(btree,1),$(r)]],
+  [w,l,r]/0)
+]).
+
+:- assert_clauses(n(ptree,1),[
+ clause([n(ptree,1),[n(nil,0)]],
+  [&],
+  []/0),
+ clause([n(ptree,1),[n(t,5),$(w),$(x),$(y),$(l),$(r)]],
+  [&,[n(ptree,1),$(l)],[n(ptree,1),$(r)]],
+  [w,x,y,l,r]/0)
+]).
+
+:- assert_clauses(n(inorder_positions,2),[
+ clause([n(inorder_positions,2),[n(nil,0)],[n([],0)]],
+  [&],
+  []/0),
+ clause([n(inorder_positions,2),[n(t,5),$(w),$(x),$(y),$(l),$(r)],$(s)],
+  [&,[n(inorder_positions,2),$(l),$(sl)],
+     [n(inorder_positions,2),$(r),$(sr)],
+     [n(append,3),$(sl),[n('.',2),$(x),$(sr)],$(s)]],
+  [w,x,y,l,r,s,sl,sr]/0)
+]).
+
+:- assert_clauses(n(count,3),[
+ clause([n(count,3),$(x),[n([],0)],$(x)],
+  [&],
+  [x]/0),
+ clause([n(count,3),$(x0),[n('.',2),$(x0),$(l)],$(xend)],
+  [n(count,3),[n(s,1),$(x0)],$(l),$(xend)],
+  [x0,l,xend]/0)
+]).
+
+:- assert_clauses(n(depths,3),[
+ clause([n(depths,3),[n(nil,0)],$(y),[n([],0)]],
+  [&],
+  [y]/0),
+ clause([n(depths,3),[n(t,3),$(w),$(l),$(r)],$(y),$(d)],
+  [&,[n(depths,3),$(l),[n(s,1),$(y)],$(dl)],
+     [n(depths,3),$(r),[n(s,1),$(y)],$(dr)],
+     [n(append,3),$(dl),[n('.',2),$(y),$(dr)],$(d)]],
+  [w,l,r,y,d,dl,dr]/0)
+]).
+
+:- assert_clauses(n(depths_pt,2),[
+ clause([n(depths_pt,2),[n(nil,0)],[n([],0)]],
+  [&],
+  []/0),
+ clause([n(depths_pt,2),[n(t,5),$(w),$(x),$(y),$(l),$(r)],$(d)],
+  [&,[n(depths_pt,2),$(l),$(dl)],
+     [n(depths_pt,2),$(r),$(dr)],
+     [n(append,3),$(dl),[n('.',2),$(y),$(dr)],$(d)]],
+  [w,x,y,l,r,d,dl,dr]/0)
+]).
+
+:- assert_clauses(n(layout,5),[
+ clause([n(layout,5),[n(nil,0)],$(x),$(y),[n(nil,0)],$(x)],
+  [&],
+  [x,y]/0),
+ clause([n(layout,5),
+         [n(t,3),$(w),$(l),$(r)],$(x0),$(y),
+         [n(t,5),$(w),$(x1),$(y),$(pl),$(pr)],$(x2)],
+  [&,[n(layout,5),$(l),$(x0),[n(s,1),$(y)],$(pl),$(x1)],
+     [n(layout,5),$(r),[n(s,1),$(x1)],[n(s,1),$(y)],$(pr),$(x2)]],
+  [w,l,r,x0,y,x1,pl,pr,x2]/0)
+]).
+
+:- assert_clauses(n(layout_binary_tree,2),[
+ clause([n(layout_binary_tree,2),$(t),$(pt)],
+  [&,[n(layout,5),$(t),[n(s,1),[n(0,0)]],[n(s,1),[n(0,0)]],$(pt),$(xend)]],
+  [t,pt,xend]/0)
+]).

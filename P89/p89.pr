@@ -1,0 +1,285 @@
+/* p89.pr - Formal proofs for P89: bipartite graphs,
+   graph-term form graph(Nodes,Edges), undirected edges e(X,Y). */
+
+:- initialize.
+
+:- tex_file($(tmp)/p89).
+:- thm_file($(tmp)/p89).
+
+:- needs_gr($(tmp)/p89).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/list/list).
+
+% ============================================================
+% 1. A crossing edge has its endpoints in opposite parts
+% ============================================================
+
+:- lemma(cross:sound,
+all [x,y,a,b]: succeeds cross(?x,?y,?a,?b) =>
+ ((succeeds member(?x,?a) & succeeds member(?y,?b)) \/
+  (succeeds member(?x,?b) & succeeds member(?y,?a))),
+assume(succeeds cross(?x,?y,?a,?b),
+ [def succeeds cross(?x,?y,?a,?b) by completion],
+ ((succeeds member(?x,?a) & succeeds member(?y,?b)) \/
+  (succeeds member(?x,?b) & succeeds member(?y,?a))))
+).
+
+% ============================================================
+% 2. Every edge checked by crossing/3 crosses the partition
+% ============================================================
+
+:- lemma(crossing:crosses,
+all [es,a,b]: succeeds crossing(?es,?a,?b) =>
+ (all [x,y]: succeeds member(e(?x,?y),?es) => succeeds cross(?x,?y,?a,?b)),
+induction(
+ [all [es,a,b]: succeeds crossing(?es,?a,?b) =>
+   (all [x,y]: succeeds member(e(?x,?y),?es) => succeeds cross(?x,?y,?a,?b))],
+ [step([a,b],
+   [],
+   assume(succeeds member(e(?x,?y),[]),
+    [def succeeds member(e(?x,?y),[]) by completion, ff],
+    succeeds cross(?x,?y,?a,?b)),
+   all [x,y]: succeeds member(e(?x,?y),[]) => succeeds cross(?x,?y,?a,?b)),
+  step([x,y,es,a,b],
+   [all [x0,y0]: succeeds member(e(?x0,?y0),?es) => succeeds cross(?x0,?y0,?a,?b),
+    succeeds cross(?x,?y,?a,?b),
+    succeeds crossing(?es,?a,?b)],
+   assume(succeeds member(e(?x0,?y0),[e(?x,?y)|?es]),
+    [def succeeds member(e(?x0,?y0),[e(?x,?y)|?es]) by completion,
+     (?x0 = ?x & ?y0 = ?y) \/ succeeds member(e(?x0,?y0),?es),
+     cases(?x0 = ?x & ?y0 = ?y,
+      [?x0 = ?x,
+       ?y0 = ?y,
+       succeeds cross(?x0,?y0,?a,?b)],
+      succeeds member(e(?x0,?y0),?es),
+      [succeeds member(e(?x0,?y0),?es) => succeeds cross(?x0,?y0,?a,?b),
+       succeeds cross(?x0,?y0,?a,?b)],
+      succeeds cross(?x0,?y0,?a,?b))],
+    succeeds cross(?x0,?y0,?a,?b)),
+   all [x0,y0]: succeeds member(e(?x0,?y0),[e(?x,?y)|?es]) =>
+     succeeds cross(?x0,?y0,?a,?b))])
+).
+
+% ============================================================
+% 3. bipartite/3 decomposes into parts/3 and crossing/3
+% ============================================================
+
+:- lemma(bipartite:parts,
+all [g,a,b,ns,es]: succeeds bipartite(?g,?a,?b) & ?g = graph(?ns,?es) =>
+ (succeeds parts(?ns,?a,?b) & succeeds crossing(?es,?a,?b)),
+assume(succeeds bipartite(?g,?a,?b) & ?g = graph(?ns,?es),
+ [def succeeds bipartite(?g,?a,?b) by completion,
+  ex [ns0,es0]: ?g = graph(?ns0,?es0) & succeeds parts(?ns0,?a,?b) &
+   succeeds crossing(?es0,?a,?b),
+  exist([ns0,es0],
+   ?g = graph(?ns0,?es0) & succeeds parts(?ns0,?a,?b) &
+    succeeds crossing(?es0,?a,?b),
+   [graph(?ns,?es) = graph(?ns0,?es0),
+    ?ns = ?ns0,
+    ?es = ?es0,
+    succeeds parts(?ns0,?a,?b),
+    succeeds crossing(?es0,?a,?b),
+    succeeds parts(?ns,?a,?b) & succeeds crossing(?es,?a,?b)],
+   succeeds parts(?ns,?a,?b) & succeeds crossing(?es,?a,?b))],
+ succeeds parts(?ns,?a,?b) & succeeds crossing(?es,?a,?b))
+).
+
+% ============================================================
+% 4. Main soundness: every edge of a bipartite graph crosses
+% ============================================================
+
+:- lemma(bipartite:crosses,
+all [g,a,b,ns,es,x,y]: succeeds bipartite(?g,?a,?b) &
+ ?g = graph(?ns,?es) & succeeds member(e(?x,?y),?es) =>
+ ((succeeds member(?x,?a) & succeeds member(?y,?b)) \/
+  (succeeds member(?x,?b) & succeeds member(?y,?a))),
+assume(succeeds bipartite(?g,?a,?b) & ?g = graph(?ns,?es) &
+ succeeds member(e(?x,?y),?es),
+ [succeeds parts(?ns,?a,?b) & succeeds crossing(?es,?a,?b) by
+   lemma(bipartite:parts),
+  succeeds crossing(?es,?a,?b),
+  all [x0,y0]: succeeds member(e(?x0,?y0),?es) => succeeds cross(?x0,?y0,?a,?b)
+    by lemma(crossing:crosses),
+  succeeds member(e(?x,?y),?es) => succeeds cross(?x,?y,?a,?b),
+  succeeds cross(?x,?y,?a,?b),
+  ((succeeds member(?x,?a) & succeeds member(?y,?b)) \/
+   (succeeds member(?x,?b) & succeeds member(?y,?a))) by lemma(cross:sound)],
+ ((succeeds member(?x,?a) & succeeds member(?y,?b)) \/
+  (succeeds member(?x,?b) & succeeds member(?y,?a))))
+).
+
+% ============================================================
+% 5. parts/3 covers every node of the node list
+% ============================================================
+
+:- lemma(parts:cover,
+all [ns,a,b]: succeeds parts(?ns,?a,?b) =>
+ (all x: succeeds member(?x,?ns) =>
+   (succeeds member(?x,?a) \/ succeeds member(?x,?b))),
+induction(
+ [all [ns,a,b]: succeeds parts(?ns,?a,?b) =>
+   (all x: succeeds member(?x,?ns) =>
+     (succeeds member(?x,?a) \/ succeeds member(?x,?b)))],
+ [step([],
+   [],
+   assume(succeeds member(?x,[]),
+    [def succeeds member(?x,[]) by completion, ff],
+    succeeds member(?x,[]) \/ succeeds member(?x,[])),
+   all x: succeeds member(?x,[]) =>
+     (succeeds member(?x,[]) \/ succeeds member(?x,[]))),
+  step([x,xs,a,b],
+   [all x0: succeeds member(?x0,?xs) =>
+     (succeeds member(?x0,?a) \/ succeeds member(?x0,?b)),
+    succeeds parts(?xs,?a,?b)],
+   assume(succeeds member(?x0,[?x|?xs]),
+    [def succeeds member(?x0,[?x|?xs]) by completion,
+     ?x0 = ?x \/ succeeds member(?x0,?xs),
+     cases(?x0 = ?x,
+      [succeeds member(?x0,[?x|?a]) by completion,
+       succeeds member(?x0,[?x|?a]) \/ succeeds member(?x0,?b)],
+      succeeds member(?x0,?xs),
+      [succeeds member(?x0,?xs) =>
+        (succeeds member(?x0,?a) \/ succeeds member(?x0,?b)),
+       succeeds member(?x0,?a) \/ succeeds member(?x0,?b),
+       cases(succeeds member(?x0,?a),
+        [succeeds member(?x0,[?x|?a]) by completion,
+         succeeds member(?x0,[?x|?a]) \/ succeeds member(?x0,?b)],
+        succeeds member(?x0,?b),
+        [succeeds member(?x0,[?x|?a]) \/ succeeds member(?x0,?b)],
+        succeeds member(?x0,[?x|?a]) \/ succeeds member(?x0,?b))],
+      succeeds member(?x0,[?x|?a]) \/ succeeds member(?x0,?b))],
+    succeeds member(?x0,[?x|?a]) \/ succeeds member(?x0,?b)),
+   all x0: succeeds member(?x0,[?x|?xs]) =>
+     (succeeds member(?x0,[?x|?a]) \/ succeeds member(?x0,?b))),
+  step([x,xs,a,b],
+   [all x0: succeeds member(?x0,?xs) =>
+     (succeeds member(?x0,?a) \/ succeeds member(?x0,?b)),
+    succeeds parts(?xs,?a,?b)],
+   assume(succeeds member(?x0,[?x|?xs]),
+    [def succeeds member(?x0,[?x|?xs]) by completion,
+     ?x0 = ?x \/ succeeds member(?x0,?xs),
+     cases(?x0 = ?x,
+      [succeeds member(?x0,[?x|?b]) by completion,
+       succeeds member(?x0,?a) \/ succeeds member(?x0,[?x|?b])],
+      succeeds member(?x0,?xs),
+      [succeeds member(?x0,?xs) =>
+        (succeeds member(?x0,?a) \/ succeeds member(?x0,?b)),
+       succeeds member(?x0,?a) \/ succeeds member(?x0,?b),
+       cases(succeeds member(?x0,?b),
+        [succeeds member(?x0,[?x|?b]) by completion,
+         succeeds member(?x0,?a) \/ succeeds member(?x0,[?x|?b])],
+        succeeds member(?x0,?a),
+        [succeeds member(?x0,?a) \/ succeeds member(?x0,[?x|?b])],
+        succeeds member(?x0,?a) \/ succeeds member(?x0,[?x|?b]))],
+      succeeds member(?x0,?a) \/ succeeds member(?x0,[?x|?b]))],
+    succeeds member(?x0,?a) \/ succeeds member(?x0,[?x|?b])),
+   all x0: succeeds member(?x0,[?x|?xs]) =>
+     (succeeds member(?x0,?a) \/ succeeds member(?x0,[?x|?b])))])
+).
+
+% ============================================================
+% 6. Each part only contains nodes of the node list
+% ============================================================
+
+:- lemma(parts:member:left,
+all [ns,a,b]: succeeds parts(?ns,?a,?b) =>
+ (all x: succeeds member(?x,?a) => succeeds member(?x,?ns)),
+induction(
+ [all [ns,a,b]: succeeds parts(?ns,?a,?b) =>
+   (all x: succeeds member(?x,?a) => succeeds member(?x,?ns))],
+ [step([],
+   [],
+   assume(succeeds member(?x,[]),
+    [def succeeds member(?x,[]) by completion, ff],
+    succeeds member(?x,[])),
+   all x: succeeds member(?x,[]) => succeeds member(?x,[])),
+  step([x,xs,a,b],
+   [all x0: succeeds member(?x0,?a) => succeeds member(?x0,?xs),
+    succeeds parts(?xs,?a,?b)],
+   assume(succeeds member(?x0,[?x|?a]),
+    [def succeeds member(?x0,[?x|?a]) by completion,
+     ?x0 = ?x \/ succeeds member(?x0,?a),
+     cases(?x0 = ?x,
+      [succeeds member(?x0,[?x|?xs]) by completion],
+      succeeds member(?x0,?a),
+      [succeeds member(?x0,?a) => succeeds member(?x0,?xs),
+       succeeds member(?x0,?xs),
+       succeeds member(?x0,[?x|?xs]) by completion],
+      succeeds member(?x0,[?x|?xs]))],
+    succeeds member(?x0,[?x|?xs])),
+   all x0: succeeds member(?x0,[?x|?a]) => succeeds member(?x0,[?x|?xs])),
+  step([x,xs,a,b],
+   [all x0: succeeds member(?x0,?a) => succeeds member(?x0,?xs),
+    succeeds parts(?xs,?a,?b)],
+   assume(succeeds member(?x0,?a),
+    [succeeds member(?x0,?a) => succeeds member(?x0,?xs),
+     succeeds member(?x0,?xs),
+     succeeds member(?x0,[?x|?xs]) by completion],
+    succeeds member(?x0,[?x|?xs])),
+   all x0: succeeds member(?x0,?a) => succeeds member(?x0,[?x|?xs]))])
+).
+
+:- lemma(parts:member:right,
+all [ns,a,b]: succeeds parts(?ns,?a,?b) =>
+ (all x: succeeds member(?x,?b) => succeeds member(?x,?ns)),
+induction(
+ [all [ns,a,b]: succeeds parts(?ns,?a,?b) =>
+   (all x: succeeds member(?x,?b) => succeeds member(?x,?ns))],
+ [step([],
+   [],
+   assume(succeeds member(?x,[]),
+    [def succeeds member(?x,[]) by completion, ff],
+    succeeds member(?x,[])),
+   all x: succeeds member(?x,[]) => succeeds member(?x,[])),
+  step([x,xs,a,b],
+   [all x0: succeeds member(?x0,?b) => succeeds member(?x0,?xs),
+    succeeds parts(?xs,?a,?b)],
+   assume(succeeds member(?x0,?b),
+    [succeeds member(?x0,?b) => succeeds member(?x0,?xs),
+     succeeds member(?x0,?xs),
+     succeeds member(?x0,[?x|?xs]) by completion],
+    succeeds member(?x0,[?x|?xs])),
+   all x0: succeeds member(?x0,?b) => succeeds member(?x0,[?x|?xs])),
+  step([x,xs,a,b],
+   [all x0: succeeds member(?x0,?b) => succeeds member(?x0,?xs),
+    succeeds parts(?xs,?a,?b)],
+   assume(succeeds member(?x0,[?x|?b]),
+    [def succeeds member(?x0,[?x|?b]) by completion,
+     ?x0 = ?x \/ succeeds member(?x0,?b),
+     cases(?x0 = ?x,
+      [succeeds member(?x0,[?x|?xs]) by completion],
+      succeeds member(?x0,?b),
+      [succeeds member(?x0,?b) => succeeds member(?x0,?xs),
+       succeeds member(?x0,?xs),
+       succeeds member(?x0,[?x|?xs]) by completion],
+      succeeds member(?x0,[?x|?xs]))],
+    succeeds member(?x0,[?x|?xs])),
+   all x0: succeeds member(?x0,[?x|?b]) => succeeds member(?x0,[?x|?xs]))])
+).
+
+% ============================================================
+% 7. Every node of a bipartite graph lands in one of the parts
+% ============================================================
+
+:- lemma(bipartite:cover,
+all [g,a,b,ns,es]: succeeds bipartite(?g,?a,?b) & ?g = graph(?ns,?es) =>
+ (all x: succeeds member(?x,?ns) =>
+   (succeeds member(?x,?a) \/ succeeds member(?x,?b))),
+assume(succeeds bipartite(?g,?a,?b) & ?g = graph(?ns,?es),
+ [succeeds parts(?ns,?a,?b) & succeeds crossing(?es,?a,?b) by
+   lemma(bipartite:parts),
+  succeeds parts(?ns,?a,?b),
+  all x0: succeeds member(?x0,?ns) =>
+    (succeeds member(?x0,?a) \/ succeeds member(?x0,?b)) by lemma(parts:cover),
+  succeeds member(?x,?ns) =>
+    (succeeds member(?x,?a) \/ succeeds member(?x,?b)),
+  assume(succeeds member(?x,?ns),
+   [succeeds member(?x,?a) \/ succeeds member(?x,?b)],
+   succeeds member(?x,?a) \/ succeeds member(?x,?b)),
+  all x: succeeds member(?x,?ns) =>
+    (succeeds member(?x,?a) \/ succeeds member(?x,?b))],
+ all x: succeeds member(?x,?ns) =>
+   (succeeds member(?x,?a) \/ succeeds member(?x,?b)))
+).
+
+:- bye(p89).

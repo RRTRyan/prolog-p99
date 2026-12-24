@@ -1,0 +1,260 @@
+/* p66.pr — Formal proofs for P66: Layout a binary tree (3) */
+
+:- initialize.
+
+:- tex_file($(tmp)/p66).
+:- thm_file($(tmp)/p66).
+
+:- needs_gr($(tmp)/p66).
+:- needs_gr($(lib)/list/list).
+:- needs_gr($(lib)/nat/nat).
+:- needs_thm($(lib)/list/list).
+:- needs_thm($(lib)/nat/nat).
+
+% ============================================================
+% 1. The layout is a positioned tree
+% ============================================================
+
+:- lemma(layout:types,
+all [t,c,y,pt,c2]: succeeds layout(?t,?c,?y,?pt,?c2) => succeeds ptree(?pt),
+induction(
+ [all [t,c,y,pt,c2]: succeeds layout(?t,?c,?y,?pt,?c2) =>
+   succeeds ptree(?pt)],
+ [step([c,y],
+   [],
+   succeeds ptree(nil) by completion,
+   succeeds ptree(nil)),
+  step([w,l,r,c0,dep,col,pl,pr,c2,c1,cc],
+   [succeeds ptree(?pl),
+    succeeds ptree(?pr),
+    succeeds layout(?l,?c0,s(?dep),?pl,?c1),
+    succeeds plus(?c1,?c1,?cc),
+    succeeds pred(?cc,?col),
+    succeeds layout(?r,s(?c1),s(?dep),?pr,?c2)],
+   succeeds ptree(t(?w,?col,?dep,?pl,?pr)) by completion,
+   succeeds ptree(t(?w,?col,?dep,?pl,?pr)))])
+).
+
+% ============================================================
+% 2. The arithmetic helpers
+% ============================================================
+
+:- lemma(pred:types,
+all [x,y]: succeeds pred(?x,?y) & succeeds nat(?x) => succeeds nat(?y),
+assume(succeeds pred(?x,?y) & succeeds nat(?x),
+ [def succeeds pred(?x,?y) by completion,
+  ?x = s(?y),
+  def succeeds nat(s(?y)) by completion,
+  succeeds nat(?y)],
+ succeeds nat(?y))
+).
+
+:- lemma(pred:termination,
+all [x,y]: terminates pred(?x,?y),
+terminates pred(?x,?y) by completion
+).
+
+% ============================================================
+% 3. The rank counter is a natural number
+% ============================================================
+
+:- lemma(layout:nat:counter,
+all [t,c0,y,pt,c2]: succeeds layout(?t,?c0,?y,?pt,?c2) =>
+  succeeds nat(?c0) => succeeds nat(?c2),
+induction(
+ [all [t,c0,y,pt,c2]: succeeds layout(?t,?c0,?y,?pt,?c2) =>
+   succeeds nat(?c0) => succeeds nat(?c2)],
+ [step([c,y],
+   [],
+   assume(succeeds nat(?c),
+    [succeeds nat(?c)],
+    succeeds nat(?c)),
+   succeeds nat(?c) => succeeds nat(?c)),
+  step([w,l,r,c0,dep,col,pl,pr,c2,c1,cc],
+   [succeeds nat(?c0) => succeeds nat(?c1),
+    succeeds nat(s(?c1)) => succeeds nat(?c2),
+    succeeds layout(?l,?c0,s(?dep),?pl,?c1),
+    succeeds plus(?c1,?c1,?cc),
+    succeeds pred(?cc,?col),
+    succeeds layout(?r,s(?c1),s(?dep),?pr,?c2)],
+   assume(succeeds nat(?c0),
+    [succeeds nat(?c1),
+     succeeds nat(?cc) by lemma(plus:types:2),
+     succeeds nat(?col) by lemma(pred:types),
+     succeeds nat(s(?c1)) by completion,
+     succeeds nat(?c2)],
+    succeeds nat(?c2)),
+   succeeds nat(?c0) => succeeds nat(?c2))])
+).
+
+% ============================================================
+% 4. Node count
+% ============================================================
+
+:- lemma(tree_size:types,
+all [t,n]: succeeds tree_size(?t,?n) => succeeds nat(?n),
+induction(
+ [all [t,n]: succeeds tree_size(?t,?n) => succeeds nat(?n)],
+ [step([],
+   [],
+   [succeeds nat(0) by completion],
+   succeeds nat(0)),
+  step([w,l,r,n,nl,nr],
+   [succeeds nat(?nl),
+    succeeds nat(?nr),
+    succeeds tree_size(?l,?nl),
+    succeeds tree_size(?r,?nr),
+    succeeds plus(?nl,?nr,?n)],
+   [succeeds nat(?n) by lemma(plus:types:2),
+    succeeds nat(s(?n)) by completion],
+   succeeds nat(s(?n)))])
+).
+
+:- lemma(tree_size:existence,
+all t: succeeds btree(?t) => (ex n: succeeds tree_size(?t,?n)),
+induction(
+ [all t: succeeds btree(?t) => (ex n: succeeds tree_size(?t,?n))],
+ [step([],
+   [],
+   [succeeds tree_size(nil,0) by completion,
+    ex n: succeeds tree_size(nil,?n)],
+   ex n: succeeds tree_size(nil,?n)),
+  step([w,l,r],
+   [ex n: succeeds tree_size(?l,?n),
+    ex n: succeeds tree_size(?r,?n),
+    succeeds btree(?l),
+    succeeds btree(?r)],
+   [ex n: succeeds tree_size(?l,?n),
+    exist(nl,
+     succeeds tree_size(?l,?nl),
+     [succeeds nat(?nl) by lemma(tree_size:types),
+      ex n: succeeds tree_size(?r,?n),
+      exist(nr,
+       succeeds tree_size(?r,?nr),
+       [succeeds nat(?nr) by lemma(tree_size:types),
+        succeeds plus(?nl,?nr,?nl @+ ?nr) by existence(@+,2),
+        succeeds tree_size(t(?w,?l,?r),s(?nl @+ ?nr)) by completion,
+        ex n: succeeds tree_size(t(?w,?l,?r),?n)],
+       ex n: succeeds tree_size(t(?w,?l,?r),?n))],
+     ex n: succeeds tree_size(t(?w,?l,?r),?n))],
+   ex n: succeeds tree_size(t(?w,?l,?r),?n))])
+).
+
+:- lemma(tree_size:uniqueness,
+all [t,n1,n2]: succeeds tree_size(?t,?n1) & succeeds tree_size(?t,?n2) =>
+  ?n1 = ?n2,
+[induction(
+  [all [t,n1]: succeeds tree_size(?t,?n1) =>
+    (all n2: succeeds tree_size(?t,?n2) => ?n1 = ?n2)],
+  [step([],
+    [],
+    assume(succeeds tree_size(nil,?n2),
+     [def succeeds tree_size(nil,?n2) by completion,
+      ?n2 = 0,
+      0 = ?n2],
+     0 = ?n2),
+    all n2: succeeds tree_size(nil,?n2) => 0 = ?n2),
+   step([w,l,r,n,nl,nr],
+    [all n2: succeeds tree_size(?l,?n2) => ?nl = ?n2,
+     all n2: succeeds tree_size(?r,?n2) => ?nr = ?n2,
+     succeeds tree_size(?l,?nl),
+     succeeds tree_size(?r,?nr),
+     succeeds plus(?nl,?nr,?n)],
+    assume(succeeds tree_size(t(?w,?l,?r),?n2),
+     [def succeeds tree_size(t(?w,?l,?r),?n2) by completion,
+      ex [mn,ml,mr]:
+        ?n2 = s(?mn) & succeeds tree_size(?l,?ml) &
+        succeeds tree_size(?r,?mr) & succeeds plus(?ml,?mr,?mn),
+      exist([mn,ml,mr],
+       ?n2 = s(?mn) & succeeds tree_size(?l,?ml) &
+        succeeds tree_size(?r,?mr) & succeeds plus(?ml,?mr,?mn),
+       [succeeds tree_size(?l,?ml) => ?nl = ?ml,
+        ?nl = ?ml,
+        succeeds tree_size(?r,?mr) => ?nr = ?mr,
+        ?nr = ?mr,
+        succeeds plus(?nl,?nr,?mn),
+        succeeds plus(?nl,?nr,?n) => ?mn = ?n by lemma(plus:uniqueness),
+        ?mn = ?n,
+        ?n2 = s(?mn) = s(?n)],
+       s(?n) = ?n2)],
+     s(?n) = ?n2),
+    all n2: succeeds tree_size(t(?w,?l,?r),?n2) => s(?n) = ?n2)]),
+ assume(succeeds tree_size(?t,?n1) & succeeds tree_size(?t,?n2),
+  [all n2: succeeds tree_size(?t,?n2) => ?n1 = ?n2,
+   succeeds tree_size(?t,?n2) => ?n1 = ?n2,
+   ?n1 = ?n2],
+  ?n1 = ?n2)]
+).
+
+% ============================================================
+% 5. The rank counter is the inorder rank: C2 = C0 + size(T)
+% ============================================================
+
+:- lemma(layout:rank,
+all [t,c0,y,pt,c2,n]: succeeds layout(?t,?c0,?y,?pt,?c2) &
+  succeeds tree_size(?t,?n) & succeeds nat(?c0) => ?c2 = ?c0 @+ ?n,
+induction(
+ [all [t,c0,y,pt,c2]: succeeds layout(?t,?c0,?y,?pt,?c2) =>
+   (all n: succeeds tree_size(?t,?n) & succeeds nat(?c0) =>
+     ?c2 = ?c0 @+ ?n)],
+ [step([c,y],
+   [],
+   assume(succeeds tree_size(nil,?n) & succeeds nat(?c),
+    [def succeeds tree_size(nil,?n) by completion,
+     ?n = 0,
+     ?c @+ ?n = ?c @+ 0,
+     ?c @+ 0 = ?c by lemma(plus:zero),
+     ?c @+ ?n = ?c,
+     ?c = ?c @+ ?n],
+    ?c = ?c @+ ?n),
+   all n: succeeds tree_size(nil,?n) & succeeds nat(?c) => ?c = ?c @+ ?n),
+  step([w,l,r,c0,dep,col,pl,pr,c2,c1,cc],
+   [all n: succeeds tree_size(?l,?n) & succeeds nat(?c0) =>
+     ?c1 = ?c0 @+ ?n,
+    all n: succeeds tree_size(?r,?n) & succeeds nat(s(?c1)) =>
+     ?c2 = s(?c1) @+ ?n,
+    succeeds layout(?l,?c0,s(?dep),?pl,?c1),
+    succeeds plus(?c1,?c1,?cc),
+    succeeds pred(?cc,?col),
+    succeeds layout(?r,s(?c1),s(?dep),?pr,?c2)],
+   assume(succeeds tree_size(t(?w,?l,?r),?n) & succeeds nat(?c0),
+    [succeeds nat(?c0),
+     def succeeds tree_size(t(?w,?l,?r),?n) by completion,
+     ex [m0,ml,mr]: ?n = s(?m0) & succeeds tree_size(?l,?ml) &
+       succeeds tree_size(?r,?mr) & succeeds plus(?ml,?mr,?m0),
+     exist([m0,ml,mr],
+      ?n = s(?m0) & succeeds tree_size(?l,?ml) &
+       succeeds tree_size(?r,?mr) & succeeds plus(?ml,?mr,?m0),
+      [succeeds tree_size(?l,?ml) & succeeds nat(?c0) =>
+        ?c1 = ?c0 @+ ?ml,
+       ?c1 = ?c0 @+ ?ml,
+       succeeds nat(?ml) by lemma(tree_size:types),
+       succeeds nat(?mr) by lemma(tree_size:types),
+       succeeds nat(?m0) by lemma(plus:types:2),
+       succeeds nat(?c1) by lemma(plus:types:1),
+       succeeds tree_size(?r,?mr) & succeeds nat(s(?c1)) =>
+        ?c2 = s(?c1) @+ ?mr,
+       ?c2 = s(?c1) @+ ?mr,
+       succeeds plus(?ml,?mr,?m0),
+       succeeds plus(?ml,?mr,?ml @+ ?mr) by existence(@+,2),
+       ?m0 = ?ml @+ ?mr by lemma(plus:uniqueness),
+       s(?c1) @+ ?mr = s(?c1 @+ ?mr) by corollary(plus:successor),
+       ?c1 @+ ?mr = (?c0 @+ ?ml) @+ ?mr,
+       (?c0 @+ ?ml) @+ ?mr = ?c0 @+ (?ml @+ ?mr) by theorem(plus:associative),
+       ?c0 @+ (?ml @+ ?mr) = ?c0 @+ ?m0,
+       ?c1 @+ ?mr = ?c0 @+ ?m0,
+       s(?c1 @+ ?mr) = s(?c0 @+ ?m0),
+       s(?c0) @+ ?m0 = s(?c0 @+ ?m0) by corollary(plus:successor),
+       s(?c0 @+ ?m0) = s(?c0) @+ ?m0,
+       ?c0 @+ s(?m0) = s(?c0) @+ ?m0 by lemma(plus:successor),
+       s(?c0) @+ ?m0 = ?c0 @+ s(?m0),
+       ?c0 @+ s(?m0) = ?c0 @+ ?n,
+       ?c2 = s(?c1) @+ ?mr = s(?c1 @+ ?mr) = s(?c0 @+ ?m0) =
+         s(?c0) @+ ?m0 = ?c0 @+ s(?m0) = ?c0 @+ ?n],
+      ?c2 = ?c0 @+ ?n)],
+    ?c2 = ?c0 @+ ?n),
+   all n: succeeds tree_size(t(?w,?l,?r),?n) & succeeds nat(?c0) =>
+     ?c2 = ?c0 @+ ?n)])
+).
+
+:- bye(p66).

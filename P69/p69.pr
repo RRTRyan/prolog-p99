@@ -1,0 +1,502 @@
+/* p69.pr — Formal proofs for P69: Dotstring representation of binary trees */
+
+:- initialize.
+
+:- tex_file($(tmp)/p69).
+:- thm_file($(tmp)/p69).
+
+:- needs_gr($(tmp)/p69).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/list/list).
+
+% ============================================================
+% 1. Termination of the difference-list worker
+% ============================================================
+
+:- lemma(tree_dotstring_dl:termination,
+all [t,ds,rest]: succeeds btree(?t) => terminates tree_dotstring_dl(?t,?ds,?rest),
+[induction(
+  [all t: succeeds btree(?t) =>
+    (all [ds,rest]: terminates tree_dotstring_dl(?t,?ds,?rest))],
+  [step([],
+    [],
+    terminates tree_dotstring_dl(nil,?ds,?rest) by completion,
+    all [ds,rest]: terminates tree_dotstring_dl(nil,?ds,?rest)),
+   step([node,l,r],
+    [all [ds,rest]: terminates tree_dotstring_dl(?l,?ds,?rest),
+     all [ds,rest]: terminates tree_dotstring_dl(?r,?ds,?rest),
+     succeeds btree(?l),
+     succeeds btree(?r)],
+    [terminates tree_dotstring_dl(?l,?ds,?t),
+     terminates tree_dotstring_dl(?r,?t,?rest),
+     terminates tree_dotstring_dl(t(?node,?l,?r),?ds,?rest) by completion],
+    all [ds,rest]: terminates tree_dotstring_dl(t(?node,?l,?r),?ds,?rest))]),
+ assume(succeeds btree(?t),
+  [all [ds,rest]: terminates tree_dotstring_dl(?t,?ds,?rest),
+   terminates tree_dotstring_dl(?t,?ds,?rest)],
+  terminates tree_dotstring_dl(?t,?ds,?rest))]
+).
+
+% ============================================================
+% 2. The dotstring of a tree is a list (when the tail is a list)
+% ============================================================
+
+:- lemma(tree_dotstring_dl:types:list,
+all [t,ds,rest]: succeeds btree(?t) & succeeds list(?rest) &
+  succeeds tree_dotstring_dl(?t,?ds,?rest) => succeeds list(?ds),
+[induction(
+  [all t: succeeds btree(?t) =>
+    (all [ds,rest]: succeeds list(?rest) &
+      succeeds tree_dotstring_dl(?t,?ds,?rest) => succeeds list(?ds))],
+  [step([],
+    [],
+    assume(succeeds list(?rest) & succeeds tree_dotstring_dl(nil,?ds,?rest),
+     [def succeeds tree_dotstring_dl(nil,?ds,?rest) by completion,
+      ?ds = ['.'|?rest],
+      succeeds list([ '.'|?rest]) by completion,
+      succeeds list(?ds)],
+     succeeds list(?ds)),
+    all [ds,rest]: succeeds list(?rest) &
+      succeeds tree_dotstring_dl(nil,?ds,?rest) => succeeds list(?ds)),
+   step([node,l,r],
+    [all [ds,rest]: succeeds list(?rest) &
+       succeeds tree_dotstring_dl(?l,?ds,?rest) => succeeds list(?ds),
+     all [ds,rest]: succeeds list(?rest) &
+       succeeds tree_dotstring_dl(?r,?ds,?rest) => succeeds list(?ds),
+     succeeds btree(?l),
+     succeeds btree(?r)],
+    assume(succeeds list(?rest) &
+      succeeds tree_dotstring_dl(t(?node,?l,?r),?ds,?rest),
+     [def succeeds tree_dotstring_dl(t(?node,?l,?r),?ds,?rest) by completion,
+      ex [u,v]: ?ds = [?node|?u] &
+        succeeds tree_dotstring_dl(?l,?u,?v) &
+        succeeds tree_dotstring_dl(?r,?v,?rest),
+      exist([u,v],
+       ?ds = [?node|?u] &
+        succeeds tree_dotstring_dl(?l,?u,?v) &
+        succeeds tree_dotstring_dl(?r,?v,?rest),
+       [succeeds list(?rest) & succeeds tree_dotstring_dl(?r,?v,?rest) =>
+         succeeds list(?v),
+        succeeds list(?rest) & succeeds tree_dotstring_dl(?r,?v,?rest),
+        succeeds list(?v),
+        succeeds list(?v) & succeeds tree_dotstring_dl(?l,?u,?v) =>
+         succeeds list(?u),
+        succeeds list(?v) & succeeds tree_dotstring_dl(?l,?u,?v),
+        succeeds list(?u),
+        succeeds list([?node|?u]) by completion,
+        succeeds list(?ds)],
+       succeeds list(?ds))],
+     succeeds list(?ds)),
+    all [ds,rest]: succeeds list(?rest) &
+      succeeds tree_dotstring_dl(t(?node,?l,?r),?ds,?rest) => succeeds list(?ds))]),
+ assume(succeeds btree(?t) & succeeds list(?rest) &
+   succeeds tree_dotstring_dl(?t,?ds,?rest),
+  [all [ds,rest]: succeeds list(?rest) &
+    succeeds tree_dotstring_dl(?t,?ds,?rest) => succeeds list(?ds),
+   succeeds list(?rest) & succeeds tree_dotstring_dl(?t,?ds,?rest) =>
+     succeeds list(?ds),
+   succeeds list(?rest) & succeeds tree_dotstring_dl(?t,?ds,?rest),
+   succeeds list(?ds)],
+  succeeds list(?ds))]
+).
+
+% ============================================================
+% 3. Existence of the dotstring (encode direction is total)
+% ============================================================
+
+:- lemma(tree_dotstring_dl:existence,
+all [t,rest]: succeeds btree(?t) =>
+  (ex ds: succeeds tree_dotstring_dl(?t,?ds,?rest)),
+[induction(
+  [all t: succeeds btree(?t) =>
+    (all rest: ex ds: succeeds tree_dotstring_dl(?t,?ds,?rest))],
+  [step([],
+    [],
+    [succeeds tree_dotstring_dl(nil,['.'|?rest],?rest) by completion,
+     ex ds: succeeds tree_dotstring_dl(nil,?ds,?rest)],
+    all rest: ex ds: succeeds tree_dotstring_dl(nil,?ds,?rest)),
+   step([node,l,r],
+    [all rest: ex ds: succeeds tree_dotstring_dl(?l,?ds,?rest),
+     all rest: ex ds: succeeds tree_dotstring_dl(?r,?ds,?rest),
+     succeeds btree(?l),
+     succeeds btree(?r)],
+    [all rest: ex ds: succeeds tree_dotstring_dl(?r,?ds,?rest),
+     ex ds: succeeds tree_dotstring_dl(?r,?ds,?rest),
+     exist(v,
+      succeeds tree_dotstring_dl(?r,?v,?rest),
+      [all rest: ex ds: succeeds tree_dotstring_dl(?l,?ds,?rest),
+       ex ds: succeeds tree_dotstring_dl(?l,?ds,?v),
+       exist(u,
+        succeeds tree_dotstring_dl(?l,?u,?v),
+        [succeeds tree_dotstring_dl(t(?node,?l,?r),[?node|?u],?rest)
+          by completion,
+         ex ds: succeeds tree_dotstring_dl(t(?node,?l,?r),?ds,?rest)],
+        ex ds: succeeds tree_dotstring_dl(t(?node,?l,?r),?ds,?rest)),
+       ex ds: succeeds tree_dotstring_dl(t(?node,?l,?r),?ds,?rest)],
+      ex ds: succeeds tree_dotstring_dl(t(?node,?l,?r),?ds,?rest))],
+    all rest: ex ds: succeeds tree_dotstring_dl(t(?node,?l,?r),?ds,?rest))]),
+ assume(succeeds btree(?t),
+  [all rest: ex ds: succeeds tree_dotstring_dl(?t,?ds,?rest),
+   ex ds: succeeds tree_dotstring_dl(?t,?ds,?rest)],
+  ex ds: succeeds tree_dotstring_dl(?t,?ds,?rest))]
+).
+
+% ============================================================
+:- lemma(tree_dotstring_dl:uniqueness,
+all [t,rest,ds1,ds2]: succeeds btree(?t) &
+  succeeds tree_dotstring_dl(?t,?ds1,?rest) &
+  succeeds tree_dotstring_dl(?t,?ds2,?rest) => ?ds1 = ?ds2,
+[induction(
+  [all t: succeeds btree(?t) =>
+    (all [rest,ds1,ds2]:
+      succeeds tree_dotstring_dl(?t,?ds1,?rest) &
+      succeeds tree_dotstring_dl(?t,?ds2,?rest) => ?ds1 = ?ds2)],
+  [step([],
+    [],
+    assume(succeeds tree_dotstring_dl(nil,?ds1,?rest) &
+      succeeds tree_dotstring_dl(nil,?ds2,?rest),
+     [def succeeds tree_dotstring_dl(nil,?ds1,?rest) by completion,
+      ?ds1 = ['.'|?rest],
+      def succeeds tree_dotstring_dl(nil,?ds2,?rest) by completion,
+      ?ds2 = ['.'|?rest],
+      ?ds1 = ?ds2],
+     ?ds1 = ?ds2),
+    all [rest,ds1,ds2]:
+      succeeds tree_dotstring_dl(nil,?ds1,?rest) &
+      succeeds tree_dotstring_dl(nil,?ds2,?rest) => ?ds1 = ?ds2),
+   step([node,l,r],
+    [all [rest,ds1,ds2]:
+       succeeds tree_dotstring_dl(?l,?ds1,?rest) &
+       succeeds tree_dotstring_dl(?l,?ds2,?rest) => ?ds1 = ?ds2,
+     all [rest,ds1,ds2]:
+       succeeds tree_dotstring_dl(?r,?ds1,?rest) &
+       succeeds tree_dotstring_dl(?r,?ds2,?rest) => ?ds1 = ?ds2,
+     succeeds btree(?l),
+     succeeds btree(?r)],
+    assume(succeeds tree_dotstring_dl(t(?node,?l,?r),?ds1,?rest) &
+      succeeds tree_dotstring_dl(t(?node,?l,?r),?ds2,?rest),
+     [def succeeds tree_dotstring_dl(t(?node,?l,?r),?ds1,?rest)
+        by completion,
+      ex [u,v]: ?ds1 = [?node|?u] &
+        succeeds tree_dotstring_dl(?l,?u,?v) &
+        succeeds tree_dotstring_dl(?r,?v,?rest),
+      exist([u,v],
+       ?ds1 = [?node|?u] &
+        succeeds tree_dotstring_dl(?l,?u,?v) &
+        succeeds tree_dotstring_dl(?r,?v,?rest),
+       [def succeeds tree_dotstring_dl(t(?node,?l,?r),?ds2,?rest)
+          by completion,
+        ex [u2,v2]: ?ds2 = [?node|?u2] &
+          succeeds tree_dotstring_dl(?l,?u2,?v2) &
+          succeeds tree_dotstring_dl(?r,?v2,?rest),
+        exist([u2,v2],
+         ?ds2 = [?node|?u2] &
+          succeeds tree_dotstring_dl(?l,?u2,?v2) &
+          succeeds tree_dotstring_dl(?r,?v2,?rest),
+         [succeeds tree_dotstring_dl(?r,?v,?rest) &
+            succeeds tree_dotstring_dl(?r,?v2,?rest) => ?v = ?v2,
+          succeeds tree_dotstring_dl(?r,?v,?rest) &
+            succeeds tree_dotstring_dl(?r,?v2,?rest),
+          ?v = ?v2,
+          succeeds tree_dotstring_dl(?l,?u2,?v),
+          succeeds tree_dotstring_dl(?l,?u,?v) &
+            succeeds tree_dotstring_dl(?l,?u2,?v) => ?u = ?u2,
+          succeeds tree_dotstring_dl(?l,?u,?v) &
+            succeeds tree_dotstring_dl(?l,?u2,?v),
+          ?u = ?u2,
+          [?node|?u] = [?node|?u2],
+          ?ds1 = ?ds2],
+         ?ds1 = ?ds2)],
+       ?ds1 = ?ds2)],
+     ?ds1 = ?ds2),
+    all [rest,ds1,ds2]:
+      succeeds tree_dotstring_dl(t(?node,?l,?r),?ds1,?rest) &
+      succeeds tree_dotstring_dl(t(?node,?l,?r),?ds2,?rest) => ?ds1 = ?ds2)]),
+ assume(succeeds btree(?t) &
+   succeeds tree_dotstring_dl(?t,?ds1,?rest) &
+   succeeds tree_dotstring_dl(?t,?ds2,?rest),
+  [all [rest,ds1,ds2]:
+     succeeds tree_dotstring_dl(?t,?ds1,?rest) &
+     succeeds tree_dotstring_dl(?t,?ds2,?rest) => ?ds1 = ?ds2,
+   succeeds tree_dotstring_dl(?t,?ds1,?rest) &
+     succeeds tree_dotstring_dl(?t,?ds2,?rest) => ?ds1 = ?ds2,
+   succeeds tree_dotstring_dl(?t,?ds1,?rest) &
+     succeeds tree_dotstring_dl(?t,?ds2,?rest),
+   ?ds1 = ?ds2],
+  ?ds1 = ?ds2)]
+).
+
+% ============================================================
+% 5. Interface lemmas for tree_dotstring/2
+% ============================================================
+
+:- lemma(tree_dotstring:termination,
+all [t,ds]: succeeds btree(?t) => terminates tree_dotstring(?t,?ds),
+assume(succeeds btree(?t),
+ [terminates tree_dotstring_dl(?t,?ds,[])
+    by lemma(tree_dotstring_dl:termination),
+  terminates tree_dotstring(?t,?ds) by completion],
+ terminates tree_dotstring(?t,?ds))
+).
+
+:- lemma(tree_dotstring:types:list,
+all [t,ds]: succeeds btree(?t) & succeeds tree_dotstring(?t,?ds) =>
+  succeeds list(?ds),
+assume(succeeds btree(?t) & succeeds tree_dotstring(?t,?ds),
+ [def succeeds tree_dotstring(?t,?ds) by completion,
+  succeeds tree_dotstring_dl(?t,?ds,[]),
+  succeeds list([]) by completion,
+  succeeds list(?ds) by lemma(tree_dotstring_dl:types:list)],
+ succeeds list(?ds))
+).
+
+:- lemma(tree_dotstring:existence,
+all t: succeeds btree(?t) => (ex ds: succeeds tree_dotstring(?t,?ds)),
+assume(succeeds btree(?t),
+ [ex ds: succeeds tree_dotstring_dl(?t,?ds,[])
+    by lemma(tree_dotstring_dl:existence),
+  exist(ds0,
+   succeeds tree_dotstring_dl(?t,?ds0,[]),
+   [succeeds tree_dotstring(?t,?ds0) by completion,
+    ex ds: succeeds tree_dotstring(?t,?ds)],
+   ex ds: succeeds tree_dotstring(?t,?ds))],
+ ex ds: succeeds tree_dotstring(?t,?ds))
+).
+
+:- lemma(tree_dotstring:uniqueness,
+all [t,ds1,ds2]: succeeds btree(?t) &
+  succeeds tree_dotstring(?t,?ds1) &
+  succeeds tree_dotstring(?t,?ds2) => ?ds1 = ?ds2,
+assume(succeeds btree(?t) &
+  succeeds tree_dotstring(?t,?ds1) &
+  succeeds tree_dotstring(?t,?ds2),
+ [def succeeds tree_dotstring(?t,?ds1) by completion,
+  succeeds tree_dotstring_dl(?t,?ds1,[]),
+  def succeeds tree_dotstring(?t,?ds2) by completion,
+  succeeds tree_dotstring_dl(?t,?ds2,[]),
+  ?ds1 = ?ds2 by lemma(tree_dotstring_dl:uniqueness)],
+ ?ds1 = ?ds2)
+).
+
+% ============================================================
+% 6. The dotstring determines the tree and the tail (proper trees)
+% ============================================================
+
+:- lemma(tree_dotstring_dl:parse:unique,
+all [t1,t2,ds,r1,r2]:
+  succeeds btree(?t1) & succeeds btree(?t2) &
+  succeeds proper(?t1) & succeeds proper(?t2) &
+  succeeds tree_dotstring_dl(?t1,?ds,?r1) &
+  succeeds tree_dotstring_dl(?t2,?ds,?r2) &
+  succeeds list(?r1) & succeeds list(?r2) =>
+  ?t1 = ?t2 & ?r1 = ?r2,
+[induction(
+  [all t1: succeeds btree(?t1) =>
+    (all [t2,ds,r1,r2]:
+      succeeds btree(?t2) &
+      succeeds proper(?t1) & succeeds proper(?t2) &
+      succeeds tree_dotstring_dl(?t1,?ds,?r1) &
+      succeeds tree_dotstring_dl(?t2,?ds,?r2) &
+      succeeds list(?r1) & succeeds list(?r2) =>
+      ?t1 = ?t2 & ?r1 = ?r2)],
+  [step([],
+    [],
+    assume(
+     succeeds btree(?t2) &
+     succeeds proper(nil) & succeeds proper(?t2) &
+     succeeds tree_dotstring_dl(nil,?ds,?r1) &
+     succeeds tree_dotstring_dl(?t2,?ds,?r2) &
+     succeeds list(?r1) & succeeds list(?r2),
+     [def succeeds tree_dotstring_dl(nil,?ds,?r1) by completion,
+      ?ds = ['.'|?r1],
+      def succeeds btree(?t2) by completion,
+      ?t2 = nil \/
+        (ex [n2,l2,r2b]: ?t2 = t(?n2,?l2,?r2b) &
+          succeeds btree(?l2) & succeeds btree(?r2b)),
+      cases(
+       ?t2 = nil,
+       [def succeeds tree_dotstring_dl(nil,['.'|?r1],?r2) by completion,
+        ?r1 = ?r2,
+        nil = ?t2 & ?r1 = ?r2],
+       ex [n2,l2,r2b]: ?t2 = t(?n2,?l2,?r2b) &
+         succeeds btree(?l2) & succeeds btree(?r2b),
+       [exist([n2,l2,r2b],
+         ?t2 = t(?n2,?l2,?r2b) &
+          succeeds btree(?l2) & succeeds btree(?r2b),
+         [def succeeds proper(t(?n2,?l2,?r2b)) by completion,
+          ?n2 <> '.',
+          succeeds tree_dotstring_dl(t(?n2,?l2,?r2b),['.'|?r1],?r2),
+          fails tree_dotstring_dl(t(?n2,?l2,?r2b),['.'|?r1],?r2)
+            by completion,
+          ff],
+         nil = ?t2 & ?r1 = ?r2)],
+       nil = ?t2 & ?r1 = ?r2)],
+     nil = ?t2 & ?r1 = ?r2),
+    all [t2,ds,r1,r2]:
+      succeeds btree(?t2) &
+      succeeds proper(nil) & succeeds proper(?t2) &
+      succeeds tree_dotstring_dl(nil,?ds,?r1) &
+      succeeds tree_dotstring_dl(?t2,?ds,?r2) &
+      succeeds list(?r1) & succeeds list(?r2) =>
+      nil = ?t2 & ?r1 = ?r2),
+   step([node,l,r],
+    [all [t2,ds,r1,r2]:
+       succeeds btree(?t2) &
+       succeeds proper(?l) & succeeds proper(?t2) &
+       succeeds tree_dotstring_dl(?l,?ds,?r1) &
+       succeeds tree_dotstring_dl(?t2,?ds,?r2) &
+       succeeds list(?r1) & succeeds list(?r2) =>
+       ?l = ?t2 & ?r1 = ?r2,
+     all [t2,ds,r1,r2]:
+       succeeds btree(?t2) &
+       succeeds proper(?r) & succeeds proper(?t2) &
+       succeeds tree_dotstring_dl(?r,?ds,?r1) &
+       succeeds tree_dotstring_dl(?t2,?ds,?r2) &
+       succeeds list(?r1) & succeeds list(?r2) =>
+       ?r = ?t2 & ?r1 = ?r2,
+     succeeds btree(?l),
+     succeeds btree(?r)],
+    assume(
+     succeeds btree(?t2) &
+     succeeds proper(t(?node,?l,?r)) & succeeds proper(?t2) &
+     succeeds tree_dotstring_dl(t(?node,?l,?r),?ds,?r1) &
+     succeeds tree_dotstring_dl(?t2,?ds,?r2) &
+     succeeds list(?r1) & succeeds list(?r2),
+     [def succeeds tree_dotstring_dl(t(?node,?l,?r),?ds,?r1) by completion,
+      ex [p,q]: ?ds = [?node|?p] &
+        succeeds tree_dotstring_dl(?l,?p,?q) &
+        succeeds tree_dotstring_dl(?r,?q,?r1),
+      exist([p,q],
+       ?ds = [?node|?p] &
+        succeeds tree_dotstring_dl(?l,?p,?q) &
+        succeeds tree_dotstring_dl(?r,?q,?r1),
+       [def succeeds proper(t(?node,?l,?r)) by completion,
+        ?node <> '.' & succeeds proper(?l) & succeeds proper(?r),
+        ?node <> '.',
+        succeeds proper(?l),
+        succeeds proper(?r),
+        def succeeds btree(?t2) by completion,
+        ?t2 = nil \/
+          (ex [n2,l2,r2b]: ?t2 = t(?n2,?l2,?r2b) &
+            succeeds btree(?l2) & succeeds btree(?r2b)),
+        cases(
+         ?t2 = nil,
+         [def succeeds tree_dotstring_dl(nil,[?node|?p],?r2) by completion,
+          [?node|?p] = ['.'|?r2],
+          ?node = '.',
+          ff],
+         ex [n2,l2,r2b]: ?t2 = t(?n2,?l2,?r2b) &
+           succeeds btree(?l2) & succeeds btree(?r2b),
+         [exist([n2,l2,r2b],
+           ?t2 = t(?n2,?l2,?r2b) &
+            succeeds btree(?l2) & succeeds btree(?r2b),
+           [def succeeds proper(t(?n2,?l2,?r2b)) by completion,
+            ?n2 <> '.' & succeeds proper(?l2) & succeeds proper(?r2b),
+            succeeds proper(?l2),
+            succeeds proper(?r2b),
+            def succeeds tree_dotstring_dl(t(?n2,?l2,?r2b),[?node|?p],?r2)
+              by completion,
+            ex q1: ?n2 = ?node &
+              succeeds tree_dotstring_dl(?l2,?p,?q1) &
+              succeeds tree_dotstring_dl(?r2b,?q1,?r2),
+            exist(q1,
+             ?n2 = ?node &
+              succeeds tree_dotstring_dl(?l2,?p,?q1) &
+              succeeds tree_dotstring_dl(?r2b,?q1,?r2),
+             [?n2 = ?node,
+              succeeds list(?q) by lemma(tree_dotstring_dl:types:list),
+              succeeds list(?q1) by lemma(tree_dotstring_dl:types:list),
+              succeeds btree(?l2) &
+                succeeds proper(?l) & succeeds proper(?l2) &
+                succeeds tree_dotstring_dl(?l,?p,?q) &
+                succeeds tree_dotstring_dl(?l2,?p,?q1) &
+                succeeds list(?q) & succeeds list(?q1) =>
+                ?l = ?l2 & ?q = ?q1,
+              succeeds btree(?l2) &
+                succeeds proper(?l) & succeeds proper(?l2) &
+                succeeds tree_dotstring_dl(?l,?p,?q) &
+                succeeds tree_dotstring_dl(?l2,?p,?q1) &
+                succeeds list(?q) & succeeds list(?q1),
+              ?l = ?l2 & ?q = ?q1,
+              ?l = ?l2,
+              ?q = ?q1,
+              succeeds tree_dotstring_dl(?r2b,?q,?r2),
+              succeeds btree(?r2b) &
+                succeeds proper(?r) & succeeds proper(?r2b) &
+                succeeds tree_dotstring_dl(?r,?q,?r1) &
+                succeeds tree_dotstring_dl(?r2b,?q,?r2) &
+                succeeds list(?r1) & succeeds list(?r2) =>
+                ?r = ?r2b & ?r1 = ?r2,
+              succeeds btree(?r2b) &
+                succeeds proper(?r) & succeeds proper(?r2b) &
+                succeeds tree_dotstring_dl(?r,?q,?r1) &
+                succeeds tree_dotstring_dl(?r2b,?q,?r2) &
+                succeeds list(?r1) & succeeds list(?r2),
+              ?r = ?r2b & ?r1 = ?r2,
+              ?r1 = ?r2,
+              t(?node,?l,?r) = t(?n2,?l2,?r2b),
+              t(?node,?l,?r) = ?t2 & ?r1 = ?r2],
+             t(?node,?l,?r) = ?t2 & ?r1 = ?r2)],
+           t(?node,?l,?r) = ?t2 & ?r1 = ?r2)],
+         t(?node,?l,?r) = ?t2 & ?r1 = ?r2)],
+       t(?node,?l,?r) = ?t2 & ?r1 = ?r2)],
+     t(?node,?l,?r) = ?t2 & ?r1 = ?r2),
+    all [t2,ds,r1,r2]:
+      succeeds btree(?t2) &
+      succeeds proper(t(?node,?l,?r)) & succeeds proper(?t2) &
+      succeeds tree_dotstring_dl(t(?node,?l,?r),?ds,?r1) &
+      succeeds tree_dotstring_dl(?t2,?ds,?r2) &
+      succeeds list(?r1) & succeeds list(?r2) =>
+      t(?node,?l,?r) = ?t2 & ?r1 = ?r2)]),
+ assume(
+  succeeds btree(?t1) & succeeds btree(?t2) &
+  succeeds proper(?t1) & succeeds proper(?t2) &
+  succeeds tree_dotstring_dl(?t1,?ds,?r1) &
+  succeeds tree_dotstring_dl(?t2,?ds,?r2) &
+  succeeds list(?r1) & succeeds list(?r2),
+  [all [t2,ds,r1,r2]:
+     succeeds btree(?t2) &
+     succeeds proper(?t1) & succeeds proper(?t2) &
+     succeeds tree_dotstring_dl(?t1,?ds,?r1) &
+     succeeds tree_dotstring_dl(?t2,?ds,?r2) &
+     succeeds list(?r1) & succeeds list(?r2) =>
+     ?t1 = ?t2 & ?r1 = ?r2,
+   succeeds btree(?t2) &
+     succeeds proper(?t1) & succeeds proper(?t2) &
+     succeeds tree_dotstring_dl(?t1,?ds,?r1) &
+     succeeds tree_dotstring_dl(?t2,?ds,?r2) &
+     succeeds list(?r1) & succeeds list(?r2) =>
+     ?t1 = ?t2 & ?r1 = ?r2,
+   succeeds btree(?t2) &
+     succeeds proper(?t1) & succeeds proper(?t2) &
+     succeeds tree_dotstring_dl(?t1,?ds,?r1) &
+     succeeds tree_dotstring_dl(?t2,?ds,?r2) &
+     succeeds list(?r1) & succeeds list(?r2),
+   ?t1 = ?t2 & ?r1 = ?r2],
+  ?t1 = ?t2 & ?r1 = ?r2)]
+).
+
+% ============================================================
+% 7. Dotstring determines the tree: corollary for tree_dotstring/2
+% ============================================================
+
+:- lemma(tree_dotstring:parse:unique,
+all [t1,t2,ds]: succeeds btree(?t1) & succeeds btree(?t2) &
+  succeeds proper(?t1) & succeeds proper(?t2) &
+  succeeds tree_dotstring(?t1,?ds) &
+  succeeds tree_dotstring(?t2,?ds) => ?t1 = ?t2,
+assume(succeeds btree(?t1) & succeeds btree(?t2) &
+  succeeds proper(?t1) & succeeds proper(?t2) &
+  succeeds tree_dotstring(?t1,?ds) &
+  succeeds tree_dotstring(?t2,?ds),
+ [def succeeds tree_dotstring(?t1,?ds) by completion,
+  succeeds tree_dotstring_dl(?t1,?ds,[]),
+  def succeeds tree_dotstring(?t2,?ds) by completion,
+  succeeds tree_dotstring_dl(?t2,?ds,[]),
+  succeeds list([]) by completion,
+  ?t1 = ?t2 & [] = [] by lemma(tree_dotstring_dl:parse:unique),
+  ?t1 = ?t2],
+ ?t1 = ?t2)
+).
+
+:- bye(p69).

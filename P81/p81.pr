@@ -1,0 +1,229 @@
+/* p81.pr - Formal proofs for P81: path from one node to another
+   in an undirected graph (graph-term form graph(Nodes,Edges)). */
+
+:- initialize.
+
+:- tex_file($(tmp)/p81).
+:- thm_file($(tmp)/p81).
+
+:- needs_gr($(tmp)/p81).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/list/list).
+
+% ============================================================
+% 1. Graph accessors
+% ============================================================
+
+:- lemma(node:member,
+all [g,ns,es,x]: succeeds node(?g,?x) & ?g = graph(?ns,?es) =>
+ succeeds member(?x,?ns),
+assume(succeeds node(?g,?x) & ?g = graph(?ns,?es),
+ [def succeeds node(?g,?x) by completion,
+  ex [ns0,es0]: ?g = graph(?ns0,?es0) & succeeds member(?x,?ns0),
+  exist([ns0,es0],
+   ?g = graph(?ns0,?es0) & succeeds member(?x,?ns0),
+   [graph(?ns,?es) = graph(?ns0,?es0),
+    ?ns = ?ns0,
+    succeeds member(?x,?ns)],
+   succeeds member(?x,?ns))],
+ succeeds member(?x,?ns))
+).
+
+:- lemma(adjacent:sound,
+all [g,ns,es,x,y]: succeeds adjacent(?g,?x,?y) & ?g = graph(?ns,?es) =>
+ (succeeds member(e(?x,?y),?es) \/ succeeds member(e(?y,?x),?es)),
+assume(succeeds adjacent(?g,?x,?y) & ?g = graph(?ns,?es),
+ [def succeeds adjacent(?g,?x,?y) by completion,
+  (ex [ns0,es0]: ?g = graph(?ns0,?es0) & succeeds member(e(?x,?y),?es0)) \/
+  (ex [ns1,es1]: ?g = graph(?ns1,?es1) & succeeds member(e(?y,?x),?es1)),
+  cases(
+   ex [ns0,es0]: ?g = graph(?ns0,?es0) & succeeds member(e(?x,?y),?es0),
+   [exist([ns0,es0],
+     ?g = graph(?ns0,?es0) & succeeds member(e(?x,?y),?es0),
+     [graph(?ns,?es) = graph(?ns0,?es0),
+      ?ns = ?ns0,
+      succeeds member(e(?x,?y),?es)],
+     succeeds member(e(?x,?y),?es)),
+    succeeds member(e(?x,?y),?es) \/ succeeds member(e(?y,?x),?es)],
+   ex [ns1,es1]: ?g = graph(?ns1,?es1) & succeeds member(e(?y,?x),?es1),
+   [exist([ns1,es1],
+     ?g = graph(?ns1,?es1) & succeeds member(e(?y,?x),?es1),
+     [graph(?ns,?es) = graph(?ns1,?es1),
+      ?ns = ?ns1,
+      succeeds member(e(?y,?x),?es)],
+     succeeds member(e(?y,?x),?es)),
+    succeeds member(e(?x,?y),?es) \/ succeeds member(e(?y,?x),?es)],
+   succeeds member(e(?x,?y),?es) \/ succeeds member(e(?y,?x),?es))],
+ succeeds member(e(?x,?y),?es) \/ succeeds member(e(?y,?x),?es))
+).
+
+% ============================================================
+% 2. Basic list facts used by the path invariant
+% ============================================================
+
+:- lemma(member:singleton,
+all a: succeeds member(?a,[?a]),
+[def succeeds member(?a,[?a]) by completion,
+ ?a = ?a \/ succeeds member(?a,[]),
+ ?a = ?a]
+).
+
+% ============================================================
+% 3. Path soundness: every node of the path is a node of the graph
+% ============================================================
+
+:- lemma(walk:first,
+all [g,a,b,p,r,v]: succeeds walk(?g,?a,?b,?p,?r,?v) =>
+ (ex t: ?p = [?a|?t]),
+induction(
+ [all [g,a,b,p,r,v]: succeeds walk(?g,?a,?b,?p,?r,?v) =>
+   (ex t: ?p = [?a|?t])],
+ [step([g,b,t,v],
+   [],
+   [[?b|?t] = [?b|?t],
+    ex t0: [?b|?t] = [?b|?t0]],
+   ex t0: [?b|?t] = [?b|?t0]),
+  step([g,a,b,t,r,v,c],
+   [ex t0: ?t = [?c|?t0],
+    succeeds adjacent(?g,?a,?c),
+    succeeds node(?g,?c),
+    fails member(?c,?v),
+    succeeds walk(?g,?c,?b,?t,?r,[?c|?v])],
+   [[?a|?t] = [?a|?t],
+    ex t0: [?a|?t] = [?a|?t0]],
+   ex t0: [?a|?t] = [?a|?t0])])
+).
+
+:- lemma(walk:nodes,
+all [g,a,b,p,r,v]: succeeds walk(?g,?a,?b,?p,?r,?v) =>
+ (all [ns,es,x]: ?g = graph(?ns,?es) & succeeds member(?a,?v) &
+   (all y: succeeds member(?y,?v) => succeeds member(?y,?ns)) &
+   ?r = [] & succeeds member(?x,?p) =>
+   succeeds member(?x,?ns)),
+induction(
+ [all [g,a,b,p,r,v]: succeeds walk(?g,?a,?b,?p,?r,?v) =>
+   (all [ns,es,x]: ?g = graph(?ns,?es) & succeeds member(?a,?v) &
+     (all y: succeeds member(?y,?v) => succeeds member(?y,?ns)) &
+     ?r = [] & succeeds member(?x,?p) =>
+     succeeds member(?x,?ns))],
+ [step([g,b,t,v],
+   [],
+   assume(?g = graph(?ns,?es) & succeeds member(?b,?v) &
+     (all y: succeeds member(?y,?v) => succeeds member(?y,?ns)) &
+     ?t = [] & succeeds member(?x,[?b|?t]),
+    [succeeds member(?x,[?b]),
+     def succeeds member(?x,[?b]) by completion,
+     ?x = ?b \/ succeeds member(?x,[]),
+     cases(?x = ?b,
+      [succeeds member(?b,?ns),
+       succeeds member(?x,?ns)],
+      succeeds member(?x,[]),
+      [def succeeds member(?x,[]) by completion,
+       ff],
+      succeeds member(?x,?ns))],
+    succeeds member(?x,?ns)),
+   all [ns,es,x]: ?g = graph(?ns,?es) & succeeds member(?b,?v) &
+     (all y: succeeds member(?y,?v) => succeeds member(?y,?ns)) &
+     ?t = [] & succeeds member(?x,[?b|?t]) =>
+     succeeds member(?x,?ns)),
+  step([g,a,b,t,r,v,c],
+   [all [ns,es,x]: ?g = graph(?ns,?es) & succeeds member(?c,[?c|?v]) &
+     (all y: succeeds member(?y,[?c|?v]) => succeeds member(?y,?ns)) &
+     ?r = [] & succeeds member(?x,?t) =>
+     succeeds member(?x,?ns),
+    succeeds adjacent(?g,?a,?c),
+    succeeds node(?g,?c),
+    fails member(?c,?v),
+    succeeds walk(?g,?c,?b,?t,?r,[?c|?v])],
+   assume(?g = graph(?ns,?es) & succeeds member(?a,?v) &
+     (all y: succeeds member(?y,?v) => succeeds member(?y,?ns)) &
+     ?r = [] & succeeds member(?x,[?a|?t]),
+    [succeeds member(?x,[?a|?t]),
+     def succeeds member(?x,[?a|?t]) by completion,
+     ?x = ?a \/ succeeds member(?x,?t),
+     cases(?x = ?a,
+      [succeeds member(?a,?v) => succeeds member(?a,?ns),
+       succeeds member(?a,?ns),
+       succeeds member(?x,?ns)],
+      succeeds member(?x,?t),
+      [assume(succeeds member(?y,[?c|?v]),
+        [def succeeds member(?y,[?c|?v]) by completion,
+         ?y = ?c \/ succeeds member(?y,?v),
+         cases(?y = ?c,
+          [succeeds member(?c,?ns) by lemma(node:member),
+           succeeds member(?y,?ns)],
+          succeeds member(?y,?v),
+          [succeeds member(?y,?v) => succeeds member(?y,?ns),
+           succeeds member(?y,?ns)],
+          succeeds member(?y,?ns))],
+        succeeds member(?y,?ns)),
+       all y: succeeds member(?y,[?c|?v]) => succeeds member(?y,?ns),
+       succeeds member(?c,[?c|?v]),
+       ?g = graph(?ns,?es) & succeeds member(?c,[?c|?v]) &
+         (all y: succeeds member(?y,[?c|?v]) => succeeds member(?y,?ns)) &
+         ?r = [] & succeeds member(?x,?t) => succeeds member(?x,?ns),
+       succeeds member(?x,?ns)],
+      succeeds member(?x,?ns))],
+    succeeds member(?x,?ns)),
+   all [ns,es,x]: ?g = graph(?ns,?es) & succeeds member(?a,?v) &
+     (all y: succeeds member(?y,?v) => succeeds member(?y,?ns)) &
+     ?r = [] & succeeds member(?x,[?a|?t]) =>
+     succeeds member(?x,?ns))])
+).
+
+:- lemma(path:completion,
+all [g,a,b,p]: succeeds path(?g,?a,?b,?p) =>
+ (succeeds node(?g,?a) & succeeds node(?g,?b) &
+  succeeds walk(?g,?a,?b,?p,[],[?a])),
+assume(succeeds path(?g,?a,?b,?p),
+ [def succeeds path(?g,?a,?b,?p) by completion],
+ succeeds node(?g,?a) & succeeds node(?g,?b) &
+ succeeds walk(?g,?a,?b,?p,[],[?a]))
+).
+
+:- lemma(path:first,
+all [g,a,b,p]: succeeds path(?g,?a,?b,?p) => (ex t: ?p = [?a|?t]),
+assume(succeeds path(?g,?a,?b,?p),
+ [succeeds node(?g,?a) & succeeds node(?g,?b) &
+  succeeds walk(?g,?a,?b,?p,[],[?a]) by lemma(path:completion),
+  succeeds walk(?g,?a,?b,?p,[],[?a]),
+  ex t: ?p = [?a|?t] by lemma(walk:first)],
+ ex t: ?p = [?a|?t])
+).
+
+:- lemma(path:nodes,
+all [g,a,b,p,ns,es,x]: succeeds path(?g,?a,?b,?p) & ?g = graph(?ns,?es) &
+ succeeds member(?x,?p) => succeeds member(?x,?ns),
+assume(succeeds path(?g,?a,?b,?p) & ?g = graph(?ns,?es) &
+ succeeds member(?x,?p),
+ [succeeds node(?g,?a) & succeeds node(?g,?b) &
+  succeeds walk(?g,?a,?b,?p,[],[?a]) by lemma(path:completion),
+  succeeds node(?g,?a),
+  succeeds node(?g,?b),
+  succeeds walk(?g,?a,?b,?p,[],[?a]),
+  succeeds member(?a,?ns) by lemma(node:member),
+  succeeds member(?b,?ns) by lemma(node:member),
+  succeeds member(?a,[?a]) by lemma(member:singleton),
+  assume(succeeds member(?y,[?a]),
+   [def succeeds member(?y,[?a]) by completion,
+    ?y = ?a \/ succeeds member(?y,[]),
+    cases(?y = ?a,
+     [succeeds member(?y,?ns)],
+     succeeds member(?y,[]),
+     [def succeeds member(?y,[]) by completion,
+      ff],
+     succeeds member(?y,?ns))],
+   succeeds member(?y,?ns)),
+  all y: succeeds member(?y,[?a]) => succeeds member(?y,?ns),
+  all [ns2,es2,x2]: ?g = graph(?ns2,?es2) & succeeds member(?a,[?a]) &
+    (all y: succeeds member(?y,[?a]) => succeeds member(?y,?ns2)) &
+    [] = [] & succeeds member(?x2,?p) => succeeds member(?x2,?ns2) by
+    lemma(walk:nodes),
+  ?g = graph(?ns,?es) & succeeds member(?a,[?a]) &
+    (all y: succeeds member(?y,[?a]) => succeeds member(?y,?ns)) &
+    [] = [] & succeeds member(?x,?p),
+  succeeds member(?x,?ns)],
+ succeeds member(?x,?ns))
+).
+
+:- bye(p81).

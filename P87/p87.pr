@@ -1,0 +1,206 @@
+/* p87.pr - Formal proofs for P87: depth-first order graph traversal,
+   graph-term form graph(Nodes,Edges) with undirected edges e(X,Y). */
+
+:- initialize.
+
+:- tex_file($(tmp)/p87).
+:- thm_file($(tmp)/p87).
+
+:- needs_gr($(tmp)/p87).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/list/list).
+
+% ============================================================
+% 1. Basic list facts
+% ============================================================
+
+:- lemma(member:cons:2,
+all [x,y,l]: succeeds member(?x,?l) => succeeds member(?x,[?y|?l]),
+assume(succeeds member(?x,?l),
+ [succeeds member(?x,[?y|?l])],
+ succeeds member(?x,[?y|?l]))
+).
+
+% ============================================================
+% 2. The successor list is a sublist of the node list
+% ============================================================
+
+:- lemma(succ_list:sound,
+all [ns,es,x,ys]: succeeds succ_list(?ns,?es,?x,?ys) =>
+ (all z: succeeds member(?z,?ys) => succeeds member(?z,?ns)),
+induction(
+ [all [ns,es,x,ys]: succeeds succ_list(?ns,?es,?x,?ys) =>
+   (all z: succeeds member(?z,?ys) => succeeds member(?z,?ns))],
+ [step([es,x],
+   [],
+   assume(succeeds member(?z,[]),
+    [def succeeds member(?z,[]) by completion,
+     ff],
+    succeeds member(?z,[])),
+   all z: succeeds member(?z,[]) => succeeds member(?z,[])),
+  step([y,ns,es,x,ys],
+   [all z: succeeds member(?z,?ys) => succeeds member(?z,?ns),
+    fails edge(?es,?x,?y),
+    succeeds succ_list(?ns,?es,?x,?ys)],
+   assume(succeeds member(?z,?ys),
+    [succeeds member(?z,?ns),
+     succeeds member(?z,[?y|?ns]) by lemma(member:cons:2)],
+    succeeds member(?z,[?y|?ns])),
+   all z: succeeds member(?z,?ys) => succeeds member(?z,[?y|?ns])),
+  step([y,ns,es,x,ys],
+   [all z: succeeds member(?z,?ys) => succeeds member(?z,?ns),
+    succeeds edge(?es,?x,?y),
+    succeeds succ_list(?ns,?es,?x,?ys)],
+   assume(succeeds member(?z,[?y|?ys]),
+    [def succeeds member(?z,[?y|?ys]) by completion,
+     ?z = ?y \/ succeeds member(?z,?ys),
+     cases(
+      ?z = ?y,
+      [succeeds member(?z,[?y|?ns])],
+      succeeds member(?z,?ys),
+      [succeeds member(?z,?ns),
+       succeeds member(?z,[?y|?ns]) by lemma(member:cons:2)],
+      succeeds member(?z,[?y|?ns]))],
+    succeeds member(?z,[?y|?ns])),
+   all z: succeeds member(?z,[?y|?ys]) => succeeds member(?z,[?y|?ns]))])
+).
+
+% ============================================================
+% 3. The traversal sequence only contains nodes
+% ============================================================
+
+:- lemma(walk:nodes,
+all [ns,es,st,vis,seq]: succeeds walk(?ns,?es,?st,?vis,?seq) =>
+ (all z: (all y: succeeds member(?y,?st) => succeeds member(?y,?ns)) &
+   (all y: succeeds member(?y,?vis) => succeeds member(?y,?ns)) &
+   succeeds member(?z,?seq) =>
+   succeeds member(?z,?ns)),
+induction(
+ [all [ns,es,st,vis,seq]: succeeds walk(?ns,?es,?st,?vis,?seq) =>
+   (all z: (all y: succeeds member(?y,?st) => succeeds member(?y,?ns)) &
+     (all y: succeeds member(?y,?vis) => succeeds member(?y,?ns)) &
+     succeeds member(?z,?seq) =>
+     succeeds member(?z,?ns))],
+ [step([ns,es,visited],
+   [],
+   assume((all y: succeeds member(?y,[]) => succeeds member(?y,?ns)) &
+     (all y: succeeds member(?y,?visited) => succeeds member(?y,?ns)) &
+     succeeds member(?z,[]),
+    [def succeeds member(?z,[]) by completion,
+     ff],
+    succeeds member(?z,?ns)),
+   all z: (all y: succeeds member(?y,[]) => succeeds member(?y,?ns)) &
+     (all y: succeeds member(?y,?visited) => succeeds member(?y,?ns)) &
+     succeeds member(?z,[]) =>
+     succeeds member(?z,?ns)),
+
+  step([ns,es,x,xs,visited,seq],
+   [all z: (all y: succeeds member(?y,?xs) => succeeds member(?y,?ns)) &
+     (all y: succeeds member(?y,?visited) => succeeds member(?y,?ns)) &
+     succeeds member(?z,?seq) =>
+     succeeds member(?z,?ns),
+    succeeds member(?x,?visited),
+    succeeds walk(?ns,?es,?xs,?visited,?seq)],
+   assume((all y: succeeds member(?y,[?x|?xs]) => succeeds member(?y,?ns)) &
+     (all y: succeeds member(?y,?visited) => succeeds member(?y,?ns)) &
+     succeeds member(?z,?seq),
+    [assume(succeeds member(?y,?xs),
+      [succeeds member(?y,[?x|?xs]) by lemma(member:cons:2),
+       succeeds member(?y,?ns)],
+      succeeds member(?y,?ns)),
+     all y: succeeds member(?y,?xs) => succeeds member(?y,?ns),
+     succeeds member(?z,?ns)],
+    succeeds member(?z,?ns)),
+   all z: (all y: succeeds member(?y,[?x|?xs]) => succeeds member(?y,?ns)) &
+     (all y: succeeds member(?y,?visited) => succeeds member(?y,?ns)) &
+     succeeds member(?z,?seq) =>
+     succeeds member(?z,?ns)),
+
+  step([ns,es,x,xs,visited,seq,ys,stack],
+   [all z: (all y: succeeds member(?y,?stack) => succeeds member(?y,?ns)) &
+     (all y: succeeds member(?y,[?x|?visited]) => succeeds member(?y,?ns)) &
+     succeeds member(?z,?seq) =>
+     succeeds member(?z,?ns),
+    fails member(?x,?visited),
+    succeeds succ_list(?ns,?es,?x,?ys),
+    succeeds append(?ys,?xs,?stack),
+    succeeds walk(?ns,?es,?stack,[?x|?visited],?seq)],
+   assume((all y: succeeds member(?y,[?x|?xs]) => succeeds member(?y,?ns)) &
+     (all y: succeeds member(?y,?visited) => succeeds member(?y,?ns)) &
+     succeeds member(?z,[?x|?seq]),
+    [def succeeds member(?z,[?x|?seq]) by completion,
+     ?z = ?x \/ succeeds member(?z,?seq),
+     cases(
+      ?z = ?x,
+      [succeeds member(?x,[?x|?xs]),
+       succeeds member(?x,?ns)],
+      succeeds member(?z,?seq),
+      [assume(succeeds member(?y,?stack),
+        [succeeds member(?y,?ys) \/ succeeds member(?y,?xs) by
+          lemma(append:member:3),
+         cases(
+          succeeds member(?y,?ys),
+          [all y2: succeeds member(?y2,?ys) => succeeds member(?y2,?ns) by
+            lemma(succ_list:sound),
+           succeeds member(?y,?ns)],
+          succeeds member(?y,?xs),
+          [succeeds member(?y,[?x|?xs]) by lemma(member:cons:2),
+           succeeds member(?y,?ns)],
+          succeeds member(?y,?ns))],
+        succeeds member(?y,?ns)),
+       all y: succeeds member(?y,?stack) => succeeds member(?y,?ns),
+       assume(succeeds member(?y,[?x|?visited]),
+        [def succeeds member(?y,[?x|?visited]) by completion,
+         ?y = ?x \/ succeeds member(?y,?visited),
+         cases(
+          ?y = ?x,
+          [succeeds member(?x,[?x|?xs]),
+           succeeds member(?x,?ns)],
+          succeeds member(?y,?visited),
+          [succeeds member(?y,?ns)],
+          succeeds member(?y,?ns))],
+        succeeds member(?y,?ns)),
+       all y: succeeds member(?y,[?x|?visited]) => succeeds member(?y,?ns),
+       succeeds member(?z,?ns)],
+      succeeds member(?z,?ns))],
+    succeeds member(?z,?ns)),
+   all z: (all y: succeeds member(?y,[?x|?xs]) => succeeds member(?y,?ns)) &
+     (all y: succeeds member(?y,?visited) => succeeds member(?y,?ns)) &
+     succeeds member(?z,[?x|?seq]) =>
+     succeeds member(?z,?ns))])
+).
+
+% ============================================================
+% 4. Every node of a dfs sequence is a node of the graph
+% ============================================================
+
+:- lemma(dfs:nodes,
+all [ns,es,start,seq,x]: succeeds dfs(graph(?ns,?es),?start,?seq) &
+ succeeds member(?x,?seq) => succeeds member(?x,?ns),
+assume(succeeds dfs(graph(?ns,?es),?start,?seq) & succeeds member(?x,?seq),
+ [def succeeds dfs(graph(?ns,?es),?start,?seq) by completion,
+  succeeds member(?start,?ns) & succeeds walk(?ns,?es,[?start],[],?seq),
+  succeeds member(?start,?ns),
+  succeeds walk(?ns,?es,[?start],[],?seq),
+  assume(succeeds member(?z,[?start]),
+   [def succeeds member(?z,[?start]) by completion,
+    ?z = ?start \/ succeeds member(?z,[]),
+    cases(
+     ?z = ?start,
+     [succeeds member(?z,?ns)],
+     succeeds member(?z,[]),
+     [def succeeds member(?z,[]) by completion,
+      ff],
+     succeeds member(?z,?ns))],
+   succeeds member(?z,?ns)),
+  all z: succeeds member(?z,[?start]) => succeeds member(?z,?ns),
+  assume(succeeds member(?z,[]),
+   [def succeeds member(?z,[]) by completion,
+    ff],
+   succeeds member(?z,?ns)),
+  all z: succeeds member(?z,[]) => succeeds member(?z,?ns),
+  succeeds member(?x,?ns) by lemma(walk:nodes)],
+ succeeds member(?x,?ns))
+).
+
+:- bye(p87).

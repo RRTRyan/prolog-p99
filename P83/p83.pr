@@ -1,0 +1,155 @@
+/* p83.pr - Formal proofs for P83: spanning trees of an undirected graph,
+   graph-term form graph(Nodes,Edges), undirected edges e(X,Y). */
+
+:- initialize.
+
+:- tex_file($(tmp)/p83).
+:- thm_file($(tmp)/p83).
+
+:- needs_gr($(tmp)/p83).
+:- needs_gr($(lib)/list/list).
+
+% ============================================================
+% 1. Every spanning tree is a tree
+% ============================================================
+
+:- lemma(s_tree:tree,
+all [g,t]: succeeds s_tree(?g,?t) => succeeds is_tree(?t),
+assume(succeeds s_tree(?g,?t),
+ [def succeeds s_tree(?g,?t) by completion,
+  ex [ns,es,ts]:
+   ?g = graph(?ns,?es) & ?t = graph(?ns,?ts) &
+   succeeds subset(?es,?ts) & succeeds connected(?ns,?ts) &
+   succeeds acyclic(?ts),
+  exist([ns,es,ts],
+   ?g = graph(?ns,?es) & ?t = graph(?ns,?ts) &
+   succeeds subset(?es,?ts) & succeeds connected(?ns,?ts) &
+   succeeds acyclic(?ts),
+   [succeeds is_connected(graph(?ns,?ts)) by completion,
+    succeeds is_tree(graph(?ns,?ts)) by completion],
+   succeeds is_tree(?t))],
+ succeeds is_tree(?t))
+).
+
+% ============================================================
+% 2. A spanning tree keeps the node list of the graph
+% ============================================================
+
+:- lemma(s_tree:spanning,
+all [g,t,ns,es]: succeeds s_tree(?g,?t) & ?g = graph(?ns,?es) =>
+ (ex ts: ?t = graph(?ns,?ts)),
+assume(succeeds s_tree(?g,?t) & ?g = graph(?ns,?es),
+ [def succeeds s_tree(?g,?t) by completion,
+  ex [ns1,es1,ts1]:
+   ?g = graph(?ns1,?es1) & ?t = graph(?ns1,?ts1) &
+   succeeds subset(?es1,?ts1) & succeeds connected(?ns1,?ts1) &
+   succeeds acyclic(?ts1),
+  exist([ns1,es1,ts1],
+   ?g = graph(?ns1,?es1) & ?t = graph(?ns1,?ts1) &
+   succeeds subset(?es1,?ts1) & succeeds connected(?ns1,?ts1) &
+   succeeds acyclic(?ts1),
+   [graph(?ns,?es) = graph(?ns1,?es1),
+    ?ns = ?ns1,
+    ?t = graph(?ns1,?ts1),
+    ?t = graph(?ns,?ts1),
+    ex ts: ?t = graph(?ns,?ts)],
+   ex ts: ?t = graph(?ns,?ts))],
+ ex ts: ?t = graph(?ns,?ts))
+).
+
+% ============================================================
+% 3. Every tree is connected
+% ============================================================
+
+:- lemma(is_tree:connected,
+all g: succeeds is_tree(?g) => succeeds is_connected(?g),
+assume(succeeds is_tree(?g),
+ [def succeeds is_tree(?g) by completion,
+  ex [ns,es]:
+   ?g = graph(?ns,?es) & succeeds connected(?ns,?es) &
+   succeeds acyclic(?es),
+  exist([ns,es],
+   ?g = graph(?ns,?es) & succeeds connected(?ns,?es) &
+   succeeds acyclic(?es),
+   [succeeds is_connected(?g) by completion],
+   succeeds is_connected(?g))],
+ succeeds is_connected(?g))
+).
+
+% ============================================================
+% 4. Members of a subset are members of the superset
+% ============================================================
+
+:- lemma(subset:member,
+all [l,s]: succeeds subset(?l,?s) =>
+ (all w: succeeds member(?w,?s) => succeeds member(?w,?l)),
+induction(
+ [all [l,s]: succeeds subset(?l,?s) =>
+   (all w: succeeds member(?w,?s) => succeeds member(?w,?l))],
+ [step([],
+   [],
+   assume(succeeds member(?w,[]),
+    [def succeeds member(?w,[]) by completion, ff],
+    succeeds member(?w,[])),
+   all w: succeeds member(?w,[]) => succeeds member(?w,[])),
+  step([x,xs,ys],
+   [all w: succeeds member(?w,?ys) => succeeds member(?w,?xs),
+    succeeds subset(?xs,?ys)],
+   assume(succeeds member(?w,[?x|?ys]),
+    [def succeeds member(?w,[?x|?ys]) by completion,
+     ?w = ?x \/ succeeds member(?w,?ys),
+     cases(?w = ?x,
+      [succeeds member(?w,[?x|?xs]) by completion],
+      succeeds member(?w,?ys),
+      [succeeds member(?w,?ys) => succeeds member(?w,?xs),
+       succeeds member(?w,?xs),
+       succeeds member(?w,[?x|?xs]) by completion],
+      succeeds member(?w,[?x|?xs]))],
+    succeeds member(?w,[?x|?xs])),
+   all w: succeeds member(?w,[?x|?ys]) => succeeds member(?w,[?x|?xs])),
+  step([z,xs,ys],
+   [all w: succeeds member(?w,?ys) => succeeds member(?w,?xs),
+    succeeds subset(?xs,?ys)],
+   assume(succeeds member(?w,?ys),
+    [succeeds member(?w,?ys) => succeeds member(?w,?xs),
+     succeeds member(?w,?xs),
+     succeeds member(?w,[?z|?xs]) by completion],
+    succeeds member(?w,[?z|?xs])),
+   all w: succeeds member(?w,?ys) => succeeds member(?w,[?z|?xs]))])
+).
+
+% ============================================================
+% 5. Every edge of a spanning tree is an edge of the graph
+% ============================================================
+
+:- lemma(s_tree:subgraph,
+all [g,t,ns,es,ts,e]:
+ succeeds s_tree(?g,?t) & ?g = graph(?ns,?es) & ?t = graph(?ns,?ts) &
+ succeeds member(?e,?ts) =>
+ succeeds member(?e,?es),
+assume(succeeds s_tree(?g,?t) & ?g = graph(?ns,?es) &
+ ?t = graph(?ns,?ts) & succeeds member(?e,?ts),
+ [def succeeds s_tree(?g,?t) by completion,
+  ex [ns1,es1,ts1]:
+   ?g = graph(?ns1,?es1) & ?t = graph(?ns1,?ts1) &
+   succeeds subset(?es1,?ts1) & succeeds connected(?ns1,?ts1) &
+   succeeds acyclic(?ts1),
+  exist([ns1,es1,ts1],
+   ?g = graph(?ns1,?es1) & ?t = graph(?ns1,?ts1) &
+   succeeds subset(?es1,?ts1) & succeeds connected(?ns1,?ts1) &
+   succeeds acyclic(?ts1),
+   [graph(?ns,?es) = graph(?ns1,?es1),
+    ?ns = ?ns1,
+    ?es = ?es1,
+    ?t = graph(?ns1,?ts1),
+    ?t = graph(?ns,?ts),
+    graph(?ns,?ts) = graph(?ns1,?ts1),
+    ?ts = ?ts1,
+    succeeds member(?e,?ts1),
+    succeeds member(?e,?es1) by lemma(subset:member),
+    succeeds member(?e,?es)],
+   succeeds member(?e,?es))],
+ succeeds member(?e,?es))
+).
+
+:- bye(p83).

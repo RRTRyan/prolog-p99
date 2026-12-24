@@ -1,0 +1,176 @@
+% p86.gr -- ground representation of p86.pl (library predicates omitted:
+% member/2 comes from $(lib)/list/list).
+
+:- assert_clauses(n(node,2),[
+ clause([n(node,2),[n(graph,2),$(ns),$(es)],$(x)],
+  [n(member,2),$(x),$(ns)],
+  [ns,es,x]/0)
+]).
+
+:- assert_clauses(n(adjacent,3),[
+ clause([n(adjacent,3),[n(graph,2),$(ns),$(es)],$(x),$(y)],
+  [n(member,2),[n(e,2),$(x),$(y)],$(es)],
+  [ns,es,x,y]/0),
+ clause([n(adjacent,3),[n(graph,2),$(ns),$(es)],$(x),$(y)],
+  [n(member,2),[n(e,2),$(y),$(x)],$(es)],
+  [ns,es,x,y]/0)
+]).
+
+:- assert_clauses(n(endpoint,2),[
+ clause([n(endpoint,2),[n(e,2),$(a),$(b)],$(a)],
+  [&],
+  [a,b]/0),
+ clause([n(endpoint,2),[n(e,2),$(a),$(b)],$(b)],
+  [&],
+  [a,b]/0)
+]).
+
+:- assert_clauses(n(incident,3),[
+ clause([n(incident,3),[n([],0)],$(x),[n([],0)]],
+  [&],
+  [x]/0),
+ clause([n(incident,3),[n('.',2),$(e),$(es)],$(x),[n('.',2),$(e),$(r)]],
+  [&,[n(endpoint,2),$(e),$(x)],
+      [n(incident,3),$(es),$(x),$(r)]],
+  [e,es,x,r]/0),
+ clause([n(incident,3),[n('.',2),$(e),$(es)],$(x),$(r)],
+  [&,[~,[n(endpoint,2),$(e),$(x)]],
+      [n(incident,3),$(es),$(x),$(r)]],
+  [e,es,x,r]/0)
+]).
+
+:- assert_clauses(n(count,3),[
+ clause([n(count,3),[n([],0)],$(a),$(a)],
+  [&],
+  [a]/0),
+ clause([n(count,3),[n('.',2),$(x),$(l)],$(a),$(d)],
+  [n(count,3),$(l),[n(s,1),$(a)],$(d)],
+  [x,l,a,d]/0)
+]).
+
+:- assert_clauses(n(degree,3),[
+ clause([n(degree,3),[n(graph,2),$(ns),$(es)],$(x),$(d)],
+  [&,[n(node,2),[n(graph,2),$(ns),$(es)],$(x)],
+      [n(incident,3),$(es),$(x),$(r)],
+      [n(count,3),$(r),[n(0,0)],$(d)]],
+  [ns,es,x,d,r]/0)
+]).
+
+:- assert_clauses(n(degree_list,3),[
+ clause([n(degree_list,3),[n([],0)],$(es),[n([],0)]],
+  [&],
+  [es]/0),
+ clause([n(degree_list,3),[n('.',2),$(x),$(xs)],$(es),
+   [n('.',2),[n(d,2),$(x),$(d)],$(l)]],
+  [&,[n(degree,3),[n(graph,2),[n('.',2),$(x),$(xs)],$(es)],$(x),$(d)],
+      [n(degree_list,3),$(xs),$(es),$(l)]],
+  [x,xs,es,d,l]/0)
+]).
+
+:- assert_clauses(n(insert_pair,3),[
+ clause([n(insert_pair,3),$(p),[n([],0)],[n('.',2),$(p),[n([],0)]]],
+  [&],
+  [p]/0),
+ clause([n(insert_pair,3),[n(d,2),$(x),$(d)],
+   [n('.',2),[n(d,2),$(y),$(e)],$(l)],
+   [n('.',2),[n(d,2),$(x),$(d)],
+    [n('.',2),[n(d,2),$(y),$(e)],$(l)]]],
+  [n(@=<,2),$(e),$(d)],
+  [x,d,y,e,l]/0),
+ clause([n(insert_pair,3),[n(d,2),$(x),$(d)],
+   [n('.',2),[n(d,2),$(y),$(e)],$(l)],
+   [n('.',2),[n(d,2),$(y),$(e)],$(l1)]],
+  [&,[n(@<,2),$(d),$(e)],
+      [n(insert_pair,3),[n(d,2),$(x),$(d)],$(l),$(l1)]],
+  [x,d,y,e,l,l1]/0)
+]).
+
+:- assert_clauses(n(sort_desc,2),[
+ clause([n(sort_desc,2),[n([],0)],[n([],0)]],
+  [&],
+  []/0),
+ clause([n(sort_desc,2),[n('.',2),$(p),$(l)],$(s)],
+  [&,[n(sort_desc,2),$(l),$(s1)],
+      [n(insert_pair,3),$(p),$(s1),$(s)]],
+  [p,l,s,s1]/0)
+]).
+
+:- assert_clauses(n(strip,2),[
+ clause([n(strip,2),[n([],0)],[n([],0)]],
+  [&],
+  []/0),
+ clause([n(strip,2),[n('.',2),[n(d,2),$(x),$(d)],$(l)],[n('.',2),$(x),$(s)]],
+  [n(strip,2),$(l),$(s)],
+  [x,d,l,s]/0)
+]).
+
+:- assert_clauses(n(nodes_by_degree,2),[
+ clause([n(nodes_by_degree,2),[n(graph,2),$(ns),$(es)],$(s)],
+  [&,[n(degree_list,3),$(ns),$(es),$(l)],
+      [n(sort_desc,2),$(l),$(p)],
+      [n(strip,2),$(p),$(s)]],
+  [ns,es,s,l,p]/0)
+]).
+
+:- assert_clauses(n(adjacent_in,3),[
+ clause([n(adjacent_in,3),$(g),$(x),[n('.',2),$(y),$(ys)]],
+  [n(adjacent,3),$(g),$(x),$(y)],
+  [g,x,y,ys]/0),
+ clause([n(adjacent_in,3),$(g),$(x),[n('.',2),$(y),$(ys)]],
+  [&,[~,[n(adjacent,3),$(g),$(x),$(y)]],
+      [n(adjacent_in,3),$(g),$(x),$(ys)]],
+  [g,x,y,ys]/0)
+]).
+
+:- assert_clauses(n(independent,2),[
+ clause([n(independent,2),$(g),[n([],0)]],
+  [&],
+  [g]/0),
+ clause([n(independent,2),$(g),[n('.',2),$(x),$(xs)]],
+  [&,[~,[n(adjacent_in,3),$(g),$(x),$(xs)]],
+      [n(independent,2),$(g),$(xs)]],
+  [g,x,xs]/0)
+]).
+
+:- assert_clauses(n(proper,2),[
+ clause([n(proper,2),$(g),[n([],0)]],
+  [&],
+  [g]/0),
+ clause([n(proper,2),$(g),[n('.',2),$(cl),$(cs)]],
+  [&,[n(independent,2),$(g),$(cl)],
+      [n(proper,2),$(g),$(cs)]],
+  [g,cl,cs]/0)
+]).
+
+:- assert_clauses(n(place,4),[
+ clause([n(place,4),$(g),$(x),[n([],0)],
+   [n('.',2),[n('.',2),$(x),[n([],0)]],[n([],0)]]],
+  [&],
+  [g,x]/0),
+ clause([n(place,4),$(g),$(x),[n('.',2),$(cl),$(cs)],
+   [n('.',2),[n('.',2),$(x),$(cl)],$(cs)]],
+  [&,[~,[n(adjacent_in,3),$(g),$(x),$(cl)]]],
+  [g,x,cl,cs]/0),
+ clause([n(place,4),$(g),$(x),[n('.',2),$(cl),$(cs)],
+   [n('.',2),$(cl),$(cs1)]],
+  [&,[n(adjacent_in,3),$(g),$(x),$(cl)],
+      [n(place,4),$(g),$(x),$(cs),$(cs1)]],
+  [g,x,cl,cs,cs1]/0)
+]).
+
+:- assert_clauses(n(colour_nodes,4),[
+ clause([n(colour_nodes,4),$(g),[n([],0)],$(cs),$(cs)],
+  [&],
+  [g,cs]/0),
+ clause([n(colour_nodes,4),$(g),[n('.',2),$(x),$(xs)],$(cs0),$(c)],
+  [&,[n(place,4),$(g),$(x),$(cs0),$(cs1)],
+      [n(colour_nodes,4),$(g),$(xs),$(cs1),$(c)]],
+  [g,x,xs,cs0,c,cs1]/0)
+]).
+
+:- assert_clauses(n(colouring,2),[
+ clause([n(colouring,2),$(g),$(c)],
+  [&,[n(nodes_by_degree,2),$(g),$(s)],
+      [n(colour_nodes,4),$(g),$(s),[n([],0)],$(c)]],
+  [g,c,s]/0)
+]).

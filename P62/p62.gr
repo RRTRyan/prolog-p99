@@ -1,0 +1,29 @@
+:- assert_clauses(n(btree,1),[
+ clause([n(btree,1),[n(nil,0)]],
+  [&],
+  []/0),
+ clause([n(btree,1),[n(t,3),$(node),$(l),$(r)]],
+  [&,[n(btree,1),$(l)],[n(btree,1),$(r)]],
+  [node,l,r]/0)
+]).
+
+:- assert_clauses(n(internals,2),[
+ clause([n(internals,2),[n(nil,0)],[n([],0)]],
+  [&],
+  []/0),
+ clause([n(internals,2),[n(t,3),$(x),[n(nil,0)],[n(nil,0)]],[n([],0)]],
+  [&],
+  [x]/0),
+ clause([n(internals,2),
+         [n(t,3),$(x),[n(t,3),$(ln),$(ll),$(lr)],$(r)],
+         [n('.',2),$(x),$(s)]],
+  [&,[n(internals,2),[n(t,3),$(ln),$(ll),$(lr)],$(sl)],
+     [n(internals,2),$(r),$(sr)],
+     [n(append,3),$(sl),$(sr),$(s)]],
+  [x,ln,ll,lr,r,s,sl,sr]/0),
+ clause([n(internals,2),
+         [n(t,3),$(x),[n(nil,0)],[n(t,3),$(rn),$(rl),$(rr)]],
+         [n('.',2),$(x),$(sr)]],
+  [&,[n(internals,2),[n(t,3),$(rn),$(rl),$(rr)],$(sr)]],
+  [x,rn,rl,rr,sr]/0)
+]).

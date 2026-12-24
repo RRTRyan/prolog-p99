@@ -1,0 +1,35 @@
+% Ground representation of p71.pl.
+% Multiway trees are t(X,F); forests are Prolog lists.
+% plus/3 is the LPTP nat library predicate, so it is not repeated here.
+
+:- assert_clauses(n(istree,1),[
+ clause([n(istree,1),[n(t,2),$(x),$(f)]],
+  [n(forest,1),$(f)],
+  [x,f]/0)
+]).
+
+:- assert_clauses(n(forest,1),[
+ clause([n(forest,1),[n([],0)]],
+  [&],
+  []/0),
+ clause([n(forest,1),[n('.',2),$(t),$(ts)]],
+  [&,[n(istree,1),$(t)],[n(forest,1),$(ts)]],
+  [t,ts]/0)
+]).
+
+:- assert_clauses(n(ipl,2),[
+ clause([n(ipl,2),[n(t,2),$(x),$(f)],$(ipl)],
+  [n(ipl_f,4),$(f),[n(s,1),[n(0,0)]],[n(0,0)],$(ipl)],
+  [x,f,ipl]/0)
+]).
+
+:- assert_clauses(n(ipl_f,4),[
+ clause([n(ipl_f,4),[n([],0)],$(d),$(a),$(a)],
+  [&],
+  [d,a]/0),
+ clause([n(ipl_f,4),[n('.',2),[n(t,2),$(x),$(f1)],$(f2)],$(d),$(a),$(ipl)],
+  [&,[n(plus,3),$(d),$(a),$(a1)],
+     [n(ipl_f,4),$(f1),[n(s,1),$(d)],$(a1),$(a2)],
+     [n(ipl_f,4),$(f2),$(d),$(a2),$(ipl)]],
+  [x,f1,f2,d,a,ipl,a1,a2]/0)
+]).

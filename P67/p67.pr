@@ -1,0 +1,405 @@
+/* p67.pr - formal proofs for P67: A string representation of binary trees */
+
+:- initialize.
+
+:- tex_file($(tmp)/p67).
+:- thm_file($(tmp)/p67).
+
+:- needs_gr($(tmp)/p67).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/list/list).
+
+% ============================================================
+% 1. A tree produced by the conversion is a binary tree
+% ============================================================
+
+:- lemma(tree_dlist:types,
+all [t,s,r]: succeeds tree_dlist(?t,?s,?r) => succeeds btree(?t),
+induction(
+ [all [t,s,r]: succeeds tree_dlist(?t,?s,?r) => succeeds btree(?t)],
+ [step([s],
+   [],
+   succeeds btree(nil) by completion,
+   succeeds btree(nil)),
+  step([x,s],
+   [],
+   succeeds btree(t(?x,nil,nil)) by completion,
+   succeeds btree(t(?x,nil,nil))),
+  step([x,l,r,s,s0,s2],
+   [succeeds btree(?l),
+    succeeds btree(?r),
+    succeeds tree_dlist(?l,?s0,[','|?s2]),
+    succeeds tree_dlist(?r,?s2,[')'|?s])],
+   succeeds btree(t(?x,?l,?r)) by completion,
+   succeeds btree(t(?x,?l,?r)))])
+).
+
+% ============================================================
+% 2. If the input string is a list, the leftover string is a list
+% ============================================================
+
+:- lemma(tree_dlist:tail:list,
+all [t,s,r]: succeeds tree_dlist(?t,?s,?r) =>
+  succeeds list(?s) => succeeds list(?r),
+induction(
+ [all [t,s,r]: succeeds tree_dlist(?t,?s,?r) =>
+   succeeds list(?s) => succeeds list(?r)],
+ [step([s],
+   [],
+   assume(succeeds list(?s),
+    [succeeds list(?s)],
+    succeeds list(?s)),
+   succeeds list(?s) => succeeds list(?s)),
+  step([x,s],
+   [],
+   assume(succeeds list([?x|?s]),
+    [def succeeds list([?x|?s]) by completion,
+     succeeds list(?s)],
+    succeeds list(?s)),
+   succeeds list([?x|?s]) => succeeds list(?s)),
+  step([x,l,r,s,s0,s2],
+   [succeeds list(?s0) => succeeds list([','|?s2]),
+    succeeds list(?s2) => succeeds list([')'|?s]),
+    succeeds tree_dlist(?l,?s0,[','|?s2]),
+    succeeds tree_dlist(?r,?s2,[')'|?s])],
+   assume(succeeds list([?x,'('|?s0]),
+    [def succeeds list([?x,'('|?s0]) by completion,
+     succeeds list(['('|?s0]),
+     def succeeds list(['('|?s0]) by completion,
+     succeeds list(?s0),
+     succeeds list([','|?s2]),
+     def succeeds list([','|?s2]) by completion,
+     succeeds list(?s2),
+     succeeds list([')'|?s]),
+     def succeeds list([')'|?s]) by completion,
+     succeeds list(?s)],
+    succeeds list(?s)),
+   succeeds list([?x,'('|?s0]) => succeeds list(?s))])
+).
+
+% ============================================================
+% 3. Termination on binary trees
+% ============================================================
+
+:- lemma(tree_dlist:termination,
+all t: succeeds btree(?t) => (all [s,r]: terminates tree_dlist(?t,?s,?r)),
+induction(
+ [all t: succeeds btree(?t) => (all [s,r]: terminates tree_dlist(?t,?s,?r))],
+ [step([],
+   [],
+   terminates tree_dlist(nil,?s,?r) by completion,
+   all [s,r]: terminates tree_dlist(nil,?s,?r)),
+  step([node,l,r],
+   [all [s1,r1]: terminates tree_dlist(?l,?s1,?r1),
+    all [s1,r1]: terminates tree_dlist(?r,?s1,?r1),
+    succeeds btree(?l),
+    succeeds btree(?r)],
+   [terminates tree_dlist(?l,?s,[','|?s2]),
+    terminates tree_dlist(?r,?s2,[')'|?r3]),
+    terminates tree_dlist(t(?node,?l,?r),?s,?r3) by completion],
+   all [s1,r1]: terminates tree_dlist(t(?node,?l,?r),?s1,?r1))])
+).
+
+% ============================================================
+% 4. Existence of a representation for every binary tree
+% ============================================================
+
+:- lemma(tree_dlist:existence,
+all t0: succeeds btree(?t0) =>
+  (all q: ex w: succeeds tree_dlist(?t0,?w,?q)),
+induction(
+ [all t0: succeeds btree(?t0) =>
+   (all q: ex w: succeeds tree_dlist(?t0,?w,?q))],
+ [step([],
+   [],
+   [succeeds tree_dlist(nil,?q,?q) by completion,
+    ex w: succeeds tree_dlist(nil,?w,?q)],
+   all q: ex w: succeeds tree_dlist(nil,?w,?q)),
+  step([node,l,r],
+   [all q: ex w: succeeds tree_dlist(?l,?w,?q),
+    all q: ex w: succeeds tree_dlist(?r,?w,?q),
+    succeeds btree(?l),
+    succeeds btree(?r)],
+   [ex w: succeeds tree_dlist(?r,?w,[')'|?q]),
+    exist(w2,
+     succeeds tree_dlist(?r,?w2,[')'|?q]),
+     [ex w: succeeds tree_dlist(?l,?w,[','|?w2]),
+      exist(w0,
+       succeeds tree_dlist(?l,?w0,[','|?w2]),
+       [succeeds tree_dlist(?l,?w0,[','|?w2]) &
+          succeeds tree_dlist(?r,?w2,[')'|?q]),
+        ex s2: succeeds tree_dlist(?l,?w0,[','|?s2]) &
+          succeeds tree_dlist(?r,?s2,[')'|?q]),
+        succeeds tree_dlist(t(?node,?l,?r), [?node,'('|?w0], ?q)
+          by completion,
+        ex w: succeeds tree_dlist(t(?node,?l,?r),?w,?q)],
+       ex w: succeeds tree_dlist(t(?node,?l,?r),?w,?q))],
+     ex w: succeeds tree_dlist(t(?node,?l,?r),?w,?q))],
+   all q: ex w: succeeds tree_dlist(t(?node,?l,?r),?w,?q))])
+).
+
+% ============================================================
+% 5. Ground input string gives a ground leftover
+% ============================================================
+
+:- lemma(tree_dlist:ground:tail,
+all [t,s,r]: succeeds tree_dlist(?t,?s,?r) & gr(?s) => gr(?r),
+induction(
+ [all [t,s,r]: succeeds tree_dlist(?t,?s,?r) => gr(?s) => gr(?r)],
+ [step([s],
+   [],
+   assume(gr(?s),
+    [],
+    gr(?s)),
+   gr(?s) => gr(?s)),
+  step([x,s],
+   [],
+   assume(gr([?x|?s]),
+    [],
+    gr(?s)),
+   gr([?x|?s]) => gr(?s)),
+  step([x,l,r,s,s0,s2],
+   [gr(?s0) => gr([','|?s2]),
+    gr(?s2) => gr([')'|?s]),
+    succeeds tree_dlist(?l,?s0,[','|?s2]),
+    succeeds tree_dlist(?r,?s2,[')'|?s])],
+   assume(gr([?x,'('|?s0]),
+    [gr(['('|?s0]),
+     gr(?s0),
+     gr([','|?s2]),
+     gr(?s2),
+     gr([')'|?s]),
+     gr(?s)],
+    gr(?s)),
+   gr([?x,'('|?s0]) => gr(?s))])
+).
+
+% ============================================================
+% 5b. A binary tree over a list tail yields a list string
+% ============================================================
+
+:- lemma(tree_dlist:string:list,
+all [t,s,r]: succeeds tree_dlist(?t,?s,?r) =>
+  (succeeds btree(?t) & succeeds list(?r) => succeeds list(?s)),
+induction(
+ [all [t,s,r]: succeeds tree_dlist(?t,?s,?r) =>
+   (succeeds btree(?t) & succeeds list(?r) => succeeds list(?s))],
+ [step([s],
+   [],
+   assume(succeeds btree(nil) & succeeds list(?s),
+    [succeeds list(?s)],
+    succeeds list(?s)),
+   succeeds btree(nil) & succeeds list(?s) => succeeds list(?s)),
+  step([x,s],
+   [],
+   assume(succeeds btree(t(?x,nil,nil)) & succeeds list(?s),
+    [def succeeds btree(t(?x,nil,nil)) by completion,
+     succeeds btree(nil),
+     succeeds list(?s),
+     succeeds list([?x|?s]) by completion],
+    succeeds list([?x|?s])),
+   succeeds btree(t(?x,nil,nil)) & succeeds list(?s) =>
+     succeeds list([?x|?s])),
+  step([x,l,r,s,s0,s2],
+   [succeeds btree(?l) & succeeds list([','|?s2]) => succeeds list(?s0),
+    succeeds btree(?r) & succeeds list([')'|?s]) => succeeds list(?s2),
+    succeeds tree_dlist(?l,?s0,[','|?s2]),
+    succeeds tree_dlist(?r,?s2,[')'|?s])],
+   assume(succeeds btree(t(?x,?l,?r)) & succeeds list(?s),
+    [succeeds btree(t(?x,?l,?r)),
+     succeeds list(?s),
+     def succeeds btree(t(?x,?l,?r)) by completion,
+     succeeds btree(?l),
+     succeeds btree(?r),
+     succeeds list([')'|?s]) by completion,
+     succeeds list(?s2),
+     succeeds list([','|?s2]) by completion,
+     succeeds list(?s0),
+     succeeds list([?x,'('|?s0]) by completion],
+    succeeds list([?x,'('|?s0])),
+   succeeds btree(t(?x,?l,?r)) & succeeds list(?s) =>
+     succeeds list([?x,'('|?s0]))])
+).
+
+% ============================================================
+% 6. Results transferred to the combined predicate tree_string/2
+% ============================================================
+
+:- lemma(tree_string:types,
+all [t,s]: succeeds tree_string(?t,?s) =>
+  succeeds btree(?t) & succeeds list(?s),
+assume(succeeds tree_string(?t,?s),
+ [def succeeds tree_string(?t,?s) by completion,
+  succeeds tree_dlist(?t,?s,[]),
+  succeeds btree(?t) by lemma(tree_dlist:types),
+  succeeds list([]) by completion,
+  succeeds list(?s) by lemma(tree_dlist:string:list)],
+ succeeds btree(?t) & succeeds list(?s))
+).
+
+:- lemma(tree_string:termination,
+all t: succeeds btree(?t) => (all s: terminates tree_string(?t,?s)),
+assume(succeeds btree(?t),
+ [terminates tree_dlist(?t,?s,[]) by lemma(tree_dlist:termination),
+  terminates tree_string(?t,?s) by completion],
+ all s: terminates tree_string(?t,?s))
+).
+
+:- corollary(tree_string:existence,
+all t0: succeeds btree(?t0) => (ex s: succeeds tree_string(?t0,?s)),
+assume(succeeds btree(?t0),
+ [all q: ex w: succeeds tree_dlist(?t0,?w,?q)
+    by lemma(tree_dlist:existence),
+  ex w: succeeds tree_dlist(?t0,?w,[]),
+  exist(w,
+   succeeds tree_dlist(?t0,?w,[]),
+   [succeeds tree_string(?t0,?w) by completion,
+    ex s: succeeds tree_string(?t0,?s)],
+   ex s: succeeds tree_string(?t0,?s))],
+ ex s: succeeds tree_string(?t0,?s))
+).
+
+% ============================================================
+% 7. Parse determinacy on base cases and groundness
+% ============================================================
+
+:- lemma(tree_dlist:empty:parse,
+all t: succeeds tree_dlist(?t,[],[]) => ?t = nil,
+assume(succeeds tree_dlist(?t,[],[]),
+ [def succeeds tree_dlist(?t,[],[]) by completion,
+  ?t = nil],
+ ?t = nil)
+).
+
+:- lemma(tree_dlist:singleton:parse,
+all [t,x]: succeeds tree_dlist(?t,[?x],[]) => ?t = t(?x,nil,nil),
+assume(succeeds tree_dlist(?t,[?x],[]),
+ [def succeeds tree_dlist(?t,[?x],[]) by completion,
+  ?t = t(?x,nil,nil)],
+ ?t = t(?x,nil,nil))
+).
+
+:- lemma(tree_dlist:ground:string,
+all [t,s,r]: succeeds tree_dlist(?t,?s,?r) =>
+  (succeeds btree(?t) & gr(?t) & gr(?r) => gr(?s)),
+induction(
+ [all [t,s,r]: succeeds tree_dlist(?t,?s,?r) =>
+   (succeeds btree(?t) & gr(?t) & gr(?r) => gr(?s))],
+ [step([s],
+   [],
+   assume(succeeds btree(nil) & gr(nil) & gr(?s),
+    [gr(?s)],
+    gr(?s)),
+   succeeds btree(nil) & gr(nil) & gr(?s) => gr(?s)),
+  step([x,s],
+   [],
+   assume(succeeds btree(t(?x,nil,nil)) & gr(t(?x,nil,nil)) & gr(?s),
+    [gr(t(?x,nil,nil)),
+     gr(?x),
+     gr(?s),
+     gr([?x|?s])],
+    gr([?x|?s])),
+   succeeds btree(t(?x,nil,nil)) & gr(t(?x,nil,nil)) & gr(?s) =>
+     gr([?x|?s])),
+  step([x,l,r,s,s0,s2],
+   [succeeds btree(?l) & gr(?l) & gr([','|?s2]) => gr(?s0),
+    succeeds btree(?r) & gr(?r) & gr([')'|?s]) => gr(?s2),
+    succeeds tree_dlist(?l,?s0,[','|?s2]),
+    succeeds tree_dlist(?r,?s2,[')'|?s])],
+   assume(succeeds btree(t(?x,?l,?r)) & gr(t(?x,?l,?r)) & gr(?s),
+    [succeeds btree(t(?x,?l,?r)),
+     def succeeds btree(t(?x,?l,?r)) by completion,
+     succeeds btree(?l),
+     succeeds btree(?r),
+     gr(t(?x,?l,?r)),
+     gr(?x) & gr(?l) & gr(?r),
+     gr([')'|?s]),
+     gr(?s2),
+     gr([','|?s2]),
+     gr(?s0),
+     gr([?x,'('|?s0])],
+    gr([?x,'('|?s0])),
+   succeeds btree(t(?x,?l,?r)) & gr(t(?x,?l,?r)) & gr(?s) =>
+     gr([?x,'('|?s0]))])
+).
+
+:- lemma(tree_string:empty:parse,
+all t: succeeds tree_string(?t,[]) => ?t = nil,
+assume(succeeds tree_string(?t,[]),
+ [def succeeds tree_string(?t,[]) by completion,
+  succeeds tree_dlist(?t,[],[]),
+  ?t = nil by lemma(tree_dlist:empty:parse)],
+ ?t = nil)
+).
+
+:- lemma(tree_string:singleton:parse,
+all [t,x]: succeeds tree_string(?t,[?x]) => ?t = t(?x,nil,nil),
+assume(succeeds tree_string(?t,[?x]),
+ [def succeeds tree_string(?t,[?x]) by completion,
+  succeeds tree_dlist(?t,[?x],[]),
+  ?t = t(?x,nil,nil) by lemma(tree_dlist:singleton:parse)],
+ ?t = t(?x,nil,nil))
+).
+
+:- lemma(tree_string:ground,
+all [t,s]: succeeds tree_string(?t,?s) & gr(?t) => gr(?s),
+assume(succeeds tree_string(?t,?s) & gr(?t),
+ [def succeeds tree_string(?t,?s) by completion,
+  succeeds tree_dlist(?t,?s,[]),
+  succeeds btree(?t) by lemma(tree_dlist:types),
+  gr([]),
+  gr(?s) by lemma(tree_dlist:ground:string)],
+ gr(?s))
+).
+
+% ============================================================
+% 8. Further parse determinacy and base-case roundtrips
+% ============================================================
+
+:- lemma(tree_dlist:nil:parse,
+all [t,r]: succeeds tree_dlist(?t,[],?r) => ?t = nil & ?r = [],
+assume(succeeds tree_dlist(?t,[],?r),
+ [def succeeds tree_dlist(?t,[],?r) by completion,
+  ?t = nil & ?r = []],
+ ?t = nil & ?r = [])
+).
+
+:- lemma(tree_dlist:close:parse,
+all t: succeeds tree_dlist(?t,[')'],[')']) => ?t = nil,
+assume(succeeds tree_dlist(?t,[')'],[')']),
+ [def succeeds tree_dlist(?t,[')'],[')']) by completion,
+  ?t = nil],
+ ?t = nil)
+).
+
+:- lemma(tree_dlist:letter:close:parse,
+all [t,x]: succeeds tree_dlist(?t,[?x,')'],[')']) => ?t = t(?x,nil,nil),
+assume(succeeds tree_dlist(?t,[?x,')'],[')']),
+ [def succeeds tree_dlist(?t,[?x,')'],[')']) by completion,
+  ?t = t(?x,nil,nil)],
+ ?t = t(?x,nil,nil))
+).
+
+:- theorem(tree_dlist:nil:roundtrip,
+all t: succeeds tree_dlist(?t,[],[]) <=> ?t = nil,
+[assume(succeeds tree_dlist(?t,[],[]),
+  [?t = nil by lemma(tree_dlist:empty:parse)],
+  ?t = nil),
+ assume(?t = nil,
+  [succeeds tree_dlist(nil,[],[]) by completion],
+  succeeds tree_dlist(?t,[],[])),
+ succeeds tree_dlist(?t,[],[]) <=> ?t = nil]
+).
+
+:- theorem(tree_dlist:leaf:roundtrip,
+all [t,x]: succeeds tree_dlist(?t,[?x],[]) <=> ?t = t(?x,nil,nil),
+[assume(succeeds tree_dlist(?t,[?x],[]),
+  [?t = t(?x,nil,nil) by lemma(tree_dlist:singleton:parse)],
+  ?t = t(?x,nil,nil)),
+ assume(?t = t(?x,nil,nil),
+  [succeeds tree_dlist(t(?x,nil,nil),[?x],[]) by completion],
+  succeeds tree_dlist(?t,[?x],[])),
+ succeeds tree_dlist(?t,[?x],[]) <=> ?t = t(?x,nil,nil)]
+).
+
+:- bye(p67).

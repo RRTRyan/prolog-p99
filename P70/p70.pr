@@ -1,0 +1,303 @@
+/* p70.pr — Formal proofs for P70: Tree construction from a node string */
+
+:- initialize.
+
+:- tex_file($(tmp)/p70).
+:- thm_file($(tmp)/p70).
+
+:- needs_gr($(tmp)/p70).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/list/list).
+:- needs_gr($(lib)/nat/nat).
+:- needs_thm($(lib)/nat/nat).
+
+% ============================================================
+% 1. Shape of an accepted multiway tree
+% ============================================================
+
+:- lemma(istree:shape,
+all t: succeeds istree(?t) =>
+  (ex [x,f]: ?t = t(?x,?f) & succeeds forest(?f)),
+assume(succeeds istree(?t),
+ [def succeeds istree(?t) by completion],
+ ex [x,f]: ?t = t(?x,?f) & succeeds forest(?f))
+).
+
+% ============================================================
+% 2. A forest is a list
+% ============================================================
+
+:- lemma(forest:list,
+all f: succeeds forest(?f) => succeeds list(?f),
+induction(
+ [all f: succeeds forest(?f) => succeeds list(?f)],
+ [step([],
+   [],
+   succeeds list([]) by completion,
+   succeeds list([])),
+  step([t,ts],
+   [succeeds list(?ts),
+    succeeds istree(?t),
+    succeeds forest(?ts)],
+   succeeds list([?t|?ts]) by completion,
+   succeeds list([?t|?ts]))])
+).
+
+% ============================================================
+% 3. Peano addition: types and termination
+% ============================================================
+
+:- lemma(add:types,
+all [a,b,c]: succeeds add(?a,?b,?c) =>
+  (succeeds nat(?b) => succeeds nat(?c)),
+induction(
+ [all [a,b,c]: succeeds add(?a,?b,?c) =>
+   (succeeds nat(?b) => succeeds nat(?c))],
+ [step([n],
+   [],
+   assume(succeeds nat(?n),
+    [succeeds nat(?n)],
+    succeeds nat(?n)),
+   succeeds nat(?n) => succeeds nat(?n)),
+  step([a,b,c],
+   [succeeds nat(?b) => succeeds nat(?c),
+    succeeds add(?a,?b,?c)],
+   assume(succeeds nat(?b),
+    [succeeds nat(?c),
+     succeeds nat(s(?c)) by completion],
+    succeeds nat(s(?c))),
+   succeeds nat(?b) => succeeds nat(s(?c)))])
+).
+
+:- lemma(add:termination,
+all [a,b,c]: succeeds add(?a,?b,?c) =>
+  (succeeds nat(?a) => terminates add(?a,?b,?c)),
+induction(
+ [all [a,b,c]: succeeds add(?a,?b,?c) =>
+   (succeeds nat(?a) => terminates add(?a,?b,?c))],
+ [step([n],
+   [],
+   assume(succeeds nat(?n),
+    [terminates add(0,?n,?n) by completion],
+    terminates add(0,?n,?n)),
+   succeeds nat(0) => terminates add(0,?n,?n)),
+  step([a,b,c],
+   [succeeds nat(?a) => terminates add(?a,?b,?c),
+    succeeds add(?a,?b,?c)],
+   assume(succeeds nat(s(?a)),
+    [def succeeds nat(s(?a)) by completion,
+     succeeds nat(?a),
+     terminates add(?a,?b,?c),
+     terminates add(s(?a),?b,s(?c)) by completion],
+    terminates add(s(?a),?b,s(?c))),
+   succeeds nat(s(?a)) => terminates add(s(?a),?b,s(?c)))])
+).
+
+% ============================================================
+% 4. forest_dl builds well-formed forests
+% ============================================================
+
+:- lemma(forest_dl:forest,
+all [f,s,r]: succeeds forest_dl(?f,?s,?r) => succeeds forest(?f),
+induction(
+ [all [f,s,r]: succeeds forest_dl(?f,?s,?r) => succeeds forest(?f)],
+ [step([r],
+   [],
+   succeeds forest([]) by completion,
+   succeeds forest([])),
+  step([x,f1,f2,s,r,s1],
+   [succeeds forest(?f1),
+    succeeds forest(?f2),
+    succeeds forest_dl(?f1,?s,?s1),
+    succeeds forest_dl(?f2,?s1,?r)],
+   [succeeds istree(t(?x,?f1)) by completion,
+    succeeds forest([t(?x,?f1)|?f2]) by completion],
+   succeeds forest([t(?x,?f1)|?f2]))])
+).
+
+% ============================================================
+% 5. tree/2 returns well-formed multiway trees
+% ============================================================
+
+:- lemma(tree:types,
+all [s,t]: succeeds tree(?s,?t) => succeeds istree(?t),
+assume(succeeds tree(?s,?t),
+ [def succeeds tree(?s,?t) by completion,
+  ex [x,s1,f]: ?s = [?x|?s1] & ?t = t(?x,?f) & succeeds forest_dl(?f,?s1,[]),
+  exist([x,s1,f],
+   ?s = [?x|?s1] & ?t = t(?x,?f) & succeeds forest_dl(?f,?s1,[]),
+   [succeeds forest(?f) by lemma(forest_dl:forest),
+    succeeds istree(t(?x,?f)) by completion],
+   succeeds istree(?t))],
+ succeeds istree(?t))
+).
+
+:- corollary(tree:forest,
+all [s,t]: succeeds tree(?s,?t) =>
+  (ex [x,f]: ?t = t(?x,?f) & succeeds forest(?f)),
+assume(succeeds tree(?s,?t),
+ [succeeds istree(?t) by lemma(tree:types),
+  ex [x,f]: ?t = t(?x,?f) & succeeds forest(?f) by lemma(istree:shape)],
+ ex [x,f]: ?t = t(?x,?f) & succeeds forest(?f))
+).
+
+% ============================================================
+% 6. nnodes counts with a natural number
+% ============================================================
+
+:- theorem(nnodes:types,
+(all [t,n]: succeeds nnodes(?t,?n) => succeeds nat(?n)) &
+(all [f,n]: succeeds nforest(?f,?n) => succeeds nat(?n)),
+induction(
+ [all [t,n]: succeeds nnodes(?t,?n) => succeeds nat(?n),
+  all [f,n]: succeeds nforest(?f,?n) => succeeds nat(?n)],
+ [step([x,f,n],
+   [succeeds nat(?n),
+    succeeds nforest(?f,?n)],
+   succeeds nat(s(?n)) by completion,
+   succeeds nat(s(?n))),
+  step([],
+   [],
+   succeeds nat(0) by completion,
+   succeeds nat(0)),
+  step([t,ts,n,n1,n2],
+   [succeeds nat(?n1),
+    succeeds nat(?n2),
+    succeeds nnodes(?t,?n1),
+    succeeds nforest(?ts,?n2),
+    succeeds add(?n1,?n2,?n)],
+   [succeeds add(?n1,?n2,?n) => (succeeds nat(?n2) => succeeds nat(?n))
+     by lemma(add:types),
+    succeeds nat(?n2) => succeeds nat(?n),
+    succeeds nat(?n)],
+   succeeds nat(?n))])
+).
+
+:- corollary(nnodes:nat,
+all [t,n]: succeeds nnodes(?t,?n) => succeeds nat(?n),
+assume(succeeds nnodes(?t,?n),
+ [(all [t,n]: succeeds nnodes(?t,?n) => succeeds nat(?n)) &
+  (all [f,n]: succeeds nforest(?f,?n) => succeeds nat(?n))
+   by theorem(nnodes:types),
+  succeeds nat(?n)],
+ succeeds nat(?n))
+).
+
+:- corollary(nforest:nat,
+all [f,n]: succeeds nforest(?f,?n) => succeeds nat(?n),
+assume(succeeds nforest(?f,?n),
+ [(all [t,n]: succeeds nnodes(?t,?n) => succeeds nat(?n)) &
+  (all [f,n]: succeeds nforest(?f,?n) => succeeds nat(?n))
+   by theorem(nnodes:types),
+  succeeds nat(?n)],
+ succeeds nat(?n))
+).
+
+% ============================================================
+% 7. Termination of the tree/string parser on well-formed forests
+% ============================================================
+
+:- theorem(forest_dl:termination,
+(all f: succeeds forest(?f) =>
+  (all [s,r]: terminates forest_dl(?f,?s,?r))) &
+(all t: succeeds istree(?t) =>
+  (all [x,f,s,r]: ?t = t(?x,?f) => terminates forest_dl(?f,?s,?r))),
+induction(
+ [all f: succeeds forest(?f) =>
+   (all [s,r]: terminates forest_dl(?f,?s,?r)),
+  all t: succeeds istree(?t) =>
+   (all [x,f,s,r]: ?t = t(?x,?f) => terminates forest_dl(?f,?s,?r))],
+ [step([],
+   [],
+   [terminates forest_dl([],?s,?r) by completion,
+    all [s,r]: terminates forest_dl([],?s,?r)],
+   all [s,r]: terminates forest_dl([],?s,?r)),
+  step([t,ts],
+   [all [x,f,s,r]: ?t = t(?x,?f) => terminates forest_dl(?f,?s,?r),
+    all [s,r]: terminates forest_dl(?ts,?s,?r),
+    succeeds istree(?t),
+    succeeds forest(?ts)],
+   assume(succeeds istree(?t),
+    [def succeeds istree(?t) by completion,
+     ex [x,f]: ?t = t(?x,?f) & succeeds forest(?f),
+     exist([x,f],
+      ?t = t(?x,?f) & succeeds forest(?f),
+      [?t = t(?x,?f) => terminates forest_dl(?f,?s,?r),
+       ?t = t(?x,?f),
+       terminates forest_dl(?f,?s,?r),
+       all [s,r]: terminates forest_dl(?f,?s,?r),
+       terminates forest_dl(?ts,?s,?r),
+       terminates forest_dl([t(?x,?f)|?ts],?s,?r) by completion],
+      terminates forest_dl([?t|?ts],?s,?r))],
+    all [s,r]: terminates forest_dl([?t|?ts],?s,?r)),
+   all [s,r]: terminates forest_dl([?t|?ts],?s,?r)),
+  step([x,f],
+   [all [s,r]: terminates forest_dl(?f,?s,?r),
+    succeeds forest(?f)],
+   assume(t(?x,?f) = t(?x0,?f0),
+    [?f0 = ?f,
+     terminates forest_dl(?f,?s,?r),
+     terminates forest_dl(?f0,?s,?r)],
+    terminates forest_dl(?f0,?s,?r)),
+   all [x0,f0,s,r]:
+     t(?x,?f) = t(?x0,?f0) => terminates forest_dl(?f0,?s,?r))])
+).
+
+:- corollary(tree:termination,
+all [x,s,f]: succeeds istree(t(?x,?f)) =>
+  terminates tree([?x|?s], t(?x,?f)),
+assume(succeeds istree(t(?x,?f)),
+ [def succeeds istree(t(?x,?f)) by completion,
+  succeeds forest(?f),
+  ((all f: succeeds forest(?f) =>
+    (all [s,r]: terminates forest_dl(?f,?s,?r))) &
+  (all t: succeeds istree(?t) =>
+    (all [x,f,s,r]: ?t = t(?x,?f) =>
+      terminates forest_dl(?f,?s,?r)))) by theorem(forest_dl:termination),
+  all [s,r]: terminates forest_dl(?f,?s,?r),
+  terminates forest_dl(?f,?s,[]),
+  terminates tree([?x|?s], t(?x,?f)) by completion],
+ terminates tree([?x|?s], t(?x,?f))
+)).
+
+% ============================================================
+% 8. Termination of the multiway-tree check on ground terms
+% ============================================================
+
+:- theorem(istree:forest:termination,
+(all t: succeeds istree(?t) => (gr(?t) => terminates istree(?t))) &
+(all f: succeeds forest(?f) => (gr(?f) => terminates forest(?f))),
+induction(
+ [all t: succeeds istree(?t) => (gr(?t) => terminates istree(?t)),
+  all f: succeeds forest(?f) => (gr(?f) => terminates forest(?f))],
+ [step([x,f],
+   [gr(?f) => terminates forest(?f),
+    succeeds forest(?f)],
+   assume(gr(t(?x,?f)),
+    [gr(?f),
+     terminates forest(?f),
+     terminates istree(t(?x,?f)) by completion],
+    terminates istree(t(?x,?f))),
+   gr(t(?x,?f)) => terminates istree(t(?x,?f))),
+  step([],
+   [],
+   assume(gr([]),
+    [terminates forest([]) by completion],
+    terminates forest([])),
+   gr([]) => terminates forest([])),
+  step([t,ts],
+   [gr(?t) => terminates istree(?t),
+    gr(?ts) => terminates forest(?ts),
+    succeeds istree(?t),
+    succeeds forest(?ts)],
+   assume(gr([?t|?ts]),
+    [gr(?t),
+     gr(?ts),
+     terminates istree(?t),
+     terminates forest(?ts),
+     terminates forest([?t|?ts]) by completion],
+    terminates forest([?t|?ts])),
+   gr([?t|?ts]) => terminates forest([?t|?ts]))])
+).
+
+:- bye(p70).

@@ -1,0 +1,45 @@
+% Ground representation of p73.pl.
+% Multiway trees are t(X,F); forests are Prolog lists.
+% Tokens are atoms, including the parentheses '(' and ')'.
+
+:- assert_clauses(n(tree_ltl,2),[
+ clause([n(tree_ltl,2),$(t),$(ltl)],
+  [n(ltl,3),$(t),$(ltl),[n([],0)]],
+  [t,ltl]/0)
+]).
+
+:- assert_clauses(n(ltl,3),[
+ clause([n(ltl,3),[n(t,2),$(x),[n([],0)]],[n('.',2),$(x),$(r)],$(r)],
+  [&],
+  [x,r]/0),
+ clause([n(ltl,3),[n(t,2),$(x),[n('.',2),$(t),$(ts)]],
+       [n('.',2),[n('(',0)],[n('.',2),$(x),[n('.',2),[n('(',0)],$(l)]]],
+       $(r)],
+  [n(forest,3),[n('.',2),$(t),$(ts)],$(l),
+     [n('.',2),[n(')',0)],[n('.',2),[n(')',0)],$(r)]]],
+  [x,t,ts,l,r]/0)
+]).
+
+:- assert_clauses(n(forest,3),[
+ clause([n(forest,3),[n([],0)],$(l),$(l)],
+  [&],
+  [l]/0),
+ clause([n(forest,3),[n('.',2),$(t),$(ts)],$(l),$(r)],
+  [&,[n(ltl,3),$(t),$(l),$(r1)],[n(forest,3),$(ts),$(r1),$(r)]],
+  [t,ts,l,r,r1]/0)
+]).
+
+:- assert_clauses(n(mtree,1),[
+ clause([n(mtree,1),[n(t,2),$(x),$(f)]],
+  [n(mforest,1),$(f)],
+  [x,f]/0)
+]).
+
+:- assert_clauses(n(mforest,1),[
+ clause([n(mforest,1),[n([],0)]],
+  [&],
+  []/0),
+ clause([n(mforest,1),[n('.',2),$(t),$(ts)]],
+  [&,[n(mtree,1),$(t)],[n(mforest,1),$(ts)]],
+  [t,ts]/0)
+]).

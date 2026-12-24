@@ -1,0 +1,41 @@
+:- assert_clauses(n(bipartite,1),[
+ clause([n(bipartite,1),$(g)],
+  [n(bipartite,3),$(g),$(a),$(b)],
+  [g,a,b]/0)
+]).
+
+:- assert_clauses(n(bipartite,3),[
+ clause([n(bipartite,3),[n(graph,2),$(ns),$(es)],$(a),$(b)],
+  [&,[n(parts,3),$(ns),$(a),$(b)],[n(crossing,3),$(es),$(a),$(b)]],
+  [ns,es,a,b]/0)
+]).
+
+:- assert_clauses(n(cross,4),[
+ clause([n(cross,4),$(x),$(y),$(a),$(b)],
+  [&,[n(member,2),$(x),$(a)],[n(member,2),$(y),$(b)]],
+  [x,y,a,b]/0),
+ clause([n(cross,4),$(x),$(y),$(a),$(b)],
+  [&,[n(member,2),$(x),$(b)],[n(member,2),$(y),$(a)]],
+  [x,y,a,b]/0)
+]).
+
+:- assert_clauses(n(crossing,3),[
+ clause([n(crossing,3),[n([],0)],$(a),$(b)],
+  [&],
+  [a,b]/0),
+ clause([n(crossing,3),[n('.',2),[n(e,2),$(x),$(y)],$(es)],$(a),$(b)],
+  [&,[n(cross,4),$(x),$(y),$(a),$(b)],[n(crossing,3),$(es),$(a),$(b)]],
+  [x,y,es,a,b]/0)
+]).
+
+:- assert_clauses(n(parts,3),[
+ clause([n(parts,3),[n([],0)],[n([],0)],[n([],0)]],
+  [&],
+  []/0),
+ clause([n(parts,3),[n('.',2),$(x),$(xs)],[n('.',2),$(x),$(a)],$(b)],
+  [n(parts,3),$(xs),$(a),$(b)],
+  [x,xs,a,b]/0),
+ clause([n(parts,3),[n('.',2),$(x),$(xs)],$(a),[n('.',2),$(x),$(b)]],
+  [n(parts,3),$(xs),$(a),$(b)],
+  [x,xs,a,b]/0)
+]).

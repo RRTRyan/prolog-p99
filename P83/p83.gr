@@ -1,0 +1,99 @@
+
+:- assert_clauses(n(acyclic,1),[
+ clause([n(acyclic,1),[n([],0)]],
+  [&],
+  []/0),
+ clause([n(acyclic,1),[n('.',2),$e,$es]],
+  [&,[~,[n(edge_cycle,2),$e,$es]],[n(acyclic,1),$es]],
+  [e,es]/0)
+]).
+
+:- assert_clauses(n(all_member,2),[
+ clause([n(all_member,2),[n([],0)],$l0],
+  [&],
+  [l0]/0),
+ clause([n(all_member,2),[n('.',2),$x,$xs],$l],
+  [&,[n(member,2),$x,$l],[n(all_member,2),$xs,$l]],
+  [x,xs,l]/0)
+]).
+
+:- assert_clauses(n(connected,2),[
+ clause([n(connected,2),[n([],0)],[n([],0)]],
+  [&],
+  []/0),
+ clause([n(connected,2),[n('.',2),$r,$ns],$es],
+  [&,[n(reachable,3),$r,$es,$vis],[n(all_member,2),[n('.',2),$r,$ns],$vis]],
+  [r,ns,es,vis]/0)
+]).
+
+:- assert_clauses(n(edge_cycle,2),[
+ clause([n(edge_cycle,2),[n(e,2),$x,$y],$es],
+  [n(walk,4),$x,$y,$es,[n([],0)]],
+  [x,y,es]/0)
+]).
+
+:- assert_clauses(n(explore,4),[
+ clause([n(explore,4),[n([],0)],$es0,$vis,$vis],
+  [&],
+  [es0,vis]/0),
+ clause([n(explore,4),[n('.',2),$y,$ys],$es,$vis0,$vis],
+  [\/,[&,[n(member,2),$y,$vis0],[n(explore,4),$ys,$es,$vis0,$vis]],[&,[~,[n(member,2),$y,$vis0]],[n(explore,4),$ys,$es,[n('.',2),$y,$vis0],$vis1],[n(neighbours,3),$y,$es,$ns],[n(explore,4),$ns,$es,$vis1,$vis]]],
+  [y,ys,es,vis0,vis,vis1,ns]/0)
+]).
+
+:- assert_clauses(n(is_connected,1),[
+ clause([n(is_connected,1),[n(graph,2),$ns,$es]],
+  [n(connected,2),$ns,$es],
+  [ns,es]/0)
+]).
+
+:- assert_clauses(n(is_tree,1),[
+ clause([n(is_tree,1),[n(graph,2),$ns,$es]],
+  [&,[n(connected,2),$ns,$es],[n(acyclic,1),$es]],
+  [ns,es]/0)
+]).
+
+:- assert_clauses(n(neighbours,3),[
+ clause([n(neighbours,3),$z,[n([],0)],[n([],0)]],
+  [&],
+  [z]/0),
+ clause([n(neighbours,3),$x,[n('.',2),[n(e,2),$a,$b],$es],$ns],
+  [&,[n(neighbours,3),$x,$es,$ns0],[\/,[&,[=,$a,$x],[=,$ns,[n('.',2),$b,$ns0]]],[&,[~,[=,$a,$x]],[\/,[&,[=,$b,$x],[=,$ns,[n('.',2),$a,$ns0]]],[&,[~,[=,$b,$x]],[=,$ns,$ns0]]]]]],
+  [x,a,b,es,ns,ns0]/0)
+]).
+
+:- assert_clauses(n(reachable,3),[
+ clause([n(reachable,3),$x,$es,$vis],
+  [n(explore,4),[n('.',2),$x,[n([],0)]],$es,[n([],0)],$vis],
+  [x,es,vis]/0)
+]).
+
+:- assert_clauses(n(s_tree,2),[
+ clause([n(s_tree,2),[n(graph,2),$ns,$es],[n(graph,2),$ns,$ts]],
+  [&,[n(subset,2),$es,$ts],[n(connected,2),$ns,$ts],[n(acyclic,1),$ts]],
+  [ns,es,ts]/0)
+]).
+
+:- assert_clauses(n(subset,2),[
+ clause([n(subset,2),[n([],0)],[n([],0)]],
+  [&],
+  []/0),
+ clause([n(subset,2),[n('.',2),$x,$xs],[n('.',2),$x,$ys]],
+  [n(subset,2),$xs,$ys],
+  [x,xs,ys]/0),
+ clause([n(subset,2),[n('.',2),$z,$xs],$ys],
+  [n(subset,2),$xs,$ys],
+  [z,xs,ys]/0)
+]).
+
+:- assert_clauses(n(walk,4),[
+ clause([n(walk,4),$x,$x,$es0,$vis0],
+  [&],
+  [x,es0,vis0]/0),
+ clause([n(walk,4),$x,$y,$es,$vis],
+  [&,[n(member,2),[n(e,2),$x,$z],$es],[~,[n(member,2),$z,$vis]],[n(walk,4),$z,$y,$es,[n('.',2),$z,$vis]]],
+  [x,y,es,vis,z]/0),
+ clause([n(walk,4),$x,$y,$es,$vis],
+  [&,[n(member,2),[n(e,2),$z,$x],$es],[~,[n(member,2),$z,$vis]],[n(walk,4),$z,$y,$es,[n('.',2),$z,$vis]]],
+  [x,y,es,vis,z]/0)
+]).

@@ -1,0 +1,250 @@
+/* p82.pr - Formal proofs for P82: Cycle from a given node */
+
+:- initialize.
+
+:- tex_file($(tmp)/p82).
+:- thm_file($(tmp)/p82).
+
+:- needs_gr($(tmp)/p82).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/list/list).
+
+% ============================================================
+% 1. path/5 returns a list
+% ============================================================
+
+:- lemma(path:list,
+all [g,x,y,r,p]: succeeds path(?g,?x,?y,?r,?p) => succeeds list(?p),
+induction(
+ [all [g,x,y,r,p]: succeeds path(?g,?x,?y,?r,?p) => succeeds list(?p)],
+ [step([g,y,rest],
+   [],
+   succeeds list([?y]) by completion,
+   succeeds list([?y])),
+  step([g,x,y,rest,p,z,rest1],
+   [succeeds list(?p),
+    succeeds adjacent(?g,?x,?z),
+    succeeds delete(?z,?rest,?rest1),
+    succeeds path(?g,?z,?y,?rest1,?p)],
+   succeeds list([?x|?p]) by completion,
+   succeeds list([?x|?p]))])
+).
+
+% ============================================================
+% 2. path/5 is a walk
+% ============================================================
+
+:- lemma(path:walk,
+all [g,x,y,r,p]: succeeds path(?g,?x,?y,?r,?p) =>
+  succeeds walk(?g,?x,?y,?p),
+induction(
+ [all [g,x,y,r,p]: succeeds path(?g,?x,?y,?r,?p) =>
+    succeeds walk(?g,?x,?y,?p)],
+ [step([g,y,rest],
+   [],
+   succeeds walk(?g,?y,?y,[?y]) by completion,
+   succeeds walk(?g,?y,?y,[?y])),
+  step([g,x,y,rest,p,z,rest1],
+   [succeeds walk(?g,?z,?y,?p),
+    succeeds adjacent(?g,?x,?z),
+    succeeds delete(?z,?rest,?rest1),
+    succeeds path(?g,?z,?y,?rest1,?p)],
+   succeeds walk(?g,?x,?y,[?x|?p]) by completion,
+   succeeds walk(?g,?x,?y,[?x|?p]))])
+).
+
+% ============================================================
+% 3. path/5 ends at the target
+% ============================================================
+
+:- lemma(path:last,
+all [g,x,y,r,p]: succeeds path(?g,?x,?y,?r,?p) => succeeds last(?p,?y),
+induction(
+ [all [g,x,y,r,p]: succeeds path(?g,?x,?y,?r,?p) => succeeds last(?p,?y)],
+ [step([g,y,rest],
+   [],
+   succeeds last([?y],?y) by completion,
+   succeeds last([?y],?y)),
+  step([g,x,y,rest,p,z,rest1],
+   [succeeds last(?p,?y),
+    succeeds adjacent(?g,?x,?z),
+    succeeds delete(?z,?rest,?rest1),
+    succeeds path(?g,?z,?y,?rest1,?p)],
+   succeeds last([?x|?p],?y) by completion,
+   succeeds last([?x|?p],?y))])
+).
+
+% ============================================================
+% 4. cycle/3 returns a list
+% ============================================================
+
+:- lemma(cycle:list,
+all [g,a,p]: succeeds cycle(?g,?a,?p) => succeeds list(?p),
+assume(succeeds cycle(?g,?a,?p),
+ [def succeeds cycle(?g,?a,?p) by completion,
+  ex [q,ns,b,r0]:
+   ?p = [?a|?q] & succeeds nodes(?g,?ns) & succeeds adjacent(?g,?a,?b) &
+   succeeds delete(?b,?ns,?r0) & succeeds path(?g,?b,?a,?r0,?q),
+  exist([q,ns,b,r0],
+   ?p = [?a|?q] & succeeds nodes(?g,?ns) & succeeds adjacent(?g,?a,?b) &
+   succeeds delete(?b,?ns,?r0) & succeeds path(?g,?b,?a,?r0,?q),
+   [succeeds list(?q) by lemma(path:list),
+    succeeds list([?a|?q]) by completion],
+   succeeds list(?p))],
+ succeeds list(?p))
+).
+
+% ============================================================
+% 5. cycle/3 is closed
+% ============================================================
+
+:- lemma(cycle:closed,
+all [g,a,p]: succeeds cycle(?g,?a,?p) => succeeds closed(?p),
+assume(succeeds cycle(?g,?a,?p),
+ [def succeeds cycle(?g,?a,?p) by completion,
+  ex [q,ns,b,r0]:
+   ?p = [?a|?q] & succeeds nodes(?g,?ns) & succeeds adjacent(?g,?a,?b) &
+   succeeds delete(?b,?ns,?r0) & succeeds path(?g,?b,?a,?r0,?q),
+  exist([q,ns,b,r0],
+   ?p = [?a|?q] & succeeds nodes(?g,?ns) & succeeds adjacent(?g,?a,?b) &
+   succeeds delete(?b,?ns,?r0) & succeeds path(?g,?b,?a,?r0,?q),
+   [succeeds last(?q,?a) by lemma(path:last),
+    succeeds closed([?a|?q]) by completion],
+   succeeds closed(?p))],
+ succeeds closed(?p))
+).
+
+% ============================================================
+% 6. cycle/3 is a walk from A back to A
+% ============================================================
+
+:- lemma(cycle:walk,
+all [g,a,p]: succeeds cycle(?g,?a,?p) =>
+  succeeds walk(?g,?a,?a,?p),
+assume(succeeds cycle(?g,?a,?p),
+ [def succeeds cycle(?g,?a,?p) by completion,
+  ex [q,ns,b,r0]:
+   ?p = [?a|?q] & succeeds nodes(?g,?ns) & succeeds adjacent(?g,?a,?b) &
+   succeeds delete(?b,?ns,?r0) & succeeds path(?g,?b,?a,?r0,?q),
+  exist([q,ns,b,r0],
+   ?p = [?a|?q] & succeeds nodes(?g,?ns) & succeeds adjacent(?g,?a,?b) &
+   succeeds delete(?b,?ns,?r0) & succeeds path(?g,?b,?a,?r0,?q),
+   [succeeds walk(?g,?b,?a,?q) by lemma(path:walk),
+    succeeds walk(?g,?a,?a,[?a|?q]) by completion],
+   succeeds walk(?g,?a,?a,?p))],
+ succeeds walk(?g,?a,?a,?p))
+).
+
+% ============================================================
+% 7. walk/4 returns a list
+% ============================================================
+
+:- lemma(walk:list,
+all [g,x,y,p]: succeeds walk(?g,?x,?y,?p) => succeeds list(?p),
+induction(
+ [all [g,x,y,p]: succeeds walk(?g,?x,?y,?p) => succeeds list(?p)],
+ [step([g,y],
+   [],
+   succeeds list([?y]) by completion,
+   succeeds list([?y])),
+  step([g,x,y,p,z],
+   [succeeds list(?p),
+    succeeds adjacent(?g,?x,?z),
+    succeeds walk(?g,?z,?y,?p)],
+   succeeds list([?x|?p]) by completion,
+   succeeds list([?x|?p]))])
+).
+
+% ============================================================
+% 8. Every node of a path is the start or from the remaining set
+% ============================================================
+
+:- lemma(path:member,
+all [g,x,y,r,p,w]:
+  succeeds path(?g,?x,?y,?r,?p) & succeeds member(?w,?p) =>
+  ?w = ?x \/ succeeds member(?w,?r),
+induction(
+ [all [g,x,y,r,p]: succeeds path(?g,?x,?y,?r,?p) =>
+   (all w: succeeds member(?w,?p) => ?w = ?x \/ succeeds member(?w,?r))],
+ [step([g,y,rest],
+   [],
+   assume(succeeds member(?w,[?y]),
+    [def succeeds member(?w,[?y]) by completion,
+     cases(?w = ?y,
+      [],
+      succeeds member(?w,[]),
+      [fails member(?w,[]) by completion, ff],
+      ?w = ?y \/ succeeds member(?w,?rest))],
+    ?w = ?y \/ succeeds member(?w,?rest)),
+   all w: succeeds member(?w,[?y]) =>
+     ?w = ?y \/ succeeds member(?w,?rest)),
+  step([g,x,y,rest,p,z,rest1],
+   [all w: succeeds member(?w,?p) =>
+      ?w = ?z \/ succeeds member(?w,?rest1),
+    succeeds adjacent(?g,?x,?z),
+    succeeds delete(?z,?rest,?rest1),
+    succeeds path(?g,?z,?y,?rest1,?p)],
+   assume(succeeds member(?w,[?x|?p]),
+    [def succeeds member(?w,[?x|?p]) by completion,
+     cases(?w = ?x,
+      [],
+      succeeds member(?w,?p),
+      [succeeds member(?w,?p) => ?w = ?z \/ succeeds member(?w,?rest1),
+       ?w = ?z \/ succeeds member(?w,?rest1),
+       cases(?w = ?z,
+        [succeeds member(?z,?rest) by lemma(delete:member:2),
+         succeeds member(?w,?rest)],
+        succeeds member(?w,?rest1),
+        [succeeds member(?w,?rest) by lemma(delete:member:3),
+         succeeds member(?w,?rest)],
+        succeeds member(?w,?rest))],
+      ?w = ?x \/ succeeds member(?w,?rest))],
+    ?w = ?x \/ succeeds member(?w,?rest)),
+   all w: succeeds member(?w,[?x|?p]) =>
+     ?w = ?x \/ succeeds member(?w,?rest))])
+).
+
+% ============================================================
+% 9. Every node of a cycle is the start or a node of the graph
+% ============================================================
+
+:- lemma(cycle:member,
+all [g,a,p,w]:
+  succeeds cycle(?g,?a,?p) & succeeds member(?w,?p) =>
+  (?w = ?a \/
+   (ex ns: succeeds nodes(?g,?ns) & succeeds member(?w,?ns))),
+assume(succeeds cycle(?g,?a,?p) & succeeds member(?w,?p),
+ [def succeeds cycle(?g,?a,?p) by completion,
+  ex [q,ns,b,r0]:
+   ?p = [?a|?q] & succeeds nodes(?g,?ns) & succeeds adjacent(?g,?a,?b) &
+   succeeds delete(?b,?ns,?r0) & succeeds path(?g,?b,?a,?r0,?q),
+  exist([q,ns,b,r0],
+   ?p = [?a|?q] & succeeds nodes(?g,?ns) & succeeds adjacent(?g,?a,?b) &
+   succeeds delete(?b,?ns,?r0) & succeeds path(?g,?b,?a,?r0,?q),
+   [succeeds member(?w,?p),
+    ?p = [?a|?q],
+    succeeds member(?w,[?a|?q]),
+    def succeeds member(?w,[?a|?q]) by completion,
+    cases(?w = ?a,
+     [],
+     succeeds member(?w,?q),
+     [?w = ?b \/ succeeds member(?w,?r0) by lemma(path:member),
+      cases(?w = ?b,
+       [succeeds member(?b,?ns) by lemma(delete:member:2),
+        succeeds member(?w,?ns),
+        succeeds nodes(?g,?ns) & succeeds member(?w,?ns),
+        ex ns2: succeeds nodes(?g,?ns2) & succeeds member(?w,?ns2)],
+       succeeds member(?w,?r0),
+       [succeeds member(?w,?ns) by lemma(delete:member:3),
+        succeeds nodes(?g,?ns) & succeeds member(?w,?ns),
+        ex ns2: succeeds nodes(?g,?ns2) & succeeds member(?w,?ns2)],
+       ex ns2: succeeds nodes(?g,?ns2) & succeeds member(?w,?ns2))],
+     ?w = ?a \/
+     (ex ns2: succeeds nodes(?g,?ns2) & succeeds member(?w,?ns2)))],
+   ?w = ?a \/
+   (ex ns2: succeeds nodes(?g,?ns2) & succeeds member(?w,?ns2)))],
+ ?w = ?a \/
+ (ex ns2: succeeds nodes(?g,?ns2) & succeeds member(?w,?ns2)))
+).
+
+:- bye(p82).

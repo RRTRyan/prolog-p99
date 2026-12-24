@@ -972,6 +972,32 @@ In a success induction, the IH comes from applying the lemma to the
 %   nat(s(0)) & nat(?k) & list(?s)       ← WRONG
 ```
 
+The IH is only the **inner part** of the induction formula, i.e. what
+follows `succeeds P(recursive call) =>`; the `succeeds P(...)` fact
+itself is listed as a normal body goal hypothesis.  Writing the full
+induction formula (with the `succeeds P` antecedent) as IH gives
+`LPTP-Warning: mismatch in induction step` even though the two formulas
+look identical when printed.
+
+### Applying a lemma: premises, `all` and conjunction
+
+`by lemma(T)` adds `T` to the context and derives the goal in one
+matching step: it strips `T` down to its conclusion and collects the
+premises.  Each collected premise must then be found in the context in
+that exact shape.  Consequences:
+
+- A premise that is a **conjunction** is split, and each conjunct is
+  looked up in the context separately: the easiest form to satisfy.
+- A premise that is an **`all` formula** is stripped when matching the
+  lemma, so its variable becomes a bound-variable reference; the
+  context's copy still has its `all` wrapper.  Put the `all` *inside*
+  the premise conjunction, `... => (all z: A & B => C)`, so that the
+  conjunct `all z: A` matches the context formula `all z: A`.
+- **Curried premises** (`P => Q => R`) are possible, but the goal must
+  then be the final conclusion `R` with `P` and `Q` in the context (for
+  example inside nested `assume`s); stating the goal `P => Q => R` does
+  not put `P` into the context.
+
 ### Explicit substitution after equality derivation
 
 After deriving equalities like `?l1 = ?l3` and `?l2 = ?l4`, LPTP does
@@ -1068,6 +1094,30 @@ by a fact already in context:
 lh(?c) = lh(?a) @+ lh(?b) = ?n @+ ?m,
 lh(?c) = ?n @+ ?m
 ```
+
+### Predicate arguments are opaque: design specs around it
+
+A derived equality rewrites terms, not predicate arguments: from
+`succeeds plus(?d2,?xl,?x)` and `?x = ?xl @+ ?d2` you cannot get
+`succeeds plus(?xl,?d2,?x)` for the IH. Two consequences:
+
+- Choose the argument order of every helper goal in a spec so that the
+  terms the IH needs appear **syntactically**. `existence(@+,2)` yields
+  `?x @+ ?y` in argument order (`@+` of first and second), never the
+  commuted form; if a later step needs `?y @+ ?x`, restructure the spec
+  (or prove the commuted predicate as its own lemma) instead of relying
+  on rewriting.
+- Equality goals (`X = Y` encoded as `[n(=,2),...]`) inside `.gr` clause
+  bodies are not supported in practice: a probe with a body
+  `[&,[n(=,2),$(x),[n(@+,2),...]]]` fails in both directions, and no
+  `.gr` in the LPTP library uses `=`. Keep arithmetic in the `@+`/`@*`
+  function world in `.pr` formulas, and in pure predicate form in `.gr`.
+
+When a "right child" case resists, try applying an already proven
+"left child" lemma at a shifted variable (e.g. `j2 := s(j2)`), so that
+the double slot of the right child becomes the double slot of a left
+child one level up. This only removes the arithmetic if the predicate
+goals of the lemma can be matched syntactically (see above).
 
 ### Exact shape of the termination completion
 
@@ -1187,6 +1237,35 @@ For a clause `H :- B1, ..., Bk`, the step hypothesis list is
 `dupli([X|Xs],N,Ys) :- copies(N,X,Zs,Ys), dupli(Xs,N,Zs)` needs
 `[IH(dupli(xs,n,zs)), succeeds copies(...), succeeds dupli(...)]`.
 Another order gives "mismatch in induction step" (P15).
+
+### Order of step variables follows the `.gr` clause variable list
+
+The variable list in `step(Vars, ...)` is matched **positionally** against
+the clause's variable list recorded at the end of the clause in the `.gr`
+file (the `[x,y,z]/0` argument). A different order silently permutes the
+variables and produces `LPTP-Warning: mismatch in induction step`, even
+when LPTP prints an expected and a given hypothesis list that look
+identical (it prints them after renaming, so a permutation is invisible).
+Copy the `.gr` variable list order verbatim. Example (P65 `layout2`):
+`.gr` lists `[w,l,r,x,y,d,pl,pr,d2,xl,xr]`, so the step must use
+`step([w,l,r,x,y,d,pl,pr,d2,xl,xr], ...)`.
+
+Also note that `step(Vars, ...)` may omit clause variables entirely: in
+P64/P68 only the tree variables are listed, and the output variables are
+left free and handled by the inner `all` of the step conclusion. Omitting
+them is what lets you generalize over them later (`all [q0,q1,q2]: ...`),
+which is impossible for variables bound by the step.
+
+### `assume` yields an implication
+
+`assume(P,Derivation,C)` proves `P => C`. Inside a termination proof, the
+termination rule for a conjunction `G1 & G2 & ...` consumes
+`terminates G1` together with `succeeds G1 => terminates (G2 & ...)`: so
+each nested assume must conclude with terminates of the *remaining*
+goals, and the conjunction step must be stated after it. The final
+`terminates P by completion` has to be inside the outermost `assume`
+whose premise supplies P's preconditions, otherwise they are not in
+context.
 
 ### Moving between `plus/3` and `@+`
 
@@ -1985,3 +2064,143 @@ From `?m = s(?m0)` and `succeeds nat(s(?m0))`, LPTP does not derive
 `?m = s(?m0)`. Predicate arguments are not rewritten. State the needed
 formula before introducing the equality, or design the clause so the
 head has the final value directly.
+
+## 16. P63 Tips (termination with a queue, queue invariant)
+
+### Termination of a predicate that rebuilds an accumulator
+
+For `build_q([X|Xs],[t(X,L,R)|Hs]) :- append(Hs,[L,R],Q1), build_q(Xs,Q1)`
+the recursion is on the node list, not on the queue (the queue grows).
+State the induction on the consumed list with the queue as an inner
+universal, and keep `list(Q)` as an invariant because the base clause
+calls another predicate (`nils(Q)`) that needs it:
+
+```prolog
+all [l,q]: succeeds list(?l) & succeeds list(?q) => terminates build_q(?l,?q),
+[induction(
+  [all l0: succeeds list(?l0) =>
+    (all q: succeeds list(?q) => terminates build_q(?l0,?q))],
+  [...])]
+```
+
+Use `l0` for the schema variable so it does not shadow the inducer's
+clause variables (`x,l` for the cons clause of `list/1`). The step's
+hypotheses are the IH and `succeeds list(?l)`. Inside the proof,
+`?q = [t(?x,?ll,?r)|?hs]` is assumed, `succeeds list([t(...)|?hs])` is
+stated from the guard, and `list(?q1)` comes from `append:types:2` with
+`list([?ll,?r])` (`list:2`); then `append:termination:1` terminates the
+append and the IH terminates the recursive call. Generalize the clause
+variables with an explicit `all` before the final `by completion`:
+
+```prolog
+all [ll1,r1,hs1,q2]: ?q = [t(?x,?ll1,?r1)|?hs1] =>
+  terminates (append(?hs1,[?ll1,?r1],?q2) & build_q(?l,?q2)),
+terminates build_q([?x|?l],?q) by completion
+```
+
+### Queue invariant after a successful call
+
+To show that a queue transformer fills every hole with a well-formed term,
+prove by success induction on its own clauses:
+
+```prolog
+all [l,q]: succeeds build_q(?l,?q) & succeeds list(?l) & succeeds list(?q) =>
+  (all h: succeeds member(?h,?q) => succeeds btree(?h))
+```
+
+The induction hypothesis is the same statement for the recursive call's
+queue `Q1`. To reach `Q1`: `append:member:2` for the appended `[L,R]` and
+`append:member:1` for the old `Hs`. The base clause (which calls `nils/1`)
+closes with the corresponding lemma (`nils:btree`). The final wrapper
+(`complete_binary_tree:types`) is completion plus the invariant at
+`Q = [T]` and `member(?t,[?t]) by completion`.
+
+## 16. P64 Tips (quantified induction over a threaded counter)
+
+### Rename the schema's inner binder if it is a clause variable
+
+When the induction schema has an inner quantifier, e.g.
+
+```prolog
+all [t,x0,y,pt,x2]: succeeds layout(?t,?x0,?y,?pt,?x2) =>
+  (all q: succeeds inorder_positions(?pt,?q) => succeeds count(?x0,?q,?x2))
+```
+
+the inner variable must be renamed (`all q` here) if the same name is a
+variable of the clause stepped through: in the `t/3` clause `l` is the left
+subtree, and with `all l` the final universal-generalization step of the
+step is rejected as `underivable formula` even though every intermediate
+formula is accepted. Rename it in the schema, the IH restatements and the
+step conclusion all at once.
+
+### Never reuse a free step variable as the `ex`/`exist` variable
+
+`ex l3: ?l3 = [?x0|?l4] & succeeds append(?l,?l2,?l4)` inside a step that
+already has a free `?l3` is rejected (`incorrect derivation step`). Use a
+fresh name for the existentially bound variable, and a different one again
+in the `exist(l4, ...)` block (P64 `count:append`).
+
+### The `exist` conclusion boundary substitutes
+
+Intermediate steps inside `exist(v, ?x = expr, [...], C)` do not see `?x`
+rewritten (see *Substitution not automatic inside `exist` blocks*), but
+the boundary does: proving `C` with `expr` in place of `?x` suffices to
+conclude `C` for `?x`. This is what makes
+`count(?x0, [?x0|?l4], ?x2)` followed by `exist(l4, ?l3 = [?x0|?l4] & ...)`
+conclude `count(?x0, ?l3, ?x2)`.
+
+### Quantified induction: use the schema instance of the recursive call
+
+For a schema `P(t,...) => (all q: Q(pt,q) => R(t,y,q))`, the IH in a step is
+the schema instantiated at the recursive call's arguments, e.g.
+`all q: succeeds inorder_positions(?pl,?q) => succeeds count(?x0,?q,?x1)`
+for `layout(?l,?x0,s(?y),?pl,?x1)`. Restate it, state the instance
+implication, the antecedent, and only then the consequent.
+
+## 16. P66 Tips (prover limits: depth, eigenvariables, `.thm` reuse)
+
+### Depth of thinking is 6 per derivation step
+
+`pr__derivable_once` calls the search with `s^6(0)` (`pr.pl`,
+`DEPTH OF THINKING = 6`). Every rule layer consumes one level: each
+`all`-intro, each `=>`-intro, each sequencing level of the termination rule
+for a conjunction. A completion formula for a four-goal body with
+data-dependent termination (e.g. `layout`, `plus`, `pred`, `layout`) cannot
+be closed in one step, however the context is prepared. Nested conjunction
+grouping in the `.gr` body changes how the levels are spent, but does not
+create new ones.
+
+### `all`-introduced variables are rigid
+
+An `all` in a goal is introduced without any way to instantiate its
+variable with an existing one: `all q: succeeds nat(?q)` is *not* derivable
+from `succeeds nat(?a)` (identity matches literally; modus-ponens matching
+only constrains the theorem's own variables). So a completion formula that
+needs a fact about an `all`-introduced variable (a counter output, say) can
+only get it if the fact is universal in that variable, never from a fact
+about a specific context variable.
+
+### Lemmas are not in the context of `by completion`'s search
+
+`by lemma(...)` adds the lemma's formula only for the duration of that
+explicit step. The automatic search that discharges a `by completion`
+formula sees only the induction hypotheses, the assumptions in scope, and
+the program clauses. A `terminates plus(...)` inside such a formula
+therefore needs an IH that provides it, not `plus:termination:1`.
+
+### Self-reference inside a proof depends on the `.thm`
+
+`by lemma(L)` on the lemma `L` currently being proved only works when a
+previous run left `L` in the `.thm` file. Prefer using the induction
+hypothesis directly; otherwise a from-scratch run fails.
+
+### The rank counter invariant
+
+For a counter-threading layout, `C2 = C0 @+ N` (`N` the node count) is
+provable by success induction with `tree_size` as a specification
+predicate: completion gives `N = s(N0)`, `N0 = NL @+ NR`, the IHs give
+`C1 = C0 @+ NL` and `C2 = s(C1) @+ NR`, and `plus:successor`,
+`plus:associative` and `plus:uniqueness` finish the chain. Long arithmetic
+chains are accepted as one equality formula once every link is in context
+(nat.pr's style); as separate steps LPTP does not always chain them, so
+state the final chain explicitly.

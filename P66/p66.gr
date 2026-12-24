@@ -1,0 +1,75 @@
+:- assert_clauses(n(btree,1),[
+ clause([n(btree,1),[n(nil,0)]],
+  [&],
+  []/0),
+ clause([n(btree,1),[n(t,3),$(w),$(l),$(r)]],
+  [&,[n(btree,1),$(l)],[n(btree,1),$(r)]],
+  [w,l,r]/0)
+]).
+
+:- assert_clauses(n(ptree,1),[
+ clause([n(ptree,1),[n(nil,0)]],
+  [&],
+  []/0),
+ clause([n(ptree,1),[n(t,5),$(w),$(x),$(y),$(l),$(r)]],
+  [&,[n(ptree,1),$(l)],[n(ptree,1),$(r)]],
+  [w,x,y,l,r]/0)
+]).
+
+:- assert_clauses(n(pred,2),[
+ clause([n(pred,2),[n(s,1),$(x)],$(x)],
+  [&],
+  [x]/0)
+]).
+
+:- assert_clauses(n(layout,5),[
+ clause([n(layout,5),[n(nil,0)],$(c),$(y),[n(nil,0)],$(c)],
+  [&],
+  [c,y]/0),
+ clause([n(layout,5),
+         [n(t,3),$(w),$(l),$(r)],$(c0),$(dep),
+         [n(t,5),$(w),$(col),$(dep),$(pl),$(pr)],$(c2)],
+  [&,[n(layout,5),$(l),$(c0),[n(s,1),$(dep)],$(pl),$(c1)],
+     [n(plus,3),$(c1),$(c1),$(cc)],
+     [n(pred,2),$(cc),$(col)],
+     [n(layout,5),$(r),[n(s,1),$(c1)],[n(s,1),$(dep)],$(pr),$(c2)]],
+  [w,l,r,c0,dep,col,pl,pr,c2,c1,cc]/0)
+]).
+
+:- assert_clauses(n(layout_binary_tree,2),[
+ clause([n(layout_binary_tree,2),$(t),$(pt)],
+  [&,[n(layout,5),$(t),[n(s,1),[n(0,0)]],[n(s,1),[n(0,0)]],$(pt),$(end)]],
+  [t,pt,end]/0)
+]).
+
+:- assert_clauses(n(tree_size,2),[
+ clause([n(tree_size,2),[n(nil,0)],[n(0,0)]],
+  [&],
+  []/0),
+ clause([n(tree_size,2),[n(t,3),$(w),$(l),$(r)],[n(s,1),$(n)]],
+  [&,[n(tree_size,2),$(l),$(nl)],[n(tree_size,2),$(r),$(nr)],
+     [n(plus,3),$(nl),$(nr),$(n)]],
+  [w,l,r,n,nl,nr]/0)
+]).
+
+:- assert_clauses(n(inorder_x,2),[
+ clause([n(inorder_x,2),[n(nil,0)],[n([],0)]],
+  [&],
+  []/0),
+ clause([n(inorder_x,2),[n(t,5),$(w),$(x),$(y),$(l),$(r)],$(xs)],
+  [&,[n(inorder_x,2),$(l),$(xl)],
+     [n(append,3),$(xl),[n('.',2),$(x),$(xr)],$(xs)],
+     [n(inorder_x,2),$(r),$(xr)]],
+  [w,x,y,l,r,xs,xl,xr]/0)
+]).
+
+:- assert_clauses(n(columns,3),[
+ clause([n(columns,3),$(c),[n(0,0)],[n([],0)]],
+  [&],
+  [c]/0),
+ clause([n(columns,3),$(c),[n(s,1),$(n)],[n('.',2),$(x),$(xs)]],
+  [&,[n(plus,3),$(c),$(c),$(cc)],
+     [n(pred,2),$(cc),$(x)],
+     [n(columns,3),[n(s,1),$(c)],$(n),$(xs)]],
+  [c,n,x,xs,cc]/0)
+]).

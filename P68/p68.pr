@@ -1,0 +1,486 @@
+/* p68.pr — Formal proofs for P68: Preorder and inorder sequences of
+   binary trees */
+
+:- initialize.
+
+:- tex_file($(tmp)/p68).
+:- thm_file($(tmp)/p68).
+
+:- needs_gr($(tmp)/p68).
+:- needs_gr($(lib)/list/list).
+:- needs_gr($(lib)/nat/nat).
+:- needs_thm($(lib)/list/list).
+:- needs_thm($(lib)/nat/nat).
+
+% ============================================================
+% 1. Shape of binary trees
+% ============================================================
+
+:- lemma(btree:shape,
+all t: succeeds btree(?t) =>
+  (?t = nil \/
+   (ex [node,l,r]: ?t = t(?node,?l,?r) &
+     succeeds btree(?l) & succeeds btree(?r))),
+assume(succeeds btree(?t),
+ [def succeeds btree(?t) by completion],
+ ?t = nil \/
+ (ex [node,l,r]: ?t = t(?node,?l,?r) &
+   succeeds btree(?l) & succeeds btree(?r)))
+).
+
+% ============================================================
+% 2. Types of the traversals
+% ============================================================
+
+:- lemma(preorder:types,
+all [t,s]: succeeds preorder(?t,?s) =>
+  succeeds btree(?t) & succeeds list(?s),
+induction(
+ [all [t,s]: succeeds preorder(?t,?s) =>
+   succeeds btree(?t) & succeeds list(?s)],
+ [step([],
+   [],
+   [succeeds btree(nil) by completion,
+    succeeds list([]) by completion],
+   succeeds btree(nil) & succeeds list([])),
+  step([x,l,r,s,sl,sr],
+   [succeeds btree(?l) & succeeds list(?sl),
+    succeeds btree(?r) & succeeds list(?sr),
+    succeeds preorder(?l,?sl),
+    succeeds preorder(?r,?sr),
+    succeeds append(?sl,?sr,?s)],
+   [succeeds list(?sr),
+    succeeds list(?s) by lemma(append:types:2),
+    succeeds btree(t(?x,?l,?r)) by completion,
+    succeeds list([?x|?s]) by completion],
+   succeeds btree(t(?x,?l,?r)) & succeeds list([?x|?s]))])
+).
+
+:- lemma(inorder:types,
+all [t,s]: succeeds inorder(?t,?s) =>
+  succeeds btree(?t) & succeeds list(?s),
+induction(
+ [all [t,s]: succeeds inorder(?t,?s) =>
+   succeeds btree(?t) & succeeds list(?s)],
+ [step([],
+   [],
+   [succeeds btree(nil) by completion,
+    succeeds list([]) by completion],
+   succeeds btree(nil) & succeeds list([])),
+  step([x,l,r,s,sl,sr],
+   [succeeds btree(?l) & succeeds list(?sl),
+    succeeds btree(?r) & succeeds list(?sr),
+    succeeds inorder(?l,?sl),
+    succeeds inorder(?r,?sr),
+    succeeds append(?sl,[?x|?sr],?s)],
+   [succeeds list(?sr),
+    succeeds list([?x|?sr]) by completion,
+    succeeds list(?s) by lemma(append:types:2),
+    succeeds btree(t(?x,?l,?r)) by completion],
+   succeeds btree(t(?x,?l,?r)) & succeeds list(?s))])
+).
+
+% ============================================================
+% 3. Termination of the traversals
+% ============================================================
+
+:- lemma(preorder:termination,
+all [t,s]: succeeds btree(?t) => terminates preorder(?t,?s),
+induction(
+ [all t: succeeds btree(?t) => (all s: terminates preorder(?t,?s))],
+ [step([],
+   [],
+   terminates preorder(nil,?s) by completion,
+   all s: terminates preorder(nil,?s)),
+  step([node,l,r],
+   [all s: terminates preorder(?l,?s),
+    all s: terminates preorder(?r,?s),
+    succeeds btree(?l),
+    succeeds btree(?r)],
+   [terminates preorder(?l,?sl),
+    assume(succeeds preorder(?l,?sl),
+     [succeeds btree(?l) & succeeds list(?sl) by lemma(preorder:types),
+      succeeds list(?sl),
+      terminates preorder(?r,?sr),
+      assume(succeeds preorder(?r,?sr),
+       [succeeds btree(?r) & succeeds list(?sr) by lemma(preorder:types),
+        succeeds list(?sr),
+        terminates append(?sl,?sr,?s0) by lemma(append:termination:1)],
+       terminates append(?sl,?sr,?s0)),
+      terminates (preorder(?r,?sr) & append(?sl,?sr,?s0))],
+     terminates (preorder(?r,?sr) & append(?sl,?sr,?s0))),
+    terminates (preorder(?l,?sl) & preorder(?r,?sr) & append(?sl,?sr,?s0)),
+    all [q0,q1,q2]: terminates (preorder(?l,?q1) & preorder(?r,?q2) &
+      append(?q1,?q2,?q0)),
+    assume(?s = [?node|?s0],
+     [],
+     terminates (preorder(?l,?sl) & preorder(?r,?sr) & append(?sl,?sr,?s0))),
+    all s0: ?s = [?node|?s0] =>
+      terminates (preorder(?l,?sl) & preorder(?r,?sr) & append(?sl,?sr,?s0)),
+    terminates preorder(t(?node,?l,?r),?s) by completion],
+   all s: terminates preorder(t(?node,?l,?r),?s))])
+).
+
+:- lemma(inorder:termination,
+all [t,s]: succeeds btree(?t) => terminates inorder(?t,?s),
+induction(
+ [all t: succeeds btree(?t) => (all s: terminates inorder(?t,?s))],
+ [step([],
+   [],
+   terminates inorder(nil,?s) by completion,
+   all s: terminates inorder(nil,?s)),
+  step([node,l,r],
+   [all s: terminates inorder(?l,?s),
+    all s: terminates inorder(?r,?s),
+    succeeds btree(?l),
+    succeeds btree(?r)],
+   [terminates inorder(?l,?sl),
+    assume(succeeds inorder(?l,?sl),
+     [succeeds btree(?l) & succeeds list(?sl) by lemma(inorder:types),
+      succeeds list(?sl),
+      terminates inorder(?r,?sr),
+      assume(succeeds inorder(?r,?sr),
+       [succeeds btree(?r) & succeeds list(?sr) by lemma(inorder:types),
+        succeeds list(?sr),
+        succeeds list([?node|?sr]) by completion,
+        terminates append(?sl,[?node|?sr],?s) by lemma(append:termination:1)],
+       terminates append(?sl,[?node|?sr],?s)),
+      terminates (inorder(?r,?sr) & append(?sl,[?node|?sr],?s))],
+     terminates (inorder(?r,?sr) & append(?sl,[?node|?sr],?s))),
+    terminates (inorder(?l,?sl) & inorder(?r,?sr) & append(?sl,[?node|?sr],?s)),
+    all [q1,q2]: terminates (inorder(?l,?q1) & inorder(?r,?q2) &
+      append(?q1,[?node|?q2],?s)),
+    terminates inorder(t(?node,?l,?r),?s) by completion],
+   all s: terminates inorder(t(?node,?l,?r),?s))])
+).
+
+% ============================================================
+% 4. Splitting an inorder sequence
+% ============================================================
+
+:- lemma(left_inorder:append,
+all [in,x,left,right]:
+  succeeds left_inorder(?in,?x,?left,?right) =>
+  succeeds append(?left,[?x|?right],?in),
+induction(
+ [all [in,x,left,right]:
+   succeeds left_inorder(?in,?x,?left,?right) =>
+   succeeds append(?left,[?x|?right],?in)],
+ [step([x,right],
+   [],
+   succeeds append([],[?x|?right],[?x|?right]) by completion,
+   succeeds append([],[?x|?right],[?x|?right])),
+  step([y,in,x,left,right],
+   [succeeds append(?left,[?x|?right],?in),
+    succeeds left_inorder(?in,?x,?left,?right)],
+   succeeds append([?y|?left],[?x|?right],[?y|?in]) by completion,
+   succeeds append([?y|?left],[?x|?right],[?y|?in]))])
+).
+
+% ============================================================
+% 5. Parsing a preorder/inorder pair builds a tree
+% ============================================================
+
+:- lemma(split_pre_in:btree,
+all [pre,in,t,rest]: succeeds split_pre_in(?pre,?in,?t,?rest) =>
+  succeeds btree(?t),
+induction(
+ [all [pre,in,t,rest]: succeeds split_pre_in(?pre,?in,?t,?rest) =>
+   succeeds btree(?t)],
+ [step([pre],
+   [],
+   succeeds btree(nil) by completion,
+   succeeds btree(nil)),
+  step([x,ps,in,l,r,rest,left,right,ps1],
+   [succeeds btree(?l),
+    succeeds btree(?r),
+    succeeds left_inorder(?in,?x,?left,?right),
+    succeeds split_pre_in(?ps,?left,?l,?ps1),
+    succeeds split_pre_in(?ps1,?right,?r,?rest)],
+   succeeds btree(t(?x,?l,?r)) by completion,
+   succeeds btree(t(?x,?l,?r)))])
+).
+
+:- lemma(pre_in_tree:btree,
+all [pre,in,t]: succeeds pre_in_tree(?pre,?in,?t) => succeeds btree(?t),
+assume(succeeds pre_in_tree(?pre,?in,?t),
+ [def succeeds pre_in_tree(?pre,?in,?t) by completion,
+  succeeds split_pre_in(?pre,?in,?t,[]),
+  succeeds btree(?t) by lemma(split_pre_in:btree)],
+ succeeds btree(?t))
+).
+
+% ============================================================
+% 6. The reconstructed tree has the given inorder sequence
+% ============================================================
+
+:- lemma(split_pre_in:inorder,
+all [pre,in,t,rest]: succeeds split_pre_in(?pre,?in,?t,?rest) =>
+  succeeds inorder(?t,?in),
+induction(
+ [all [pre,in,t,rest]: succeeds split_pre_in(?pre,?in,?t,?rest) =>
+   succeeds inorder(?t,?in)],
+ [step([pre],
+   [],
+   succeeds inorder(nil,[]) by completion,
+   succeeds inorder(nil,[])),
+  step([x,ps,in,l,r,rest,left,right,ps1],
+   [succeeds inorder(?l,?left),
+    succeeds inorder(?r,?right),
+    succeeds left_inorder(?in,?x,?left,?right),
+    succeeds split_pre_in(?ps,?left,?l,?ps1),
+    succeeds split_pre_in(?ps1,?right,?r,?rest)],
+   [succeeds append(?left,[?x|?right],?in) by lemma(left_inorder:append),
+    succeeds inorder(?l,?left) & succeeds inorder(?r,?right) &
+      succeeds append(?left,[?x|?right],?in),
+    succeeds inorder(t(?x,?l,?r),?in) by completion],
+   succeeds inorder(t(?x,?l,?r),?in))])
+).
+
+:- lemma(pre_in_tree:inorder,
+all [pre,in,t]: succeeds pre_in_tree(?pre,?in,?t) => succeeds inorder(?t,?in),
+assume(succeeds pre_in_tree(?pre,?in,?t),
+ [def succeeds pre_in_tree(?pre,?in,?t) by completion,
+  succeeds split_pre_in(?pre,?in,?t,[]),
+  succeeds inorder(?t,?in) by lemma(split_pre_in:inorder)],
+ succeeds inorder(?t,?in))
+).
+
+% ============================================================
+% 7. The reconstructed tree has the given preorder prefix
+% ============================================================
+
+:- lemma(split_pre_in:preorder,
+all [pre,in,t,rest]: succeeds split_pre_in(?pre,?in,?t,?rest) =>
+  (ex q: succeeds preorder(?t,?q) & succeeds list(?q) & ?pre = ?q ** ?rest),
+induction(
+ [all [pre,in,t,rest]: succeeds split_pre_in(?pre,?in,?t,?rest) =>
+   (ex q: succeeds preorder(?t,?q) & succeeds list(?q) &
+     ?pre = ?q ** ?rest)],
+ [step([pre],
+   [],
+   [succeeds preorder(nil,[]) by completion,
+    succeeds list([]) by completion,
+    [] ** ?pre = ?pre by corollary(app:nil),
+    ?pre = [] ** ?pre,
+    succeeds preorder(nil,[]) & succeeds list([]) & ?pre = [] ** ?pre,
+    ex q: succeeds preorder(nil,?q) & succeeds list(?q) & ?pre = ?q ** ?pre],
+   ex q: succeeds preorder(nil,?q) & succeeds list(?q) & ?pre = ?q ** ?pre),
+  step([x,ps,in,l,r,rest,left,right,ps1],
+   [ex q: succeeds preorder(?l,?q) & succeeds list(?q) & ?ps = ?q ** ?ps1,
+    ex q: succeeds preorder(?r,?q) & succeeds list(?q) & ?ps1 = ?q ** ?rest,
+    succeeds left_inorder(?in,?x,?left,?right),
+    succeeds split_pre_in(?ps,?left,?l,?ps1),
+    succeeds split_pre_in(?ps1,?right,?r,?rest)],
+   [exist(q1,
+    succeeds preorder(?l,?q1) & succeeds list(?q1) & ?ps = ?q1 ** ?ps1,
+    [exist(q2,
+      succeeds preorder(?r,?q2) & succeeds list(?q2) & ?ps1 = ?q2 ** ?rest,
+      [succeeds append(?q1,?q2,?q1 ** ?q2) by existence(**,2),
+       succeeds preorder(t(?x,?l,?r),[?x|?q1 ** ?q2]) by completion,
+       succeeds list(?q1 ** ?q2) by corollary(app:types:1),
+       succeeds list([?x|?q1 ** ?q2]) by completion,
+       ?q1 ** ?q2 ** ?rest = ?q1 ** (?q2 ** ?rest) by theorem(app:associative),
+       ?ps = ?q1 ** ?ps1 = ?q1 ** (?q2 ** ?rest) = ?q1 ** ?q2 ** ?rest,
+       [?x|?q1 ** ?q2] ** ?rest = [?x|?q1 ** ?q2 ** ?rest] by
+         corollary(app:cons),
+       [?x|?ps] = [?x|?q1 ** ?q2 ** ?rest] = [?x|?q1 ** ?q2] ** ?rest,
+       succeeds preorder(t(?x,?l,?r),[?x|?q1 ** ?q2]) &
+         succeeds list([?x|?q1 ** ?q2]) &
+         [?x|?ps] = [?x|?q1 ** ?q2] ** ?rest,
+       ex q: succeeds preorder(t(?x,?l,?r),?q) & succeeds list(?q) &
+         [?x|?ps] = ?q ** ?rest],
+      ex q: succeeds preorder(t(?x,?l,?r),?q) & succeeds list(?q) &
+        [?x|?ps] = ?q ** ?rest)],
+    ex q: succeeds preorder(t(?x,?l,?r),?q) & succeeds list(?q) &
+      [?x|?ps] = ?q ** ?rest)],
+   ex q: succeeds preorder(t(?x,?l,?r),?q) & succeeds list(?q) &
+     [?x|?ps] = ?q ** ?rest)])
+).
+
+% ============================================================
+% 8. Lists in, lists out: termination of the parser
+% ============================================================
+
+:- lemma(left_inorder:types,
+all [in,x,left,right]:
+  succeeds list(?in) & succeeds left_inorder(?in,?x,?left,?right) =>
+  succeeds list(?left) & succeeds list(?right),
+assume(succeeds list(?in) & succeeds left_inorder(?in,?x,?left,?right),
+ [succeeds append(?left,[?x|?right],?in) by lemma(left_inorder:append),
+  succeeds list(?left) & succeeds list([?x|?right]) by lemma(append:types:4),
+  succeeds list(?left),
+  succeeds list([?x|?right]),
+  def succeeds list([?x|?right]) by completion,
+  succeeds list(?right),
+  succeeds list(?left) & succeeds list(?right)],
+ succeeds list(?left) & succeeds list(?right))
+).
+
+:- lemma(left_inorder:termination,
+all [in,x,left,right]: succeeds list(?in) =>
+  terminates left_inorder(?in,?x,?left,?right),
+[induction(
+ [all in: succeeds list(?in) =>
+   (all [x,left,right]: terminates left_inorder(?in,?x,?left,?right))],
+ [step([],
+   [],
+   terminates left_inorder([],?x,?left,?right) by completion,
+   all [x,left,right]: terminates left_inorder([],?x,?left,?right)),
+  step([y,in],
+   [all [x,left,right]: terminates left_inorder(?in,?x,?left,?right),
+    succeeds list(?in)],
+   [assume(?left = [?y|?left0], [],
+     terminates left_inorder(?in,?x,?left0,?right)),
+    all left0: ?left = [?y|?left0] =>
+      terminates left_inorder(?in,?x,?left0,?right),
+    terminates left_inorder([?y|?in],?x,?left,?right) by completion],
+   all [x,left,right]: terminates left_inorder([?y|?in],?x,?left,?right))]),
+ assume(succeeds list(?in),
+  [all [x,left,right]: terminates left_inorder(?in,?x,?left,?right),
+   terminates left_inorder(?in,?x,?left,?right)],
+  terminates left_inorder(?in,?x,?left,?right))]
+).
+
+:- lemma(split_pre_in:rest,
+all [pre,in,t,rest]: succeeds split_pre_in(?pre,?in,?t,?rest) =>
+  succeeds list(?pre) => succeeds list(?rest),
+induction(
+ [all [pre,in,t,rest]: succeeds split_pre_in(?pre,?in,?t,?rest) =>
+   succeeds list(?pre) => succeeds list(?rest)],
+ [step([pre],
+   [],
+   assume(succeeds list(?pre),
+    [succeeds list(?pre)],
+    succeeds list(?pre)),
+   succeeds list(?pre) => succeeds list(?pre)),
+  step([x,ps,in,l,r,rest,left,right,ps1],
+   [succeeds list(?ps) => succeeds list(?ps1),
+    succeeds list(?ps1) => succeeds list(?rest),
+    succeeds left_inorder(?in,?x,?left,?right),
+    succeeds split_pre_in(?ps,?left,?l,?ps1),
+    succeeds split_pre_in(?ps1,?right,?r,?rest)],
+   assume(succeeds list([?x|?ps]),
+    [def succeeds list([?x|?ps]) by completion,
+     succeeds list(?ps),
+     succeeds list(?ps1),
+     succeeds list(?rest)],
+    succeeds list(?rest)),
+   succeeds list([?x|?ps]) => succeeds list(?rest))])
+).
+
+:- lemma(split_pre_in:termination,
+all n: succeeds nat(?n) =>
+  (all [pre,in,t,rest]:
+    succeeds list(?pre) & succeeds lh(?pre) @=< ?n & succeeds list(?in) =>
+    terminates split_pre_in(?pre,?in,?t,?rest)),
+induction(
+ [all n: succeeds nat(?n) =>
+   (all [pre,in,t,rest]:
+     succeeds list(?pre) & succeeds lh(?pre) @=< ?n & succeeds list(?in) =>
+     terminates split_pre_in(?pre,?in,?t,?rest))],
+ [step([],
+   [],
+   assume(succeeds list(?pre) & succeeds lh(?pre) @=< 0 & succeeds list(?in),
+    [succeeds list(?pre),
+     succeeds lh(?pre) @=< 0,
+     def succeeds lh(?pre) @=< 0 by completion,
+     lh(?pre) = 0,
+     ?pre = [] by corollary(lh:zero),
+     terminates split_pre_in([],?in,?t,?rest) by completion,
+     terminates split_pre_in(?pre,?in,?t,?rest)],
+    terminates split_pre_in(?pre,?in,?t,?rest)),
+   all [pre,in,t,rest]: succeeds list(?pre) & succeeds lh(?pre) @=< 0 &
+     succeeds list(?in) => terminates split_pre_in(?pre,?in,?t,?rest)),
+  step([n],
+   [all [pre,in,t,rest]: succeeds list(?pre) & succeeds lh(?pre) @=< ?n &
+      succeeds list(?in) => terminates split_pre_in(?pre,?in,?t,?rest),
+    succeeds nat(?n)],
+   [assume(succeeds list(?pre) & succeeds lh(?pre) @=< s(?n) & succeeds list(?in),
+    [succeeds list(?pre),
+     succeeds lh(?pre) @=< s(?n),
+     succeeds list(?in),
+     def succeeds list(?pre) by completion,
+     cases(
+      ?pre = [],
+      [terminates split_pre_in([],?in,?t,?rest) by completion,
+       terminates split_pre_in(?pre,?in,?t,?rest)],
+      ex [x,ps]: ?pre = [?x|?ps] & succeeds list(?ps),
+      [exist([x,ps],
+        ?pre = [?x|?ps] & succeeds list(?ps),
+        [?pre = [?x|?ps],
+         lh(?pre) = lh([?x|?ps]),
+         lh([?x|?ps]) = s(lh(?ps)) by corollary(lh:cons),
+         lh(?pre) = s(lh(?ps)),
+         succeeds s(lh(?ps)) @=< s(?n),
+         def succeeds s(lh(?ps)) @=< s(?n) by completion,
+         succeeds lh(?ps) @=< ?n,
+         succeeds list(?ps) & succeeds lh(?ps) @=< ?n & succeeds list(?in),
+         all [pre,in,t,rest]: succeeds list(?pre) & succeeds lh(?pre) @=< ?n &
+           succeeds list(?in) => terminates split_pre_in(?pre,?in,?t,?rest),
+         succeeds list(?ps) & succeeds lh(?ps) @=< ?n & succeeds list(?in) =>
+           terminates split_pre_in(?ps,?in,?t,?rest),
+         terminates split_pre_in(?ps,?in,?t,?rest),
+         terminates left_inorder(?in,?x,?left,?right) by lemma(left_inorder:termination),
+         assume(succeeds left_inorder(?in,?x,?left,?right),
+          [succeeds list(?left) & succeeds list(?right) by lemma(left_inorder:types),
+           succeeds list(?left),
+           succeeds list(?right),
+           assume(succeeds split_pre_in(?ps,?left,?l,?ps1),
+            [succeeds list(?ps1) by lemma(split_pre_in:rest),
+             ex q1: succeeds preorder(?l,?q1) & succeeds list(?q1) &
+               ?ps = ?q1 ** ?ps1 by lemma(split_pre_in:preorder),
+             exist(q1,
+              succeeds preorder(?l,?q1) & succeeds list(?q1) & ?ps = ?q1 ** ?ps1,
+              [lh(?q1 ** ?ps1) = lh(?q1) @+ lh(?ps1) by theorem(app:lh),
+               lh(?ps) = lh(?q1 ** ?ps1) = lh(?q1) @+ lh(?ps1),
+               succeeds nat(lh(?q1)) by corollary(lh:types),
+               succeeds nat(lh(?ps1)) by corollary(lh:types),
+               succeeds lh(?ps1) @=< lh(?q1) @+ lh(?ps1) by
+                 corollary(leq:plus:second),
+               succeeds lh(?ps1) @=< lh(?ps),
+               succeeds lh(?ps1) @=< ?n by theorem(leq:transitive),
+               succeeds list(?ps1) & succeeds lh(?ps1) @=< ?n &
+                 succeeds list(?right),
+               succeeds list(?ps1) & succeeds lh(?ps1) @=< ?n &
+                 succeeds list(?right) =>
+                 terminates split_pre_in(?ps1,?right,?r,?rest),
+               terminates split_pre_in(?ps1,?right,?r,?rest)],
+              terminates split_pre_in(?ps1,?right,?r,?rest))],
+            terminates split_pre_in(?ps1,?right,?r,?rest)),
+           terminates (split_pre_in(?ps,?left,?l,?ps1) &
+             split_pre_in(?ps1,?right,?r,?rest))],
+          terminates (split_pre_in(?ps,?left,?l,?ps1) &
+            split_pre_in(?ps1,?right,?r,?rest))),
+         terminates (left_inorder(?in,?x,?left,?right) &
+           split_pre_in(?ps,?left,?l,?ps1) &
+           split_pre_in(?ps1,?right,?r,?rest)),
+         all [l,r,left,right,ps1]: ?t = t(?x,?l,?r) =>
+           terminates (left_inorder(?in,?x,?left,?right) &
+             split_pre_in(?ps,?left,?l,?ps1) &
+             split_pre_in(?ps1,?right,?r,?rest)),
+         terminates split_pre_in([?x|?ps],?in,?t,?rest) by completion,
+         terminates split_pre_in(?pre,?in,?t,?rest)],
+        terminates split_pre_in(?pre,?in,?t,?rest))],
+      terminates split_pre_in(?pre,?in,?t,?rest))],
+    terminates split_pre_in(?pre,?in,?t,?rest))],
+   all [pre,in,t,rest]: succeeds list(?pre) & succeeds lh(?pre) @=< s(?n) &
+     succeeds list(?in) => terminates split_pre_in(?pre,?in,?t,?rest))])
+).
+
+:- lemma(pre_in_tree:termination,
+all [pre,in,t]: succeeds list(?pre) & succeeds list(?in) =>
+  terminates pre_in_tree(?pre,?in,?t),
+assume(succeeds list(?pre) & succeeds list(?in),
+ [succeeds nat(lh(?pre)) by corollary(lh:types),
+  succeeds lh(?pre) @=< lh(?pre) by theorem(leq:reflexive),
+  succeeds list(?pre) & succeeds lh(?pre) @=< lh(?pre) & succeeds list(?in) =>
+    terminates split_pre_in(?pre,?in,?t,[]) by
+    lemma(split_pre_in:termination),
+  succeeds list(?pre) & succeeds lh(?pre) @=< lh(?pre) & succeeds list(?in),
+  terminates split_pre_in(?pre,?in,?t,[]),
+  terminates pre_in_tree(?pre,?in,?t) by completion],
+ terminates pre_in_tree(?pre,?in,?t))
+).
+
+:- bye(p68).

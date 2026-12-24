@@ -1,0 +1,247 @@
+/* p72.pr - Formal proofs for P72: bottom-up order sequence of a
+   multiway tree. */
+
+:- initialize.
+
+:- tex_file($(tmp)/p72).
+:- thm_file($(tmp)/p72).
+
+:- needs_gr($(tmp)/p72).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/list/list).
+
+% ============================================================
+% 1. The bottom-up sequence is a list
+% ============================================================
+
+:- lemma(bu:types,
+(all [t,s]: succeeds bottom_up(?t,?s) => succeeds list(?s)) &
+(all [f,s]: succeeds bu_forest(?f,?s) => succeeds list(?s)),
+induction(
+ [all [t,s]: succeeds bottom_up(?t,?s) => succeeds list(?s),
+  all [f,s]: succeeds bu_forest(?f,?s) => succeeds list(?s)],
+ [step([x,f,s,fs],
+   [succeeds list(?fs),
+    succeeds bu_forest(?f,?fs),
+    succeeds append(?fs,[?x],?s)],
+   [succeeds list([]) by completion,
+    succeeds list([?x]) by lemma(list:1),
+    succeeds append(?fs,[?x],?s) & succeeds list([?x]) => succeeds list(?s)
+      by lemma(append:types:2),
+    succeeds append(?fs,[?x],?s) & succeeds list([?x]),
+    succeeds list(?s)],
+   succeeds list(?s)),
+  step([],
+   [],
+   succeeds list([]) by completion,
+   succeeds list([])),
+  step([t,ts,s,s1,s2],
+   [succeeds list(?s1),
+    succeeds list(?s2),
+    succeeds bottom_up(?t,?s1),
+    succeeds bu_forest(?ts,?s2),
+    succeeds append(?s1,?s2,?s)],
+   [succeeds append(?s1,?s2,?s) & succeeds list(?s2) => succeeds list(?s)
+     by lemma(append:types:2),
+    succeeds append(?s1,?s2,?s) & succeeds list(?s2),
+    succeeds list(?s)],
+   succeeds list(?s))])
+).
+
+:- corollary(bottom_up:types,
+all [t,s]: succeeds bottom_up(?t,?s) => succeeds list(?s),
+assume(succeeds bottom_up(?t,?s),
+ [(all [t,s]: succeeds bottom_up(?t,?s) => succeeds list(?s)) &
+  (all [f,s]: succeeds bu_forest(?f,?s) => succeeds list(?s))
+   by lemma(bu:types),
+  succeeds list(?s)],
+ succeeds list(?s))
+).
+
+:- corollary(bu_forest:types,
+all [f,s]: succeeds bu_forest(?f,?s) => succeeds list(?s),
+assume(succeeds bu_forest(?f,?s),
+ [(all [t,s]: succeeds bottom_up(?t,?s) => succeeds list(?s)) &
+  (all [f,s]: succeeds bu_forest(?f,?s) => succeeds list(?s))
+   by lemma(bu:types),
+  succeeds list(?s)],
+ succeeds list(?s))
+).
+
+% ============================================================
+% 2. Termination on well-formed multiway trees
+% ============================================================
+
+:- lemma(bu:termination,
+(all [t,s]: succeeds mtree(?t) => terminates bottom_up(?t,?s)) &
+(all [f,s]: succeeds mforest(?f) => terminates bu_forest(?f,?s)),
+[induction(
+ [all t: succeeds mtree(?t) => (all s: terminates bottom_up(?t,?s)),
+  all f: succeeds mforest(?f) => (all s: terminates bu_forest(?f,?s))],
+ [step([x,f],
+   [all s: terminates bu_forest(?f,?s),
+    succeeds mforest(?f)],
+   [terminates bu_forest(?f,?fs),
+    assume(succeeds bu_forest(?f,?fs),
+     [succeeds list(?fs) by corollary(bu_forest:types),
+      terminates append(?fs,[?x],?s) by lemma(append:termination:1)],
+     terminates append(?fs,[?x],?s)),
+    terminates (bu_forest(?f,?fs) & append(?fs,[?x],?s)),
+    all fs: terminates (bu_forest(?f,?fs) & append(?fs,[?x],?s)),
+    terminates bottom_up(t(?x,?f),?s) by completion],
+   all s: terminates bottom_up(t(?x,?f),?s)),
+  step([],
+   [],
+   terminates bu_forest([],?s) by completion,
+   all s: terminates bu_forest([],?s)),
+  step([t,ts],
+   [all s: terminates bottom_up(?t,?s),
+    all s: terminates bu_forest(?ts,?s),
+    succeeds mtree(?t),
+    succeeds mforest(?ts)],
+   [terminates bottom_up(?t,?s1),
+    assume(succeeds bottom_up(?t,?s1),
+     [succeeds list(?s1) by corollary(bottom_up:types),
+      terminates bu_forest(?ts,?s2),
+      assume(succeeds bu_forest(?ts,?s2),
+       [succeeds list(?s2) by corollary(bu_forest:types),
+        terminates append(?s1,?s2,?s) by lemma(append:termination:1)],
+       terminates append(?s1,?s2,?s)),
+      terminates (bu_forest(?ts,?s2) & append(?s1,?s2,?s))],
+     terminates (bu_forest(?ts,?s2) & append(?s1,?s2,?s))),
+    terminates (bottom_up(?t,?s1) & bu_forest(?ts,?s2) &
+      append(?s1,?s2,?s)),
+    all [s1,s2]: terminates (bottom_up(?t,?s1) & bu_forest(?ts,?s2) &
+      append(?s1,?s2,?s)),
+    terminates bu_forest([?t|?ts],?s) by completion],
+   all s: terminates bu_forest([?t|?ts],?s))]),
+ assume(succeeds mtree(?t),
+  [all s: terminates bottom_up(?t,?s),
+   terminates bottom_up(?t,?s)],
+  terminates bottom_up(?t,?s))]
+).
+
+% ============================================================
+% 3. Every well-formed tree has a bottom-up sequence
+% ============================================================
+
+:- lemma(bu:existence,
+(all [t]: succeeds mtree(?t) => (ex s: succeeds bottom_up(?t,?s))) &
+(all [f]: succeeds mforest(?f) => (ex s: succeeds bu_forest(?f,?s))),
+[induction(
+ [all t: succeeds mtree(?t) => (ex s: succeeds bottom_up(?t,?s)),
+  all f: succeeds mforest(?f) => (ex s: succeeds bu_forest(?f,?s))],
+ [step([x,f],
+   [ex s: succeeds bu_forest(?f,?s),
+    succeeds mforest(?f)],
+   exist(fs,
+    succeeds bu_forest(?f,?fs),
+    [succeeds list(?fs) by corollary(bu_forest:types),
+     ex s: succeeds append(?fs,[?x],?s) by lemma(append:existence),
+     exist(s0,
+      succeeds append(?fs,[?x],?s0),
+      [succeeds bottom_up(t(?x,?f),?s0) by completion,
+       ex s: succeeds bottom_up(t(?x,?f),?s)],
+      ex s: succeeds bottom_up(t(?x,?f),?s))],
+    ex s: succeeds bottom_up(t(?x,?f),?s)),
+   ex s: succeeds bottom_up(t(?x,?f),?s)),
+  step([],
+   [],
+   [succeeds bu_forest([],[]) by completion,
+    ex s: succeeds bu_forest([],?s)],
+   ex s: succeeds bu_forest([],?s)),
+  step([t,ts],
+   [ex s: succeeds bottom_up(?t,?s),
+    ex s: succeeds bu_forest(?ts,?s),
+    succeeds mtree(?t),
+    succeeds mforest(?ts)],
+   [exist(s1,
+    succeeds bottom_up(?t,?s1),
+    [succeeds list(?s1) by corollary(bottom_up:types),
+     ex s2: succeeds bu_forest(?ts,?s2),
+     exist(s2,
+      succeeds bu_forest(?ts,?s2),
+      [ex s: succeeds append(?s1,?s2,?s) by lemma(append:existence),
+       exist(s0,
+        succeeds append(?s1,?s2,?s0),
+        [succeeds bu_forest([?t|?ts],?s0) by completion,
+         ex s: succeeds bu_forest([?t|?ts],?s)],
+        ex s: succeeds bu_forest([?t|?ts],?s))],
+      ex s: succeeds bu_forest([?t|?ts],?s))],
+    ex s: succeeds bu_forest([?t|?ts],?s))],
+   ex s: succeeds bu_forest([?t|?ts],?s))]),
+ assume(succeeds mtree(?t),
+  [ex s: succeeds bottom_up(?t,?s)],
+  ex s: succeeds bottom_up(?t,?s))]
+).
+
+% ============================================================
+% 4. The bottom-up sequence is unique
+% ============================================================
+
+:- lemma(bu:uniqueness,
+(all [t,s]: succeeds bottom_up(?t,?s) =>
+  (all s1: succeeds bottom_up(?t,?s1) => ?s = ?s1)) &
+(all [f,s]: succeeds bu_forest(?f,?s) =>
+  (all s1: succeeds bu_forest(?f,?s1) => ?s = ?s1)),
+induction(
+ [all [t,s]: succeeds bottom_up(?t,?s) =>
+   (all s1: succeeds bottom_up(?t,?s1) => ?s = ?s1),
+  all [f,s]: succeeds bu_forest(?f,?s) =>
+   (all s1: succeeds bu_forest(?f,?s1) => ?s = ?s1)],
+ [step([x,f,s,fs],
+   [all s1: succeeds bu_forest(?f,?s1) => ?fs = ?s1,
+    succeeds bu_forest(?f,?fs),
+    succeeds append(?fs,[?x],?s)],
+   assume(succeeds bottom_up(t(?x,?f),?s0),
+    [def succeeds bottom_up(t(?x,?f),?s0) by completion,
+     ex fs0: succeeds bu_forest(?f,?fs0) & succeeds append(?fs0,[?x],?s0),
+     exist(fs0,
+      succeeds bu_forest(?f,?fs0) & succeeds append(?fs0,[?x],?s0),
+      [succeeds bu_forest(?f,?fs0) => ?fs = ?fs0,
+       ?fs = ?fs0,
+       succeeds append(?fs0,[?x],?s),
+       succeeds append(?fs0,[?x],?s) & succeeds append(?fs0,[?x],?s0) =>
+         ?s = ?s0 by lemma(append:uniqueness),
+       succeeds append(?fs0,[?x],?s0),
+       ?s = ?s0],
+      ?s = ?s0)],
+    ?s = ?s0),
+   all s0: succeeds bottom_up(t(?x,?f),?s0) => ?s = ?s0),
+  step([],
+   [],
+   assume(succeeds bu_forest([],?s0),
+    [def succeeds bu_forest([],?s0) by completion,
+     ?s0 = [],
+     [] = ?s0],
+    [] = ?s0),
+   all s1: succeeds bu_forest([],?s1) => [] = ?s1),
+  step([t,ts,s,s1,s2],
+   [all s1b: succeeds bottom_up(?t,?s1b) => ?s1 = ?s1b,
+    all s2b: succeeds bu_forest(?ts,?s2b) => ?s2 = ?s2b,
+    succeeds bottom_up(?t,?s1),
+    succeeds bu_forest(?ts,?s2),
+    succeeds append(?s1,?s2,?s)],
+   assume(succeeds bu_forest([?t|?ts],?s0),
+    [def succeeds bu_forest([?t|?ts],?s0) by completion,
+     ex [u0,v0]: succeeds bottom_up(?t,?u0) & succeeds bu_forest(?ts,?v0) &
+       succeeds append(?u0,?v0,?s0),
+     exist([u0,v0],
+      succeeds bottom_up(?t,?u0) & succeeds bu_forest(?ts,?v0) &
+        succeeds append(?u0,?v0,?s0),
+      [succeeds bottom_up(?t,?u0) => ?s1 = ?u0,
+       ?s1 = ?u0,
+       succeeds bu_forest(?ts,?v0) => ?s2 = ?v0,
+       ?s2 = ?v0,
+       succeeds append(?u0,?s2,?s),
+       succeeds append(?u0,?v0,?s),
+       succeeds append(?u0,?v0,?s) & succeeds append(?u0,?v0,?s0) =>
+         ?s = ?s0 by lemma(append:uniqueness),
+       succeeds append(?u0,?v0,?s0),
+       ?s = ?s0],
+      ?s = ?s0)],
+    ?s = ?s0),
+   all s0: succeeds bu_forest([?t|?ts],?s0) => ?s = ?s0)])
+).
+
+:- bye(p72).

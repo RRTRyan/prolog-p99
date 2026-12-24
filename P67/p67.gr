@@ -1,0 +1,29 @@
+:- assert_clauses(n(btree,1),[
+ clause([n(btree,1),[n(nil,0)]],
+  [&],
+  []/0),
+ clause([n(btree,1),[n(t,3),$(node),$(l),$(r)]],
+  [&,[n(btree,1),$(l)],[n(btree,1),$(r)]],
+  [node,l,r]/0)
+]).
+
+:- assert_clauses(n(tree_string,2),[
+ clause([n(tree_string,2),$(t),$(s)],
+  [n(tree_dlist,3),$(t),$(s),[n([],0)]],
+  [t,s]/0)
+]).
+
+:- assert_clauses(n(tree_dlist,3),[
+ clause([n(tree_dlist,3),[n(nil,0)],$(s),$(s)],
+  [&],
+  [s]/0),
+ clause([n(tree_dlist,3),[n(t,3),$(x),[n(nil,0)],[n(nil,0)]],
+         [n('.',2),$(x),$(s)],$(s)],
+  [&],
+  [x,s]/0),
+ clause([n(tree_dlist,3),[n(t,3),$(x),$(l),$(r)],
+         [n('.',2),$(x),[n('.',2),[n('(',0)],$(s0)]],$(s)],
+  [&,[n(tree_dlist,3),$(l),$(s0),[n('.',2),[n(',',0)],$(s2)]],
+     [n(tree_dlist,3),$(r),$(s2),[n('.',2),[n(')',0)],$(s)]]],
+  [x,l,r,s,s0,s2]/0)
+]).

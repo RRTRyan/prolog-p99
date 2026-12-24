@@ -1,0 +1,43 @@
+/* p87.gr - ground representation of p87.pl (generated with LPTP's
+   compile_gr/1).  member/2 and append/3 are LPTP library predicates;
+   the proofs import $(lib)/list/list instead. */
+
+
+:- assert_clauses(n(dfs,3),[
+ clause([n(dfs,3),[n(graph,2),$ns,$es],$start,$seq],
+  [&,[n(member,2),$start,$ns],[n(walk,5),$ns,$es,[n('.',2),$start,[n([],0)]],[n([],0)],$seq]],
+  [ns,es,start,seq]/0)
+]).
+
+:- assert_clauses(n(edge,3),[
+ clause([n(edge,3),$es,$x,$y],
+  [n(member,2),[n(e,2),$x,$y],$es],
+  [es,x,y]/0),
+ clause([n(edge,3),$es,$x,$y],
+  [n(member,2),[n(e,2),$y,$x],$es],
+  [es,x,y]/0)
+]).
+
+:- assert_clauses(n(succ_list,4),[
+ clause([n(succ_list,4),[n([],0)],$es,$x,[n([],0)]],
+  [&],
+  [es,x]/0),
+ clause([n(succ_list,4),[n('.',2),$y,$ns],$es,$x,$ys],
+  [&,[~,[n(edge,3),$es,$x,$y]],[n(succ_list,4),$ns,$es,$x,$ys]],
+  [y,ns,es,x,ys]/0),
+ clause([n(succ_list,4),[n('.',2),$y,$ns],$es,$x,[n('.',2),$y,$ys]],
+  [&,[n(edge,3),$es,$x,$y],[n(succ_list,4),$ns,$es,$x,$ys]],
+  [y,ns,es,x,ys]/0)
+]).
+
+:- assert_clauses(n(walk,5),[
+ clause([n(walk,5),$ns,$es,[n([],0)],$visited,[n([],0)]],
+  [&],
+  [ns,es,visited]/0),
+ clause([n(walk,5),$ns,$es,[n('.',2),$x,$xs],$visited,$seq],
+  [&,[n(member,2),$x,$visited],[n(walk,5),$ns,$es,$xs,$visited,$seq]],
+  [ns,es,x,xs,visited,seq]/0),
+ clause([n(walk,5),$ns,$es,[n('.',2),$x,$xs],$visited,[n('.',2),$x,$seq]],
+  [&,[~,[n(member,2),$x,$visited]],[n(succ_list,4),$ns,$es,$x,$ys],[n(append,3),$ys,$xs,$stack],[n(walk,5),$ns,$es,$stack,[n('.',2),$x,$visited],$seq]],
+  [ns,es,x,xs,visited,seq,ys,stack]/0)
+]).

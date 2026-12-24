@@ -1,0 +1,252 @@
+/* p84.pr - Formal proofs for P84: minimal spanning tree of a labelled
+   undirected graph (Prim), graph-term form graph(Nodes,Edges) with
+   edges e(X,Y,W), W a Peano natural. */
+
+:- initialize.
+
+:- tex_file($(tmp)/p84).
+:- thm_file($(tmp)/p84).
+
+:- needs_gr($(tmp)/p84).
+:- needs_gr($(lib)/nat/nat).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/nat/nat).
+:- needs_thm($(lib)/list/list).
+
+% ============================================================
+% 1. A cross edge is a graph edge.
+% ============================================================
+
+:- lemma(cross_edge:edge,
+all [g,vis,x,y,w]: succeeds cross_edge(?g,?vis,?x,?y,?w) =>
+  succeeds edge_of(?g,e(?x,?y,?w)),
+assume(succeeds cross_edge(?g,?vis,?x,?y,?w),
+ [def succeeds cross_edge(?g,?vis,?x,?y,?w) by completion,
+  succeeds edge_of(?g,e(?x,?y,?w)) & succeeds member(?x,?vis) &
+    fails member(?y,?vis),
+  succeeds edge_of(?g,e(?x,?y,?w))],
+ succeeds edge_of(?g,e(?x,?y,?w)))
+).
+
+% ============================================================
+% 2. A minimal cross edge is a cross edge.
+% ============================================================
+
+:- lemma(min_cross:cross,
+all [g,vis,x,y,w]: succeeds min_cross(?g,?vis,?x,?y,?w) =>
+  succeeds cross_edge(?g,?vis,?x,?y,?w),
+assume(succeeds min_cross(?g,?vis,?x,?y,?w),
+ [def succeeds min_cross(?g,?vis,?x,?y,?w) by completion,
+  ex [x2,y2,w2]:
+    succeeds cross_edge(?g,?vis,?x,?y,?w) &
+    (fails cross_edge(?g,?vis,?x2,?y2,?w2) \/ fails ?w2 @< ?w),
+  exist([x2,y2,w2],
+   succeeds cross_edge(?g,?vis,?x,?y,?w) &
+   (fails cross_edge(?g,?vis,?x2,?y2,?w2) \/ fails ?w2 @< ?w),
+   [succeeds cross_edge(?g,?vis,?x,?y,?w)],
+   succeeds cross_edge(?g,?vis,?x,?y,?w))],
+ succeeds cross_edge(?g,?vis,?x,?y,?w))
+).
+
+% ============================================================
+% 3. Every edge of the grown tree is an edge of the graph.
+% ============================================================
+
+:- lemma(grow:edges,
+all [g,vis,t]: succeeds grow(?g,?vis,?t) =>
+  (all e1: succeeds member(?e1,?t) => succeeds edge_of(?g,?e1)),
+induction(
+ [all [g,vis,t]: succeeds grow(?g,?vis,?t) =>
+   (all e1: succeeds member(?e1,?t) => succeeds edge_of(?g,?e1))],
+ [step([ns,es,vis],
+   [succeeds subset(?ns,?vis)],
+   assume(succeeds member(?e1,[]),
+    [def succeeds member(?e1,[]) by completion,
+     ff],
+    succeeds edge_of(graph(?ns,?es),?e1)),
+   all e1: succeeds member(?e1,[]) => succeeds edge_of(graph(?ns,?es),?e1)),
+
+  step([ns,es,vis,x,y,w,t],
+   [all e2: succeeds member(?e2,?t) => succeeds edge_of(graph(?ns,?es),?e2),
+    fails subset(?ns,?vis),
+    succeeds min_cross(graph(?ns,?es),?vis,?x,?y,?w),
+    succeeds grow(graph(?ns,?es),[?y|?vis],?t)],
+   assume(succeeds member(?e1,[e(?x,?y,?w)|?t]),
+    [def succeeds member(?e1,[e(?x,?y,?w)|?t]) by completion,
+     ?e1 = e(?x,?y,?w) \/ succeeds member(?e1,?t),
+     cases(
+      ?e1 = e(?x,?y,?w),
+      [succeeds cross_edge(graph(?ns,?es),?vis,?x,?y,?w) by lemma(min_cross:cross),
+       succeeds edge_of(graph(?ns,?es),e(?x,?y,?w)) by lemma(cross_edge:edge)],
+      succeeds member(?e1,?t),
+      [succeeds edge_of(graph(?ns,?es),?e1)],
+      succeeds edge_of(graph(?ns,?es),?e1))],
+    succeeds edge_of(graph(?ns,?es),?e1)),
+   all e1: succeeds member(?e1,[e(?x,?y,?w)|?t]) =>
+     succeeds edge_of(graph(?ns,?es),?e1))])
+).
+
+% ============================================================
+% 4. An edge of the graph is in its edge list (either orientation).
+% ============================================================
+
+:- lemma(edge_of:member,
+all [g,ns,es,x,y,w]: succeeds edge_of(?g,e(?x,?y,?w)) & ?g = graph(?ns,?es) =>
+  (succeeds member(e(?x,?y,?w),?es) \/
+   succeeds member(e(?y,?x,?w),?es)),
+assume(succeeds edge_of(?g,e(?x,?y,?w)) & ?g = graph(?ns,?es),
+ [def succeeds edge_of(?g,e(?x,?y,?w)) by completion,
+  (ex [ns0,es0]:
+    ?g = graph(?ns0,?es0) & succeeds member(e(?x,?y,?w),?es0)) \/
+  (ex [ns1,es1]:
+    ?g = graph(?ns1,?es1) & succeeds member(e(?y,?x,?w),?es1)),
+  cases(
+   ex [ns0,es0]:
+     ?g = graph(?ns0,?es0) & succeeds member(e(?x,?y,?w),?es0),
+   [exist([ns0,es0],
+     ?g = graph(?ns0,?es0) & succeeds member(e(?x,?y,?w),?es0),
+     [graph(?ns,?es) = graph(?ns0,?es0),
+      ?ns = ?ns0,
+      succeeds member(e(?x,?y,?w),?es)],
+     succeeds member(e(?x,?y,?w),?es)),
+    succeeds member(e(?x,?y,?w),?es) \/
+    succeeds member(e(?y,?x,?w),?es)],
+   ex [ns1,es1]:
+     ?g = graph(?ns1,?es1) & succeeds member(e(?y,?x,?w),?es1),
+   [exist([ns1,es1],
+     ?g = graph(?ns1,?es1) & succeeds member(e(?y,?x,?w),?es1),
+     [graph(?ns,?es) = graph(?ns1,?es1),
+      ?ns = ?ns1,
+      succeeds member(e(?y,?x,?w),?es)],
+     succeeds member(e(?y,?x,?w),?es)),
+    succeeds member(e(?x,?y,?w),?es) \/
+    succeeds member(e(?y,?x,?w),?es)],
+   succeeds member(e(?x,?y,?w),?es) \/
+   succeeds member(e(?y,?x,?w),?es))],
+ succeeds member(e(?x,?y,?w),?es) \/
+ succeeds member(e(?y,?x,?w),?es))
+).
+
+% ============================================================
+% 5. The sum of a list of nat weights is a nat.
+% ============================================================
+
+:- lemma(sum_edges:types,
+all [es,s]: succeeds sum_edges(?es,?s) =>
+  (all [u,v,q]:
+    succeeds member(e(?u,?v,?q),?es) => succeeds nat(?q)) =>
+  succeeds nat(?s),
+induction(
+ [all [es,s]: succeeds sum_edges(?es,?s) =>
+   (all [u,v,q]:
+     succeeds member(e(?u,?v,?q),?es) => succeeds nat(?q)) =>
+   succeeds nat(?s)],
+ [step([],
+   [],
+   assume(all [u,v,q]:
+     succeeds member(e(?u,?v,?q),[]) => succeeds nat(?q),
+    [succeeds nat(0) by completion],
+    succeeds nat(0)),
+   (all [u,v,q]:
+     succeeds member(e(?u,?v,?q),[]) => succeeds nat(?q)) =>
+   succeeds nat(0)),
+
+  step([x,y,w,es,s,s0],
+   [(all [u,v,q]:
+      succeeds member(e(?u,?v,?q),?es) => succeeds nat(?q)) =>
+    succeeds nat(?s0),
+    succeeds sum_edges(?es,?s0),
+    succeeds plus(?w,?s0,?s)],
+   assume(all [u,v,q]:
+     succeeds member(e(?u,?v,?q),[e(?x,?y,?w)|?es]) => succeeds nat(?q),
+    [succeeds member(e(?x,?y,?w),[e(?x,?y,?w)|?es]) by completion,
+     succeeds member(e(?x,?y,?w),[e(?x,?y,?w)|?es]) =>
+       succeeds nat(?w),
+     succeeds nat(?w),
+     assume(succeeds member(e(?u,?v,?q),?es),
+      [succeeds member(e(?u,?v,?q),[e(?x,?y,?w)|?es]) by completion,
+       succeeds member(e(?u,?v,?q),[e(?x,?y,?w)|?es]) =>
+         succeeds nat(?q),
+       succeeds nat(?q)],
+      succeeds nat(?q)),
+     all [u,v,q]:
+       succeeds member(e(?u,?v,?q),?es) => succeeds nat(?q),
+     (all [u,v,q]:
+       succeeds member(e(?u,?v,?q),?es) => succeeds nat(?q)) =>
+       succeeds nat(?s0),
+     succeeds nat(?s0),
+     succeeds nat(?s) by lemma(plus:types:2)],
+    succeeds nat(?s)),
+   (all [u,v,q]:
+     succeeds member(e(?u,?v,?q),[e(?x,?y,?w)|?es]) => succeeds nat(?q)) =>
+   succeeds nat(?s))])
+).
+
+% ============================================================
+% 6. The total weight of the minimal spanning tree is a nat.
+% ============================================================
+
+:- theorem(ms_tree:sum_nat,
+all [ns,es,t,s]: succeeds ms_tree(graph(?ns,?es),?t,?s) &
+  (all [x,y,w]:
+    succeeds member(e(?x,?y,?w),?es) => succeeds nat(?w)) =>
+  succeeds nat(?s),
+assume(succeeds ms_tree(graph(?ns,?es),?t,?s) &
+  (all [x,y,w]:
+    succeeds member(e(?x,?y,?w),?es) => succeeds nat(?w)),
+ [def succeeds ms_tree(graph(?ns,?es),?t,?s) by completion,
+  (?ns = [] & ?t = [] & ?s = 0) \/
+  (ex [n,ns0]: ?ns = [?n|?ns0] &
+    succeeds grow(graph([?n|?ns0],?es),[?n],?t) &
+    succeeds sum_edges(?t,?s)),
+  cases(
+   (?ns = [] & ?t = [] & ?s = 0),
+   [succeeds nat(0) by completion,
+    succeeds nat(?s)],
+   (ex [n,ns0]: ?ns = [?n|?ns0] &
+     succeeds grow(graph([?n|?ns0],?es),[?n],?t) &
+     succeeds sum_edges(?t,?s)),
+   [exist([n,ns0],
+     ?ns = [?n|?ns0] &
+       succeeds grow(graph([?n|?ns0],?es),[?n],?t) &
+       succeeds sum_edges(?t,?s),
+     [succeeds grow(graph([?n|?ns0],?es),[?n],?t),
+      succeeds sum_edges(?t,?s),
+      all e1: succeeds member(?e1,?t) =>
+        succeeds edge_of(graph([?n|?ns0],?es),?e1) by lemma(grow:edges),
+      assume(succeeds member(e(?u,?v,?q),?t),
+       [succeeds member(e(?u,?v,?q),?t) =>
+          succeeds edge_of(graph([?n|?ns0],?es),e(?u,?v,?q)),
+        succeeds edge_of(graph([?n|?ns0],?es),e(?u,?v,?q)),
+        succeeds edge_of(graph([?n|?ns0],?es),e(?u,?v,?q)) &
+          graph([?n|?ns0],?es) = graph([?n|?ns0],?es),
+        graph([?n|?ns0],?es) = graph([?n|?ns0],?es),
+        succeeds edge_of(graph([?n|?ns0],?es),e(?u,?v,?q)) &
+          graph([?n|?ns0],?es) = graph([?n|?ns0],?es) =>
+          (succeeds member(e(?u,?v,?q),?es) \/
+           succeeds member(e(?v,?u,?q),?es)) by lemma(edge_of:member),
+        succeeds member(e(?u,?v,?q),?es) \/
+          succeeds member(e(?v,?u,?q),?es),
+        cases(
+         succeeds member(e(?u,?v,?q),?es),
+         [succeeds member(e(?u,?v,?q),?es) => succeeds nat(?q),
+          succeeds nat(?q)],
+         succeeds member(e(?v,?u,?q),?es),
+         [succeeds member(e(?v,?u,?q),?es) => succeeds nat(?q),
+          succeeds nat(?q)],
+         succeeds nat(?q))],
+       succeeds nat(?q)),
+      all [u,v,q]:
+        succeeds member(e(?u,?v,?q),?t) => succeeds nat(?q),
+      succeeds sum_edges(?t,?s) =>
+        (all [u,v,q]:
+          succeeds member(e(?u,?v,?q),?t) => succeeds nat(?q)) =>
+        succeeds nat(?s) by lemma(sum_edges:types),
+      succeeds sum_edges(?t,?s),
+      succeeds nat(?s)],
+     succeeds nat(?s))],
+   succeeds nat(?s))],
+ succeeds nat(?s))
+).
+
+:- bye(p84).

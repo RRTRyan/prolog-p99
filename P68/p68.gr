@@ -1,0 +1,56 @@
+:- assert_clauses(n(btree,1),[
+ clause([n(btree,1),[n(nil,0)]],
+  [&],
+  []/0),
+ clause([n(btree,1),[n(t,3),$(node),$(l),$(r)]],
+  [&,[n(btree,1),$(l)],[n(btree,1),$(r)]],
+  [node,l,r]/0)
+]).
+
+:- assert_clauses(n(preorder,2),[
+ clause([n(preorder,2),[n(nil,0)],[n([],0)]],
+  [&],
+  []/0),
+ clause([n(preorder,2),[n(t,3),$(x),$(l),$(r)],[n('.',2),$(x),$(s)]],
+  [&,[n(preorder,2),$(l),$(sl)],
+     [n(preorder,2),$(r),$(sr)],
+     [n(append,3),$(sl),$(sr),$(s)]],
+  [x,l,r,s,sl,sr]/0)
+]).
+
+:- assert_clauses(n(inorder,2),[
+ clause([n(inorder,2),[n(nil,0)],[n([],0)]],
+  [&],
+  []/0),
+ clause([n(inorder,2),[n(t,3),$(x),$(l),$(r)],$(s)],
+  [&,[n(inorder,2),$(l),$(sl)],
+     [n(inorder,2),$(r),$(sr)],
+     [n(append,3),$(sl),[n('.',2),$(x),$(sr)],$(s)]],
+  [x,l,r,s,sl,sr]/0)
+]).
+
+:- assert_clauses(n(pre_in_tree,3),[
+ clause([n(pre_in_tree,3),$(pre),$(in),$(t)],
+  [n(split_pre_in,4),$(pre),$(in),$(t),[n([],0)]],
+  [pre,in,t]/0)
+]).
+
+:- assert_clauses(n(split_pre_in,4),[
+ clause([n(split_pre_in,4),$(pre),[n([],0)],[n(nil,0)],$(pre)],
+  [&],
+  [pre]/0),
+ clause([n(split_pre_in,4),[n('.',2),$(x),$(ps)],$(in),[n(t,3),$(x),$(l),$(r)],$(rest)],
+  [&,[n(left_inorder,4),$(in),$(x),$(left),$(right)],
+     [n(split_pre_in,4),$(ps),$(left),$(l),$(ps1)],
+     [n(split_pre_in,4),$(ps1),$(right),$(r),$(rest)]],
+  [x,ps,in,l,r,rest,left,right,ps1]/0)
+]).
+
+:- assert_clauses(n(left_inorder,4),[
+ clause([n(left_inorder,4),[n('.',2),$(x),$(right)],$(x),[n([],0)],$(right)],
+  [&],
+  [x,right]/0),
+ clause([n(left_inorder,4),[n('.',2),$(y),$(in)],$(x),[n('.',2),$(y),$(left)],$(right)],
+  [n(left_inorder,4),$(in),$(x),$(left),$(right)],
+  [y,in,x,left,right]/0)
+]).

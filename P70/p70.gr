@@ -1,0 +1,59 @@
+% Ground representation of p70.pl.
+% Multiway trees are t(X,F); forests are Prolog lists.
+
+:- assert_clauses(n(istree,1),[
+ clause([n(istree,1),[n(t,2),$(x),$(f)]],
+  [n(forest,1),$(f)],
+  [x,f]/0)
+]).
+
+:- assert_clauses(n(forest,1),[
+ clause([n(forest,1),[n([],0)]],
+  [&],
+  []/0),
+ clause([n(forest,1),[n('.',2),$(t),$(ts)]],
+  [&,[n(istree,1),$(t)],[n(forest,1),$(ts)]],
+  [t,ts]/0)
+]).
+
+:- assert_clauses(n(nnodes,2),[
+ clause([n(nnodes,2),[n(t,2),$(x),$(f)],[n(s,1),$(n)]],
+  [n(nforest,2),$(f),$(n)],
+  [x,f,n]/0)
+]).
+
+:- assert_clauses(n(nforest,2),[
+ clause([n(nforest,2),[n([],0)],[n(0,0)]],
+  [&],
+  []/0),
+ clause([n(nforest,2),[n('.',2),$(t),$(ts)],$(n)],
+  [&,[n(nnodes,2),$(t),$(n1)],[n(nforest,2),$(ts),$(n2)],
+     [n(add,3),$(n1),$(n2),$(n)]],
+  [t,ts,n,n1,n2]/0)
+]).
+
+:- assert_clauses(n(add,3),[
+ clause([n(add,3),[n(0,0)],$(n),$(n)],
+  [&],
+  [n]/0),
+ clause([n(add,3),[n(s,1),$(a)],$(b),[n(s,1),$(c)]],
+  [n(add,3),$(a),$(b),$(c)],
+  [a,b,c]/0)
+]).
+
+:- assert_clauses(n(tree,2),[
+ clause([n(tree,2),[n('.',2),$(x),$(s)],[n(t,2),$(x),$(f)]],
+  [n(forest_dl,3),$(f),$(s),[n([],0)]],
+  [x,s,f]/0)
+]).
+
+:- assert_clauses(n(forest_dl,3),[
+ clause([n(forest_dl,3),[n([],0)],[n('.',2),[n('^',0)],$(r)],$(r)],
+  [&],
+  [r]/0),
+ clause([n(forest_dl,3),[n('.',2),[n(t,2),$(x),$(f1)],$(f2)],
+       [n('.',2),$(x),$(s)],$(r)],
+  [&,[n(forest_dl,3),$(f1),$(s),$(s1)],
+     [n(forest_dl,3),$(f2),$(s1),$(r)]],
+  [x,f1,f2,s,r,s1]/0)
+]).

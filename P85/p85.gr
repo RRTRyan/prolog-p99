@@ -1,0 +1,61 @@
+% p85.gr - ground representation for P85 (graph isomorphism).
+% Contains exactly the predicates of p85.pl that are not library
+% predicates: same_length/2, map/4, edge/3, edges_map/4, isomorphic/2.
+% member/2 comes from $(lib)/list/list; permutation/2 and delete/3 from
+% $(lib)/list/permutation.
+
+:- assert_clauses(n(same_length,2),[
+ clause([n(same_length,2),[n([],0)],[n([],0)]],
+  [&],
+  []/0),
+ clause([n(same_length,2),[n('.',2),$(x),$(xs)],[n('.',2),$(y),$(ys)]],
+  [n(same_length,2),$(xs),$(ys)],
+  [x,xs,y,ys]/0)
+]).
+
+:- assert_clauses(n(map,4),[
+ clause([n(map,4),$(x),[n('.',2),$(x),$(l1)],[n('.',2),$(y),$(l2)],$(y)],
+  [&],
+  [x,l1,y,l2]/0),
+ clause([n(map,4),$(x),[n('.',2),$(z),$(l1)],[n('.',2),$(w),$(l2)],$(y)],
+  [n(map,4),$(x),$(l1),$(l2),$(y)],
+  [x,z,l1,w,l2,y]/0)
+]).
+
+:- assert_clauses(n(edge,3),[
+ clause([n(edge,3),$(x),$(y),$(es)],
+  [n(member,2),[n(e,2),$(x),$(y)],$(es)],
+  [x,y,es]/0),
+ clause([n(edge,3),$(x),$(y),$(es)],
+  [n(member,2),[n(e,2),$(y),$(x)],$(es)],
+  [x,y,es]/0)
+]).
+
+:- assert_clauses(n(edge_list,1),[
+ clause([n(edge_list,1),[n([],0)]],
+  [&],
+  []/0),
+ clause([n(edge_list,1),[n('.',2),[n(e,2),$(x),$(y)],$(es)]],
+  [n(edge_list,1),$(es)],
+  [x,y,es]/0)
+]).
+
+:- assert_clauses(n(edges_map,4),[
+ clause([n(edges_map,4),[n([],0)],$(es2),$(d),$(r)],
+  [&],
+  [es2,d,r]/0),
+ clause([n(edges_map,4),[n('.',2),[n(e,2),$(x),$(y)],$(es)],$(es2),$(d),$(r)],
+  [&,[n(map,4),$(x),$(d),$(r),$(fx)],[n(map,4),$(y),$(d),$(r),$(fy)],
+   [n(edge,3),$(fx),$(fy),$(es2)],
+   [n(edges_map,4),$(es),$(es2),$(d),$(r)]],
+  [x,y,es,es2,d,r,fx,fy]/0)
+]).
+
+:- assert_clauses(n(isomorphic,2),[
+ clause([n(isomorphic,2),[n(graph,2),$(n1),$(e1)],[n(graph,2),$(n2),$(e2)]],
+  [&,[n(same_length,2),$(n1),$(n2)],
+   [n(permutation,2),$(n2),$(q)],
+   [n(edges_map,4),$(e1),$(e2),$(n1),$(q)],
+   [n(edges_map,4),$(e2),$(e1),$(q),$(n1)]],
+  [n1,e1,n2,e2,q]/0)
+]).

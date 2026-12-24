@@ -1,0 +1,247 @@
+/* p64.pr — Formal proofs for P64: Layout a binary tree (1) */
+
+:- initialize.
+
+:- tex_file($(tmp)/p64).
+:- thm_file($(tmp)/p64).
+
+:- needs_gr($(tmp)/p64).
+:- needs_gr($(lib)/nat/nat).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/nat/nat).
+:- needs_thm($(lib)/list/list).
+
+% ============================================================
+% 1. The layout is a positioned tree
+% ============================================================
+
+:- lemma(layout:types,
+all [t,x,y,pt,x2]: succeeds layout(?t,?x,?y,?pt,?x2) => succeeds ptree(?pt),
+induction(
+ [all [t,x,y,pt,x2]: succeeds layout(?t,?x,?y,?pt,?x2) =>
+   succeeds ptree(?pt)],
+ [step([x,y],
+   [],
+   succeeds ptree(nil) by completion,
+   succeeds ptree(nil)),
+  step([w,l,r,x0,y,x1,pl,pr,x2],
+   [succeeds ptree(?pl),
+    succeeds ptree(?pr),
+    succeeds layout(?l,?x0,s(?y),?pl,?x1),
+    succeeds layout(?r,s(?x1),s(?y),?pr,?x2)],
+   succeeds ptree(t(?w,?x1,?y,?pl,?pr)) by completion,
+   succeeds ptree(t(?w,?x1,?y,?pl,?pr)))])
+).
+
+% ============================================================
+% 2. Termination on binary trees
+% ============================================================
+
+:- lemma(layout:termination,
+all t: succeeds btree(?t) =>
+  (all [x,y,pt,x2]: terminates layout(?t,?x,?y,?pt,?x2)),
+[induction(
+ [all t: succeeds btree(?t) =>
+   (all [x,y,pt,x2]: terminates layout(?t,?x,?y,?pt,?x2))],
+ [step([],
+   [],
+   terminates layout(nil,?x,?y,?pt,?x2) by completion,
+   all [x,y,pt,x2]: terminates layout(nil,?x,?y,?pt,?x2)),
+  step([w,l,r],
+   [all [x,y,pt,x2]: terminates layout(?l,?x,?y,?pt,?x2),
+    all [x,y,pt,x2]: terminates layout(?r,?x,?y,?pt,?x2),
+    succeeds btree(?l),
+    succeeds btree(?r)],
+   terminates layout(t(?w,?l,?r),?x,?y,?pt,?x2) by completion,
+   all [x,y,pt,x2]: terminates layout(t(?w,?l,?r),?x,?y,?pt,?x2))]),
+ assume(succeeds btree(?t),
+  [all [x,y,pt,x2]: terminates layout(?t,?x,?y,?pt,?x2),
+   terminates layout(?t,?x,?y,?pt,?x2)],
+  terminates layout(?t,?x,?y,?pt,?x2))
+]).
+
+% ============================================================
+% 3. Successive positions: count
+% ============================================================
+
+:- lemma(count:append,
+all [x0,l1,x1,l2,x2,l3]:
+  succeeds count(?x0,?l1,?x1) & succeeds count(?x1,?l2,?x2) &
+  succeeds append(?l1,?l2,?l3) =>
+  succeeds count(?x0,?l3,?x2),
+induction(
+ [all [x0,l1,x1]: succeeds count(?x0,?l1,?x1) =>
+   (all [l2,x2,l3]: succeeds count(?x1,?l2,?x2) &
+     succeeds append(?l1,?l2,?l3) => succeeds count(?x0,?l3,?x2))],
+ [step([x],
+   [],
+   assume(succeeds count(?x,?l2,?x2) & succeeds append([],?l2,?l3),
+    [def succeeds append([],?l2,?l3) by completion,
+     succeeds count(?x,?l3,?x2)],
+    succeeds count(?x,?l3,?x2)),
+   all [l2,x2,l3]: succeeds count(?x,?l2,?x2) &
+     succeeds append([],?l2,?l3) => succeeds count(?x,?l3,?x2)),
+  step([x0,l,xend],
+   [all [l2,x2,l3]: succeeds count(?xend,?l2,?x2) &
+      succeeds append(?l,?l2,?l3) => succeeds count(s(?x0),?l3,?x2),
+    succeeds count(s(?x0),?l,?xend)],
+   assume(succeeds count(?xend,?l2,?x2) & succeeds append([?x0|?l],?l2,?l3),
+    [def succeeds append([?x0|?l],?l2,?l3) by completion,
+     ex l4: ?l3 = [?x0|?l4] & succeeds append(?l,?l2,?l4),
+     exist(l4,
+      ?l3 = [?x0|?l4] & succeeds append(?l,?l2,?l4),
+      [succeeds count(?xend,?l2,?x2) & succeeds append(?l,?l2,?l4),
+       all [l2,x2,l3]: succeeds count(?xend,?l2,?x2) &
+         succeeds append(?l,?l2,?l3) => succeeds count(s(?x0),?l3,?x2),
+       succeeds count(?xend,?l2,?x2) & succeeds append(?l,?l2,?l4) =>
+         succeeds count(s(?x0),?l4,?x2),
+       succeeds count(s(?x0),?l4,?x2),
+       succeeds count(?x0,[?x0|?l4],?x2) by completion],
+      succeeds count(?x0,?l3,?x2))],
+    succeeds count(?x0,?l3,?x2)),
+   all [l2,x2,l3]: succeeds count(?xend,?l2,?x2) &
+     succeeds append([?x0|?l],?l2,?l3) => succeeds count(?x0,?l3,?x2))])
+).
+
+% ============================================================
+% 4. Y is the depth
+% ============================================================
+
+:- lemma(layout:depths,
+all [t,x0,y,pt,x2]: succeeds layout(?t,?x0,?y,?pt,?x2) =>
+  (all d: succeeds depths_pt(?pt,?d) => succeeds depths(?t,?y,?d)),
+induction(
+ [all [t,x0,y,pt,x2]: succeeds layout(?t,?x0,?y,?pt,?x2) =>
+   (all d: succeeds depths_pt(?pt,?d) => succeeds depths(?t,?y,?d))],
+ [step([x,y],
+   [],
+   assume(succeeds depths_pt(nil,?d),
+    [def succeeds depths_pt(nil,?d) by completion,
+     ?d = [],
+     succeeds depths(nil,?y,[]) by completion],
+    succeeds depths(nil,?y,?d)),
+   all d: succeeds depths_pt(nil,?d) => succeeds depths(nil,?y,?d)),
+  step([w,l,r,x0,y,x1,pl,pr,x2],
+   [all d: succeeds depths_pt(?pl,?d) => succeeds depths(?l,s(?y),?d),
+    all d: succeeds depths_pt(?pr,?d) => succeeds depths(?r,s(?y),?d),
+    succeeds layout(?l,?x0,s(?y),?pl,?x1),
+    succeeds layout(?r,s(?x1),s(?y),?pr,?x2)],
+   assume(succeeds depths_pt(t(?w,?x1,?y,?pl,?pr),?d),
+    [def succeeds depths_pt(t(?w,?x1,?y,?pl,?pr),?d) by completion,
+     ex [dl,dr]: succeeds depths_pt(?pl,?dl) & succeeds depths_pt(?pr,?dr) &
+       succeeds append(?dl,[?y|?dr],?d),
+     exist([dl,dr],
+      succeeds depths_pt(?pl,?dl) & succeeds depths_pt(?pr,?dr) &
+        succeeds append(?dl,[?y|?dr],?d),
+      [succeeds depths_pt(?pl,?dl),
+       all d: succeeds depths_pt(?pl,?d) => succeeds depths(?l,s(?y),?d),
+       succeeds depths_pt(?pl,?dl) => succeeds depths(?l,s(?y),?dl),
+       succeeds depths(?l,s(?y),?dl),
+       succeeds depths_pt(?pr,?dr),
+       all d: succeeds depths_pt(?pr,?d) => succeeds depths(?r,s(?y),?d),
+       succeeds depths_pt(?pr,?dr) => succeeds depths(?r,s(?y),?dr),
+       succeeds depths(?r,s(?y),?dr),
+       succeeds depths(?l,s(?y),?dl) & succeeds depths(?r,s(?y),?dr) &
+         succeeds append(?dl,[?y|?dr],?d),
+       succeeds depths(t(?w,?l,?r),?y,?d) by completion],
+      succeeds depths(t(?w,?l,?r),?y,?d))],
+    succeeds depths(t(?w,?l,?r),?y,?d)),
+   all d: succeeds depths_pt(t(?w,?x1,?y,?pl,?pr),?d) =>
+     succeeds depths(t(?w,?l,?r),?y,?d))])
+).
+
+% ============================================================
+% 5. X is the inorder rank
+% ============================================================
+
+:- lemma(layout:positions,
+all [t,x0,y,pt,x2]: succeeds layout(?t,?x0,?y,?pt,?x2) =>
+  (all q: succeeds inorder_positions(?pt,?q) => succeeds count(?x0,?q,?x2)),
+induction(
+ [all [t,x0,y,pt,x2]: succeeds layout(?t,?x0,?y,?pt,?x2) =>
+   (all q: succeeds inorder_positions(?pt,?q) => succeeds count(?x0,?q,?x2))],
+ [step([x,y],
+   [],
+   assume(succeeds inorder_positions(nil,?q),
+    [def succeeds inorder_positions(nil,?q) by completion,
+     ?q = [],
+     succeeds count(?x,[],?x) by completion],
+    succeeds count(?x,?q,?x)),
+   all q: succeeds inorder_positions(nil,?q) => succeeds count(?x,?q,?x)),
+  step([w,l,r,x0,y,x1,pl,pr,x2],
+   [all q: succeeds inorder_positions(?pl,?q) => succeeds count(?x0,?q,?x1),
+    all q: succeeds inorder_positions(?pr,?q) => succeeds count(s(?x1),?q,?x2),
+    succeeds layout(?l,?x0,s(?y),?pl,?x1),
+    succeeds layout(?r,s(?x1),s(?y),?pr,?x2)],
+   assume(succeeds inorder_positions(t(?w,?x1,?y,?pl,?pr),?q),
+    [def succeeds inorder_positions(t(?w,?x1,?y,?pl,?pr),?q) by completion,
+     ex [sl,sr]: succeeds inorder_positions(?pl,?sl) &
+       succeeds inorder_positions(?pr,?sr) &
+       succeeds append(?sl,[?x1|?sr],?q),
+     exist([sl,sr],
+      succeeds inorder_positions(?pl,?sl) &
+        succeeds inorder_positions(?pr,?sr) &
+        succeeds append(?sl,[?x1|?sr],?q),
+      [succeeds inorder_positions(?pl,?sl),
+       all q: succeeds inorder_positions(?pl,?q) => succeeds count(?x0,?q,?x1),
+       succeeds inorder_positions(?pl,?sl) => succeeds count(?x0,?sl,?x1),
+       succeeds count(?x0,?sl,?x1),
+       succeeds inorder_positions(?pr,?sr),
+       all q: succeeds inorder_positions(?pr,?q) => succeeds count(s(?x1),?q,?x2),
+       succeeds inorder_positions(?pr,?sr) => succeeds count(s(?x1),?sr,?x2),
+       succeeds count(s(?x1),?sr,?x2),
+       succeeds count(?x1,[?x1|?sr],?x2) by completion,
+       succeeds count(?x0,?sl,?x1) & succeeds count(?x1,[?x1|?sr],?x2) &
+         succeeds append(?sl,[?x1|?sr],?q) => succeeds count(?x0,?q,?x2)
+         by lemma(count:append),
+       succeeds count(?x0,?sl,?x1) & succeeds count(?x1,[?x1|?sr],?x2) &
+         succeeds append(?sl,[?x1|?sr],?q),
+       succeeds count(?x0,?q,?x2)],
+      succeeds count(?x0,?q,?x2))],
+    succeeds count(?x0,?q,?x2)),
+   all q: succeeds inorder_positions(t(?w,?x1,?y,?pl,?pr),?q) =>
+     succeeds count(?x0,?q,?x2))])
+).
+
+% ============================================================
+% 6. Correctness of the wrapper layout_binary_tree/2
+% ============================================================
+
+:- corollary(layout_binary_tree:depths,
+all [t,pt,d]: succeeds layout_binary_tree(?t,?pt) & succeeds depths_pt(?pt,?d) =>
+  succeeds depths(?t,s(0),?d),
+assume(succeeds layout_binary_tree(?t,?pt) & succeeds depths_pt(?pt,?d),
+ [def succeeds layout_binary_tree(?t,?pt) by completion,
+  ex xe: succeeds layout(?t,s(0),s(0),?pt,?xe),
+  exist(xe,
+   succeeds layout(?t,s(0),s(0),?pt,?xe),
+   [succeeds layout(?t,s(0),s(0),?pt,?xe),
+    all d: succeeds depths_pt(?pt,?d) => succeeds depths(?t,s(0),?d)
+      by lemma(layout:depths),
+    succeeds depths_pt(?pt,?d) => succeeds depths(?t,s(0),?d),
+    succeeds depths_pt(?pt,?d),
+    succeeds depths(?t,s(0),?d)],
+   succeeds depths(?t,s(0),?d))],
+ succeeds depths(?t,s(0),?d))
+).
+
+:- corollary(layout_binary_tree:positions,
+all [t,pt,q]: succeeds layout_binary_tree(?t,?pt) & succeeds inorder_positions(?pt,?q) =>
+  (ex xe: succeeds count(s(0),?q,?xe)),
+assume(succeeds layout_binary_tree(?t,?pt) & succeeds inorder_positions(?pt,?q),
+ [def succeeds layout_binary_tree(?t,?pt) by completion,
+  ex xe: succeeds layout(?t,s(0),s(0),?pt,?xe),
+  exist(xe,
+   succeeds layout(?t,s(0),s(0),?pt,?xe),
+   [succeeds layout(?t,s(0),s(0),?pt,?xe),
+    all q: succeeds inorder_positions(?pt,?q) => succeeds count(s(0),?q,?xe)
+      by lemma(layout:positions),
+    succeeds inorder_positions(?pt,?q) => succeeds count(s(0),?q,?xe),
+    succeeds inorder_positions(?pt,?q),
+    succeeds count(s(0),?q,?xe),
+    ex xe: succeeds count(s(0),?q,?xe)],
+   ex xe: succeeds count(s(0),?q,?xe))],
+ ex xe: succeeds count(s(0),?q,?xe))
+).
+
+:- bye(p64).

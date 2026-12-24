@@ -1,0 +1,138 @@
+/* p73.pr -- Formal proofs for P73: Lisp-like tree representation */
+
+:- initialize.
+
+:- tex_file($(tmp)/p73).
+:- thm_file($(tmp)/p73).
+
+:- needs_gr($(tmp)/p73).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/list/list).
+
+% ============================================================
+% 1. Types: the token list is a list when the remainder is
+% ============================================================
+
+:- theorem(ltl:types,
+(all [t,l,r]: succeeds ltl(?t,?l,?r) => (succeeds list(?r) => succeeds list(?l))) &
+(all [f,l,r]: succeeds forest(?f,?l,?r) => (succeeds list(?r) => succeeds list(?l))),
+induction(
+ [all [t,l,r]: succeeds ltl(?t,?l,?r) => (succeeds list(?r) => succeeds list(?l)),
+  all [f,l,r]: succeeds forest(?f,?l,?r) => (succeeds list(?r) => succeeds list(?l))],
+ [step([x,r],
+   [],
+   assume(succeeds list(?r),
+    [succeeds list([?x|?r]) by completion],
+    succeeds list([?x|?r])),
+   succeeds list(?r) => succeeds list([?x|?r])),
+  step([x,t,ts,l,r],
+   [succeeds list([')',')'|?r]) => succeeds list(?l),
+    succeeds forest([?t|?ts],?l,[')',')'|?r])],
+   assume(succeeds list(?r),
+    [succeeds list([')'|?r]) by completion,
+     succeeds list([')',')'|?r]) by completion,
+     succeeds list(?l),
+     succeeds list(['('|?l]) by completion,
+     succeeds list([?x,'('|?l]) by completion,
+     succeeds list(['(',?x,'('|?l]) by completion],
+    succeeds list(['(',?x,'('|?l])),
+   succeeds list(?r) => succeeds list(['(',?x,'('|?l])),
+  step([l],
+   [],
+   assume(succeeds list(?l),
+    [succeeds list(?l)],
+    succeeds list(?l)),
+   succeeds list(?l) => succeeds list(?l)),
+  step([t,ts,l,r,r1],
+   [succeeds list(?r1) => succeeds list(?l),
+    succeeds list(?r) => succeeds list(?r1),
+    succeeds ltl(?t,?l,?r1),
+    succeeds forest(?ts,?r1,?r)],
+   assume(succeeds list(?r),
+    [succeeds list(?r1),
+     succeeds list(?l)],
+    succeeds list(?l)),
+   succeeds list(?r) => succeeds list(?l))])
+).
+
+% ============================================================
+% 2. Termination on well-formed multiway trees
+% ============================================================
+
+:- theorem(ltl:termination,
+(all t: succeeds mtree(?t) =>
+  (all [l,r]: terminates ltl(?t,?l,?r))) &
+(all f: succeeds mforest(?f) =>
+  (all [l,r]: terminates forest(?f,?l,?r))),
+induction(
+ [all t: succeeds mtree(?t) => (all [l,r]: terminates ltl(?t,?l,?r)),
+  all f: succeeds mforest(?f) => (all [l,r]: terminates forest(?f,?l,?r))],
+ [step([x,f],
+   [all [l,r]: terminates forest(?f,?l,?r),
+    succeeds mforest(?f)],
+   [terminates forest(?f,?l0,[')',')'|?r]),
+    ?f = [?t1|?ts1] => terminates forest([?t1|?ts1],?l0,[')',')'|?r]),
+    all [t1,ts1,l0]: ?f = [?t1|?ts1] =>
+      terminates forest([?t1|?ts1],?l0,[')',')'|?r]),
+    terminates ltl(t(?x,?f),?l,?r) by completion],
+   all [l,r]: terminates ltl(t(?x,?f),?l,?r)),
+  step([],
+   [],
+   [terminates forest([],?l,?r) by completion,
+    all [l,r]: terminates forest([],?l,?r)],
+   all [l,r]: terminates forest([],?l,?r)),
+  step([t,ts],
+   [all [l,r]: terminates ltl(?t,?l,?r),
+    all [l,r]: terminates forest(?ts,?l,?r),
+    succeeds mtree(?t),
+    succeeds mforest(?ts)],
+   [terminates forest([?t|?ts],?l,?r) by completion],
+   all [l,r]: terminates forest([?t|?ts],?l,?r))])
+).
+
+% ============================================================
+% 3. Every accepted tree is a well-formed multiway tree
+% ============================================================
+
+:- theorem(ltl:mtree,
+(all [t,l,r]: succeeds ltl(?t,?l,?r) => succeeds mtree(?t)) &
+(all [f,l,r]: succeeds forest(?f,?l,?r) => succeeds mforest(?f)),
+induction(
+ [all [t,l,r]: succeeds ltl(?t,?l,?r) => succeeds mtree(?t),
+  all [f,l,r]: succeeds forest(?f,?l,?r) => succeeds mforest(?f)],
+ [step([x,r],
+   [],
+   succeeds mtree(t(?x,[])) by completion,
+   succeeds mtree(t(?x,[]))),
+  step([x,t,ts,l,r],
+   [succeeds mforest([?t|?ts]),
+    succeeds forest([?t|?ts],?l,[')',')'|?r])],
+   succeeds mtree(t(?x,[?t|?ts])) by completion,
+   succeeds mtree(t(?x,[?t|?ts]))),
+  step([l],
+   [],
+   succeeds mforest([]) by completion,
+   succeeds mforest([])),
+  step([t,ts,l,r,r1],
+   [succeeds mtree(?t),
+    succeeds mforest(?ts),
+    succeeds ltl(?t,?l,?r1),
+    succeeds forest(?ts,?r1,?r)],
+   succeeds mforest([?t|?ts]) by completion,
+   succeeds mforest([?t|?ts]))])
+).
+
+% ============================================================
+% 4. Termination of tree_ltl
+% ============================================================
+
+:- corollary(tree_ltl:termination,
+all [t,ltl1]: succeeds mtree(?t) => terminates tree_ltl(?t,?ltl1),
+assume(succeeds mtree(?t),
+ [all [l,r]: terminates ltl(?t,?l,?r) by theorem(ltl:termination),
+  terminates ltl(?t,?ltl1,[]),
+  terminates tree_ltl(?t,?ltl1) by completion],
+ terminates tree_ltl(?t,?ltl1))
+).
+
+:- bye(p73).

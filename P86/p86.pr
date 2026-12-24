@@ -1,0 +1,197 @@
+/* p86.pr - Formal proofs for P86: node degree and graph colouring.
+   Graph-term form: graph(Nodes, Edges), an edge e(X,Y) joins X and Y. */
+
+:- initialize.
+
+:- tex_file($(tmp)/p86).
+:- thm_file($(tmp)/p86).
+
+:- needs_gr($(tmp)/p86).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/list/list).
+:- needs_gr($(lib)/nat/nat).
+:- needs_thm($(lib)/nat/nat).
+
+% ============================================================
+% 1. incident/3: the incident edges are a sublist of the edges
+% ============================================================
+
+:- lemma(incident:types,
+all [es,x,r]: succeeds incident(?es,?x,?r) => succeeds list(?r),
+induction(
+ [all [es,x,r]: succeeds incident(?es,?x,?r) => succeeds list(?r)],
+ [step([x],
+   [],
+   [],
+   succeeds list([])),
+  step([e,es,x,r],
+   [succeeds list(?r),
+    succeeds endpoint(?e,?x),
+    succeeds incident(?es,?x,?r)],
+   succeeds list([?e|?r]) by completion,
+   succeeds list([?e|?r])),
+  step([e,es,x,r],
+   [succeeds list(?r),
+    fails endpoint(?e,?x),
+    succeeds incident(?es,?x,?r)],
+   [],
+   succeeds list(?r))])
+).
+
+:- lemma(incident:sub,
+all [es,x,r]: succeeds incident(?es,?x,?r) => sub(?r,?es),
+induction(
+ [all [es,x,r]: succeeds incident(?es,?x,?r) => sub(?r,?es)],
+ [step([x],
+   [],
+   sub([],[]) by lemma(sub:reflexive),
+   sub([],[])),
+  step([e0,es,x,r],
+   [sub(?r,?es),
+    succeeds endpoint(?e0,?x),
+    succeeds incident(?es,?x,?r)],
+   sub([?e0|?r],[?e0|?es]) by lemma(sub:cons:both),
+   sub([?e0|?r],[?e0|?es])),
+  step([e0,es,x,r],
+   [sub(?r,?es),
+    fails endpoint(?e0,?x),
+    succeeds incident(?es,?x,?r)],
+   [sub(?es,[?e0|?es]) by lemma(sub:cons),
+    sub(?r,[?e0|?es]) by lemma(sub:transitive)],
+   sub(?r,[?e0|?es]))])
+).
+
+% ============================================================
+% 2. count/3 and degree/3 return natural numbers
+% ============================================================
+
+:- lemma(count:types,
+all [l,a,d]: succeeds count(?l,?a,?d) => succeeds nat(?a) => succeeds nat(?d),
+induction(
+ [all [l,a,d]: succeeds count(?l,?a,?d) =>
+   succeeds nat(?a) => succeeds nat(?d)],
+ [step([a],
+   [],
+   assume(succeeds nat(?a), [], succeeds nat(?a)),
+   succeeds nat(?a) => succeeds nat(?a)),
+  step([x,l,a,d],
+   [succeeds nat(s(?a)) => succeeds nat(?d),
+    succeeds count(?l,s(?a),?d)],
+   assume(succeeds nat(?a),
+    [succeeds nat(s(?a)) by completion,
+     succeeds nat(?d)],
+    succeeds nat(?d)),
+   succeeds nat(?a) => succeeds nat(?d))])
+).
+
+% The incident list is a sublist of the edge list.
+
+:- lemma(degree:types,
+all [ns,es,x,d]: succeeds list(?es) & succeeds degree(graph(?ns,?es),?x,?d) =>
+ succeeds nat(?d),
+assume(succeeds list(?es) & succeeds degree(graph(?ns,?es),?x,?d),
+ [def succeeds degree(graph(?ns,?es),?x,?d) by completion,
+  ex r: succeeds node(graph(?ns,?es),?x) & succeeds incident(?es,?x,?r) &
+   succeeds count(?r,0,?d),
+  exist(r,
+   succeeds node(graph(?ns,?es),?x) & succeeds incident(?es,?x,?r) &
+   succeeds count(?r,0,?d),
+   [succeeds list(?r) by lemma(incident:types),
+    succeeds nat(0),
+    succeeds nat(?d) by lemma(count:types)],
+   succeeds nat(?d))],
+ succeeds nat(?d))
+).
+
+% ============================================================
+% 3. Welch-Powell colouring
+% ============================================================
+
+% Placing a node into a class list preserves properness.
+:- lemma(place:proper,
+all [g,x,cs,cs1]:
+ succeeds place(?g,?x,?cs,?cs1) => succeeds proper(?g,?cs) =>
+ succeeds proper(?g,?cs1),
+induction(
+ [all [g,x,cs,cs1]:
+   succeeds place(?g,?x,?cs,?cs1) => succeeds proper(?g,?cs) =>
+   succeeds proper(?g,?cs1)],
+ [step([g,x],
+   [],
+   assume(succeeds proper(?g,[]),
+    [succeeds independent(?g,[?x]) & succeeds proper(?g,[]),
+     succeeds independent(?g,[?x]),
+     fails adjacent_in(?g,?x,[]),
+     fails adjacent_in(?g,?x,[]) by completion,
+     succeeds independent(?g,[]) by completion,
+     succeeds proper(?g,[[?x]]) by completion],
+    succeeds proper(?g,[[?x]])),
+   succeeds proper(?g,[]) => succeeds proper(?g,[[?x]])),
+  step([g,x,cl,cs],
+   [fails adjacent_in(?g,?x,?cl)],
+   assume(succeeds proper(?g,[?cl|?cs]),
+    [def succeeds proper(?g,[?cl|?cs]) by completion,
+     succeeds independent(?g,?cl) & succeeds proper(?g,?cs),
+     succeeds independent(?g,?cl),
+     succeeds proper(?g,?cs),
+     succeeds independent(?g,[?x|?cl]) by completion,
+     succeeds proper(?g,[[?x|?cl]|?cs]) by completion],
+    succeeds proper(?g,[[?x|?cl]|?cs])),
+   succeeds proper(?g,[?cl|?cs]) => succeeds proper(?g,[[?x|?cl]|?cs])),
+  step([g,x,cl,cs,cs1],
+   [succeeds proper(?g,?cs) => succeeds proper(?g,?cs1),
+    succeeds adjacent_in(?g,?x,?cl),
+    succeeds place(?g,?x,?cs,?cs1)],
+   assume(succeeds proper(?g,[?cl|?cs]),
+    [def succeeds proper(?g,[?cl|?cs]) by completion,
+     succeeds independent(?g,?cl) & succeeds proper(?g,?cs),
+     succeeds independent(?g,?cl),
+     succeeds proper(?g,?cs),
+     succeeds proper(?g,?cs1),
+     succeeds proper(?g,[?cl|?cs1]) by completion],
+    succeeds proper(?g,[?cl|?cs1])),
+   succeeds proper(?g,[?cl|?cs]) => succeeds proper(?g,[?cl|?cs1]))])
+).
+
+% Colouring the nodes preserves properness.
+:- lemma(colour_nodes:proper,
+all [g,xs,cs,c]:
+ succeeds colour_nodes(?g,?xs,?cs,?c) => succeeds proper(?g,?cs) =>
+ succeeds proper(?g,?c),
+induction(
+ [all [g,xs,cs,c]:
+   succeeds colour_nodes(?g,?xs,?cs,?c) => succeeds proper(?g,?cs) =>
+   succeeds proper(?g,?c)],
+ [step([g,cs],
+   [],
+   assume(succeeds proper(?g,?cs),
+    [succeeds proper(?g,?cs)],
+    succeeds proper(?g,?cs)),
+   succeeds proper(?g,?cs) => succeeds proper(?g,?cs)),
+  step([g,x,xs,cs0,c,cs1],
+   [succeeds proper(?g,?cs1) => succeeds proper(?g,?c),
+    succeeds place(?g,?x,?cs0,?cs1),
+    succeeds colour_nodes(?g,?xs,?cs1,?c)],
+   assume(succeeds proper(?g,?cs0),
+    [succeeds proper(?g,?cs1) by lemma(place:proper),
+     succeeds proper(?g,?c)],
+    succeeds proper(?g,?c)),
+   succeeds proper(?g,?cs0) => succeeds proper(?g,?c))])
+).
+
+% The main theorem: the Welch-Powell colouring is proper.
+:- theorem(colouring:proper,
+all [g,c]: succeeds colouring(?g,?c) => succeeds proper(?g,?c),
+assume(succeeds colouring(?g,?c),
+ [def succeeds colouring(?g,?c) by completion,
+  ex s: succeeds nodes_by_degree(?g,?s) &
+   succeeds colour_nodes(?g,?s,[],?c),
+  exist(s,
+   succeeds nodes_by_degree(?g,?s) & succeeds colour_nodes(?g,?s,[],?c),
+   [succeeds proper(?g,[]) by completion,
+    succeeds proper(?g,?c) by lemma(colour_nodes:proper)],
+   succeeds proper(?g,?c))],
+ succeeds proper(?g,?c))
+).
+
+:- bye(p86).

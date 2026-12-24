@@ -1,0 +1,61 @@
+/* p84.gr - ground representation of the non-library predicates of p84.pl
+   (generated with LPTP's compile_gr/1).  member/2, nat/1 and plus/3 are
+   LPTP library predicates; the proofs import $(lib)/list/list and
+   $(lib)/nat/nat instead. */
+
+:- assert_clauses(n(cross_edge,5),[
+ clause([n(cross_edge,5),$g,$vis,$x,$y,$w],
+  [&,[n(edge_of,2),$g,[n(e,3),$x,$y,$w]],[n(member,2),$x,$vis],[~,[n(member,2),$y,$vis]]],
+  [g,vis,x,y,w]/0)
+]).
+
+:- assert_clauses(n(edge_of,2),[
+ clause([n(edge_of,2),[n(graph,2),$ns,$es],[n(e,3),$x,$y,$w]],
+  [n(member,2),[n(e,3),$x,$y,$w],$es],
+  [ns,es,x,y,w]/0),
+ clause([n(edge_of,2),[n(graph,2),$ns,$es],[n(e,3),$x,$y,$w]],
+  [n(member,2),[n(e,3),$y,$x,$w],$es],
+  [ns,es,x,y,w]/0)
+]).
+
+:- assert_clauses(n(grow,3),[
+ clause([n(grow,3),[n(graph,2),$ns,$es],$vis,[n([],0)]],
+  [n(subset,2),$ns,$vis],
+  [ns,es,vis]/0),
+ clause([n(grow,3),[n(graph,2),$ns,$es],$vis,[n('.',2),[n(e,3),$x,$y,$w],$t]],
+  [&,[~,[n(subset,2),$ns,$vis]],[n(min_cross,5),[n(graph,2),$ns,$es],$vis,$x,$y,$w],[n(grow,3),[n(graph,2),$ns,$es],[n('.',2),$y,$vis],$t]],
+  [ns,es,vis,x,y,w,t]/0)
+]).
+
+:- assert_clauses(n(min_cross,5),[
+ clause([n(min_cross,5),$g,$vis,$x,$y,$w],
+  [&,[n(cross_edge,5),$g,$vis,$x,$y,$w],[~,[&,[n(cross_edge,5),$g,$vis,$x2,$y2,$w2],[n(@<,2),$w2,$w]]]],
+  [g,vis,x,y,w,x2,y2,w2]/0)
+]).
+
+:- assert_clauses(n(ms_tree,3),[
+ clause([n(ms_tree,3),[n(graph,2),[n([],0)],$es],[n([],0)],[n(0,0)]],
+  [&],
+  [es]/0),
+ clause([n(ms_tree,3),[n(graph,2),[n('.',2),$n,$ns],$es],$tree,$sum],
+  [&,[n(grow,3),[n(graph,2),[n('.',2),$n,$ns],$es],[n('.',2),$n,[n([],0)]],$tree],[n(sum_edges,2),$tree,$sum]],
+  [n,ns,es,tree,sum]/0)
+]).
+
+:- assert_clauses(n(subset,2),[
+ clause([n(subset,2),[n([],0)],$l],
+  [&],
+  [l]/0),
+ clause([n(subset,2),[n('.',2),$x,$xs],$l],
+  [&,[n(member,2),$x,$l],[n(subset,2),$xs,$l]],
+  [x,xs,l]/0)
+]).
+
+:- assert_clauses(n(sum_edges,2),[
+ clause([n(sum_edges,2),[n([],0)],[n(0,0)]],
+  [&],
+  []/0),
+ clause([n(sum_edges,2),[n('.',2),[n(e,3),$x,$y,$w],$es],$s],
+  [&,[n(sum_edges,2),$es,$s0],[n(plus,3),$w,$s0,$s]],
+  [x,y,w,es,s,s0]/0)
+]).

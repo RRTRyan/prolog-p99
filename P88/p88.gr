@@ -1,0 +1,45 @@
+
+:- assert_clauses(n(component,5),[
+ clause([n(component,5),[n([],0)],$'_N',$'_Es',[n([],0)],[n([],0)]],
+  [&],
+  ['_N','_Es']/0),
+ clause([n(component,5),[n('.',2),$x,$xs],$n,$es,[n('.',2),$x,$c],$r],
+  [&,[n(connected,3),$n,$x,$es],[n(component,5),$xs,$n,$es,$c,$r]],
+  [x,xs,n,es,c,r]/0),
+ clause([n(component,5),[n('.',2),$x,$xs],$n,$es,$c,[n('.',2),$x,$r]],
+  [&,[~,[n(connected,3),$n,$x,$es]],[n(component,5),$xs,$n,$es,$c,$r]],
+  [x,xs,n,es,c,r]/0)
+]).
+
+:- assert_clauses(n(components,2),[
+ clause([n(components,2),[n(graph,2),$ns,$es],$cs],
+  [n(comps,3),$ns,$es,$cs],
+  [ns,es,cs]/0)
+]).
+
+:- assert_clauses(n(comps,3),[
+ clause([n(comps,3),[n([],0)],$'_Es',[n([],0)]],
+  [&],
+  ['_Es']/0),
+ clause([n(comps,3),[n('.',2),$n,$ns],$es,[n('.',2),$c,$cs]],
+  [&,[n(component,5),[n('.',2),$n,$ns],$n,$es,$c,$rest],[n(comps,3),$rest,$es,$cs]],
+  [n,ns,es,c,cs,rest]/0)
+]).
+
+:- assert_clauses(n(connected,3),[
+ clause([n(connected,3),$x,$y,$es],
+  [n(walk,4),$x,$y,$es,[n([],0)]],
+  [x,y,es]/0)
+]).
+
+:- assert_clauses(n(walk,4),[
+ clause([n(walk,4),$x,$x,$'_Es',$'_Vis'],
+  [&],
+  [x,'_Es','_Vis']/0),
+ clause([n(walk,4),$x,$y,$es,$vis],
+  [&,[n(member,2),[n(e,2),$x,$z],$es],[~,[n(member,2),$z,$vis]],[n(walk,4),$z,$y,$es,[n('.',2),$z,$vis]]],
+  [x,y,es,vis,z]/0),
+ clause([n(walk,4),$x,$y,$es,$vis],
+  [&,[n(member,2),[n(e,2),$z,$x],$es],[~,[n(member,2),$z,$vis]],[n(walk,4),$z,$y,$es,[n('.',2),$z,$vis]]],
+  [x,y,es,vis,z]/0)
+]).

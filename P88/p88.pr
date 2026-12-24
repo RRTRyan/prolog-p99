@@ -1,0 +1,465 @@
+/* p88.pr - Formal proofs for P88: connected components of an undirected
+   graph (graph-term form graph(Nodes,Edges), undirected edges e(X,Y)). */
+
+:- initialize.
+
+:- tex_file($(tmp)/p88).
+:- thm_file($(tmp)/p88).
+
+:- needs_gr($(tmp)/p88).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/list/list).
+
+% ============================================================
+% 1. Connectedness is reflexive
+% ============================================================
+
+:- lemma(connected:refl,
+all [x,es]: succeeds connected(?x,?x,?es),
+[def succeeds connected(?x,?x,?es) by completion]
+).
+
+% ============================================================
+% 2. Every node of a component / of the rest is a node of the
+%    partitioned list
+% ============================================================
+
+:- lemma(component:members:component,
+all [l,n,es,c,r]: succeeds component(?l,?n,?es,?c,?r) =>
+ (all w: succeeds member(?w,?c) => succeeds member(?w,?l)),
+induction(
+ [all [l,n,es,c,r]: succeeds component(?l,?n,?es,?c,?r) =>
+   (all w: succeeds member(?w,?c) => succeeds member(?w,?l))],
+ [step([n0,es0],
+   [],
+   assume(succeeds member(?w,[]),
+    [def succeeds member(?w,[]) by completion, ff],
+    succeeds member(?w,[])),
+   all w: succeeds member(?w,[]) => succeeds member(?w,[])),
+  step([x,xs,n,es,c,r],
+   [all w: succeeds member(?w,?c) => succeeds member(?w,?xs),
+    succeeds connected(?n,?x,?es),
+    succeeds component(?xs,?n,?es,?c,?r)],
+   assume(succeeds member(?w,[?x|?c]),
+    [def succeeds member(?w,[?x|?c]) by completion,
+     ?w = ?x \/ succeeds member(?w,?c),
+     cases(?w = ?x,
+      [succeeds member(?w,[?x|?xs]) by completion],
+      succeeds member(?w,?c),
+      [succeeds member(?w,?c) => succeeds member(?w,?xs),
+       succeeds member(?w,?xs),
+       succeeds member(?w,[?x|?xs]) by completion],
+      succeeds member(?w,[?x|?xs]))],
+    succeeds member(?w,[?x|?xs])),
+   all w: succeeds member(?w,[?x|?c]) => succeeds member(?w,[?x|?xs])),
+  step([x,xs,n,es,c,r],
+   [all w: succeeds member(?w,?c) => succeeds member(?w,?xs),
+    fails connected(?n,?x,?es),
+    succeeds component(?xs,?n,?es,?c,?r)],
+   assume(succeeds member(?w,?c),
+    [all w: succeeds member(?w,?c) => succeeds member(?w,?xs),
+     succeeds member(?w,?c) => succeeds member(?w,?xs),
+     succeeds member(?w,?xs),
+     succeeds member(?w,[?x|?xs]) by completion],
+    succeeds member(?w,[?x|?xs])),
+   all w: succeeds member(?w,?c) => succeeds member(?w,[?x|?xs]))])
+).
+
+:- lemma(component:members:rest,
+all [l,n,es,c,r]: succeeds component(?l,?n,?es,?c,?r) =>
+ (all w: succeeds member(?w,?r) => succeeds member(?w,?l)),
+induction(
+ [all [l,n,es,c,r]: succeeds component(?l,?n,?es,?c,?r) =>
+   (all w: succeeds member(?w,?r) => succeeds member(?w,?l))],
+ [step([n0,es0],
+   [],
+   assume(succeeds member(?w,[]),
+    [def succeeds member(?w,[]) by completion, ff],
+    succeeds member(?w,[])),
+   all w: succeeds member(?w,[]) => succeeds member(?w,[])),
+  step([x,xs,n,es,c,r],
+   [all w: succeeds member(?w,?r) => succeeds member(?w,?xs),
+    succeeds connected(?n,?x,?es),
+    succeeds component(?xs,?n,?es,?c,?r)],
+   assume(succeeds member(?w,?r),
+    [all w: succeeds member(?w,?r) => succeeds member(?w,?xs),
+     succeeds member(?w,?r) => succeeds member(?w,?xs),
+     succeeds member(?w,?xs),
+     succeeds member(?w,[?x|?xs]) by completion],
+    succeeds member(?w,[?x|?xs])),
+   all w: succeeds member(?w,?r) => succeeds member(?w,[?x|?xs])),
+  step([x,xs,n,es,c,r],
+   [all w: succeeds member(?w,?r) => succeeds member(?w,?xs),
+    fails connected(?n,?x,?es),
+    succeeds component(?xs,?n,?es,?c,?r)],
+   assume(succeeds member(?w,[?x|?r]),
+    [def succeeds member(?w,[?x|?r]) by completion,
+     ?w = ?x \/ succeeds member(?w,?r),
+     cases(?w = ?x,
+      [succeeds member(?w,[?x|?xs]) by completion],
+      succeeds member(?w,?r),
+      [succeeds member(?w,?r) => succeeds member(?w,?xs),
+       succeeds member(?w,?xs),
+       succeeds member(?w,[?x|?xs]) by completion],
+      succeeds member(?w,[?x|?xs]))],
+    succeeds member(?w,[?x|?xs])),
+   all w: succeeds member(?w,[?x|?r]) => succeeds member(?w,[?x|?xs]))])
+).
+
+% ============================================================
+% 3. component/5 partitions its input list
+% ============================================================
+
+:- lemma(component:partition,
+all [l,n,es,c,r]: succeeds component(?l,?n,?es,?c,?r) =>
+ (all w: succeeds member(?w,?l) =>
+   (succeeds member(?w,?c) \/ succeeds member(?w,?r))),
+induction(
+ [all [l,n,es,c,r]: succeeds component(?l,?n,?es,?c,?r) =>
+   (all w: succeeds member(?w,?l) =>
+     (succeeds member(?w,?c) \/ succeeds member(?w,?r)))],
+ [step([n0,es0],
+   [],
+   assume(succeeds member(?w,[]),
+    [def succeeds member(?w,[]) by completion, ff],
+    succeeds member(?w,[]) \/ succeeds member(?w,[])),
+   all w: succeeds member(?w,[]) =>
+     (succeeds member(?w,[]) \/ succeeds member(?w,[]))),
+  step([x,xs,n,es,c,r],
+   [all w: succeeds member(?w,?xs) =>
+     (succeeds member(?w,?c) \/ succeeds member(?w,?r)),
+    succeeds connected(?n,?x,?es),
+    succeeds component(?xs,?n,?es,?c,?r)],
+   assume(succeeds member(?w,[?x|?xs]),
+    [def succeeds member(?w,[?x|?xs]) by completion,
+     ?w = ?x \/ succeeds member(?w,?xs),
+     cases(?w = ?x,
+      [succeeds member(?w,[?x|?c]) by completion,
+       succeeds member(?w,[?x|?c]) \/ succeeds member(?w,?r)],
+      succeeds member(?w,?xs),
+      [succeeds member(?w,?xs) =>
+        (succeeds member(?w,?c) \/ succeeds member(?w,?r)),
+       succeeds member(?w,?c) \/ succeeds member(?w,?r),
+       cases(succeeds member(?w,?c),
+        [succeeds member(?w,[?x|?c]) by completion,
+         succeeds member(?w,[?x|?c]) \/ succeeds member(?w,?r)],
+        succeeds member(?w,?r),
+        [succeeds member(?w,[?x|?c]) \/ succeeds member(?w,?r)],
+        succeeds member(?w,[?x|?c]) \/ succeeds member(?w,?r))],
+      succeeds member(?w,[?x|?c]) \/ succeeds member(?w,?r))],
+    succeeds member(?w,[?x|?c]) \/ succeeds member(?w,?r)),
+   all w: succeeds member(?w,[?x|?xs]) =>
+     (succeeds member(?w,[?x|?c]) \/ succeeds member(?w,?r))),
+  step([x,xs,n,es,c,r],
+   [all w: succeeds member(?w,?xs) =>
+     (succeeds member(?w,?c) \/ succeeds member(?w,?r)),
+    fails connected(?n,?x,?es),
+    succeeds component(?xs,?n,?es,?c,?r)],
+   assume(succeeds member(?w,[?x|?xs]),
+    [def succeeds member(?w,[?x|?xs]) by completion,
+     ?w = ?x \/ succeeds member(?w,?xs),
+     cases(?w = ?x,
+      [succeeds member(?w,[?x|?r]) by completion,
+       succeeds member(?w,?c) \/ succeeds member(?w,[?x|?r])],
+      succeeds member(?w,?xs),
+      [succeeds member(?w,?xs) =>
+        (succeeds member(?w,?c) \/ succeeds member(?w,?r)),
+       succeeds member(?w,?c) \/ succeeds member(?w,?r),
+       cases(succeeds member(?w,?r),
+        [succeeds member(?w,?c) \/ succeeds member(?w,[?x|?r])],
+        succeeds member(?w,?c),
+        [succeeds member(?w,?c) \/ succeeds member(?w,[?x|?r])],
+        succeeds member(?w,?c) \/ succeeds member(?w,[?x|?r]))],
+      succeeds member(?w,?c) \/ succeeds member(?w,[?x|?r]))],
+    succeeds member(?w,?c) \/ succeeds member(?w,[?x|?r])),
+   all w: succeeds member(?w,[?x|?xs]) =>
+     (succeeds member(?w,?c) \/ succeeds member(?w,[?x|?r])))])
+).
+
+% ============================================================
+% 4. Nodes of the rest are not connected to the node
+% ============================================================
+
+:- lemma(component:rest:fails,
+all [l,n,es,c,r]: succeeds component(?l,?n,?es,?c,?r) =>
+ (all w: succeeds member(?w,?r) => fails connected(?n,?w,?es)),
+induction(
+ [all [l,n,es,c,r]: succeeds component(?l,?n,?es,?c,?r) =>
+   (all w: succeeds member(?w,?r) => fails connected(?n,?w,?es))],
+ [step([n0,es0],
+   [],
+   assume(succeeds member(?w,[]),
+    [def succeeds member(?w,[]) by completion, ff],
+    fails connected(?n0,?w,?es0)),
+   all w: succeeds member(?w,[]) => fails connected(?n0,?w,?es0)),
+  step([x,xs,n,es,c,r],
+   [all w: succeeds member(?w,?r) => fails connected(?n,?w,?es),
+    succeeds connected(?n,?x,?es),
+    succeeds component(?xs,?n,?es,?c,?r)],
+   assume(succeeds member(?w,?r),
+    [all w: succeeds member(?w,?r) => fails connected(?n,?w,?es),
+     succeeds member(?w,?r) => fails connected(?n,?w,?es),
+     succeeds member(?w,?r),
+     fails connected(?n,?w,?es)],
+    fails connected(?n,?w,?es)),
+   all w: succeeds member(?w,?r) => fails connected(?n,?w,?es)),
+  step([x,xs,n,es,c,r],
+   [all w: succeeds member(?w,?r) => fails connected(?n,?w,?es),
+    fails connected(?n,?x,?es),
+    succeeds component(?xs,?n,?es,?c,?r)],
+   assume(succeeds member(?w,[?x|?r]),
+    [def succeeds member(?w,[?x|?r]) by completion,
+     ?w = ?x \/ succeeds member(?w,?r),
+     cases(?w = ?x,
+      [fails connected(?n,?w,?es)],
+      succeeds member(?w,?r),
+      [all w: succeeds member(?w,?r) => fails connected(?n,?w,?es),
+       succeeds member(?w,?r) => fails connected(?n,?w,?es),
+       fails connected(?n,?w,?es)],
+      fails connected(?n,?w,?es))],
+    fails connected(?n,?w,?es)),
+   all w: succeeds member(?w,[?x|?r]) => fails connected(?n,?w,?es))])
+).
+
+% ============================================================
+% 5. The node itself is in its component
+% ============================================================
+
+:- lemma(component:first,
+all [l,n,es,c,r]: succeeds component(?l,?n,?es,?c,?r) &
+ succeeds member(?n,?l) => succeeds member(?n,?c),
+assume(succeeds component(?l,?n,?es,?c,?r) & succeeds member(?n,?l),
+ [succeeds member(?n,?c) \/ succeeds member(?n,?r) by lemma(component:partition),
+  cases(succeeds member(?n,?c),
+   [],
+   succeeds member(?n,?r),
+   [fails connected(?n,?n,?es) by lemma(component:rest:fails),
+    succeeds connected(?n,?n,?es) by lemma(connected:refl),
+    ff],
+   succeeds member(?n,?c))],
+ succeeds member(?n,?c))
+).
+
+% ============================================================
+% 6. Every node belongs to some component
+% ============================================================
+
+:- lemma(comps:cover,
+all [ns,es,cs]: succeeds comps(?ns,?es,?cs) =>
+ (all w: succeeds member(?w,?ns) =>
+   (ex d: succeeds member(?d,?cs) & succeeds member(?w,?d))),
+induction(
+ [all [ns,es,cs]: succeeds comps(?ns,?es,?cs) =>
+   (all w: succeeds member(?w,?ns) =>
+     (ex d: succeeds member(?d,?cs) & succeeds member(?w,?d)))],
+ [step([es0],
+   [],
+   assume(succeeds member(?w,[]),
+    [def succeeds member(?w,[]) by completion, ff],
+    ex d: succeeds member(?d,[]) & succeeds member(?w,?d)),
+   all w: succeeds member(?w,[]) =>
+     (ex d: succeeds member(?d,[]) & succeeds member(?w,?d))),
+  step([n,ns,es,c,cs,rest],
+   [all w: succeeds member(?w,?rest) =>
+     (ex d0: succeeds member(?d0,?cs) & succeeds member(?w,?d0)),
+    succeeds component([?n|?ns],?n,?es,?c,?rest),
+    succeeds comps(?rest,?es,?cs)],
+   assume(succeeds member(?w,[?n|?ns]),
+    [def succeeds member(?w,[?n|?ns]) by completion,
+     ?w = ?n \/ succeeds member(?w,?ns),
+     cases(?w = ?n,
+      [succeeds member(?n,[?n|?ns]) by completion,
+       succeeds member(?n,?c) by lemma(component:first),
+       succeeds member(?c,[?c|?cs]) by completion,
+       succeeds member(?c,[?c|?cs]) & succeeds member(?w,?c),
+       ex d: succeeds member(?d,[?c|?cs]) & succeeds member(?w,?d)],
+      succeeds member(?w,?ns),
+      [succeeds member(?w,?c) \/ succeeds member(?w,?rest) by lemma(component:partition),
+       cases(succeeds member(?w,?c),
+        [succeeds member(?c,[?c|?cs]) by completion,
+         succeeds member(?c,[?c|?cs]) & succeeds member(?w,?c),
+         ex d: succeeds member(?d,[?c|?cs]) & succeeds member(?w,?d)],
+        succeeds member(?w,?rest),
+        [all w: succeeds member(?w,?rest) =>
+           (ex d0: succeeds member(?d0,?cs) & succeeds member(?w,?d0)),
+         succeeds member(?w,?rest) =>
+           (ex d0: succeeds member(?d0,?cs) & succeeds member(?w,?d0)),
+         ex d0: succeeds member(?d0,?cs) & succeeds member(?w,?d0),
+         exist(d0,
+          succeeds member(?d0,?cs) & succeeds member(?w,?d0),
+          [succeeds member(?d0,[?c|?cs]) by completion],
+          ex d: succeeds member(?d,[?c|?cs]) & succeeds member(?w,?d))],
+        ex d: succeeds member(?d,[?c|?cs]) & succeeds member(?w,?d))],
+      ex d: succeeds member(?d,[?c|?cs]) & succeeds member(?w,?d))],
+    ex d: succeeds member(?d,[?c|?cs]) & succeeds member(?w,?d)),
+   all w: succeeds member(?w,[?n|?ns]) =>
+     (ex d: succeeds member(?d,[?c|?cs]) & succeeds member(?w,?d)))])
+).
+
+% ============================================================
+% 7. Every node of a component is a node of the graph
+% ============================================================
+
+:- lemma(comps:members,
+all [ns,es,cs]: succeeds comps(?ns,?es,?cs) =>
+ (all [d,w]: succeeds member(?d,?cs) & succeeds member(?w,?d) =>
+   succeeds member(?w,?ns)),
+induction(
+ [all [ns,es,cs]: succeeds comps(?ns,?es,?cs) =>
+   (all [d,w]: succeeds member(?d,?cs) & succeeds member(?w,?d) =>
+     succeeds member(?w,?ns))],
+ [step([es0],
+   [],
+   assume(succeeds member(?d,[]) & succeeds member(?w,?d),
+    [def succeeds member(?d,[]) by completion, ff],
+    succeeds member(?w,[])),
+   all [d,w]: succeeds member(?d,[]) & succeeds member(?w,?d) =>
+     succeeds member(?w,[])),
+  step([n,ns,es,c,cs,rest],
+   [all [d0,w0]: succeeds member(?d0,?cs) & succeeds member(?w0,?d0) =>
+     succeeds member(?w0,?rest),
+    succeeds component([?n|?ns],?n,?es,?c,?rest),
+    succeeds comps(?rest,?es,?cs)],
+   assume(succeeds member(?d,[?c|?cs]) & succeeds member(?w,?d),
+    [def succeeds member(?d,[?c|?cs]) by completion,
+     ?d = ?c \/ succeeds member(?d,?cs),
+     cases(?d = ?c,
+      [succeeds member(?w,?c),
+       succeeds member(?w,[?n|?ns]) by lemma(component:members:component)],
+      succeeds member(?d,?cs),
+      [all [d0,w0]: succeeds member(?d0,?cs) & succeeds member(?w0,?d0) =>
+        succeeds member(?w0,?rest),
+       succeeds member(?d,?cs) & succeeds member(?w,?d) =>
+        succeeds member(?w,?rest),
+       succeeds member(?d,?cs) & succeeds member(?w,?d),
+       succeeds member(?w,?rest),
+       succeeds member(?w,[?n|?ns]) by lemma(component:members:rest)],
+      succeeds member(?w,[?n|?ns]))],
+    succeeds member(?w,[?n|?ns])),
+   all [d,w]: succeeds member(?d,[?c|?cs]) & succeeds member(?w,?d) =>
+     succeeds member(?w,[?n|?ns]))])
+).
+
+% ============================================================
+% 8. Lifting the component results to components/2
+% ============================================================
+
+:- lemma(components:cover,
+all [g,cs,x,ns,es]: succeeds components(?g,?cs) & ?g = graph(?ns,?es) &
+ succeeds member(?x,?ns) =>
+ (ex c: succeeds member(?c,?cs) & succeeds member(?x,?c)),
+assume(succeeds components(?g,?cs) & ?g = graph(?ns,?es) &
+ succeeds member(?x,?ns),
+ [def succeeds components(?g,?cs) by completion,
+  ex [ns0,es0]: ?g = graph(?ns0,?es0) & succeeds comps(?ns0,?es0,?cs),
+  exist([ns0,es0],
+   ?g = graph(?ns0,?es0) & succeeds comps(?ns0,?es0,?cs),
+   [graph(?ns,?es) = graph(?ns0,?es0),
+    ?ns = ?ns0,
+    ?es = ?es0,
+    succeeds member(?x,?ns0),
+    ex c: succeeds member(?c,?cs) & succeeds member(?x,?c) by lemma(comps:cover)],
+   ex c: succeeds member(?c,?cs) & succeeds member(?x,?c))],
+ ex c: succeeds member(?c,?cs) & succeeds member(?x,?c))
+).
+
+:- lemma(components:nodes,
+all [g,cs,d,x,ns,es]: succeeds components(?g,?cs) & ?g = graph(?ns,?es) &
+ succeeds member(?d,?cs) & succeeds member(?x,?d) =>
+ succeeds member(?x,?ns),
+assume(succeeds components(?g,?cs) & ?g = graph(?ns,?es) &
+ succeeds member(?d,?cs) & succeeds member(?x,?d),
+ [def succeeds components(?g,?cs) by completion,
+  ex [ns0,es0]: ?g = graph(?ns0,?es0) & succeeds comps(?ns0,?es0,?cs),
+  exist([ns0,es0],
+   ?g = graph(?ns0,?es0) & succeeds comps(?ns0,?es0,?cs),
+   [graph(?ns,?es) = graph(?ns0,?es0),
+    ?ns = ?ns0,
+    ?es = ?es0,
+    succeeds member(?x,?ns0) by lemma(comps:members)],
+   succeeds member(?x,?ns))],
+ succeeds member(?x,?ns))
+).
+
+% ============================================================
+% 9. Types
+% ============================================================
+
+:- lemma(component:types,
+all [l,n,es,c,r]: succeeds component(?l,?n,?es,?c,?r) =>
+ succeeds list(?c) & succeeds list(?r),
+induction(
+ [all [l,n,es,c,r]: succeeds component(?l,?n,?es,?c,?r) =>
+   (succeeds list(?c) & succeeds list(?r))],
+ [step([n0,es0],
+   [],
+   [succeeds list([]) by completion,
+    succeeds list([]) by completion,
+    succeeds list([]) & succeeds list([])],
+   succeeds list([]) & succeeds list([])),
+  step([x,xs,n,es,c,r],
+   [succeeds list(?c) & succeeds list(?r),
+    succeeds connected(?n,?x,?es),
+    succeeds component(?xs,?n,?es,?c,?r)],
+   [succeeds list(?r),
+    succeeds list([?x|?c]) by completion,
+    succeeds list([?x|?c]) & succeeds list(?r)],
+   succeeds list([?x|?c]) & succeeds list(?r)),
+  step([x,xs,n,es,c,r],
+   [succeeds list(?c) & succeeds list(?r),
+    fails connected(?n,?x,?es),
+    succeeds component(?xs,?n,?es,?c,?r)],
+   [succeeds list(?c),
+    succeeds list([?x|?r]) by completion,
+    succeeds list(?c) & succeeds list([?x|?r])],
+   succeeds list(?c) & succeeds list([?x|?r]))])
+).
+
+:- lemma(comps:types,
+all [ns,es,cs]: succeeds comps(?ns,?es,?cs) =>
+ succeeds list(?cs) &
+ (all d: succeeds member(?d,?cs) => succeeds list(?d)),
+induction(
+ [all [ns,es,cs]: succeeds comps(?ns,?es,?cs) =>
+   (succeeds list(?cs) &
+    (all d: succeeds member(?d,?cs) => succeeds list(?d)))],
+ [step([es0],
+   [],
+   [succeeds list([]) by completion,
+    assume(succeeds member(?d,[]),
+     [def succeeds member(?d,[]) by completion, ff],
+     succeeds list(?d)),
+    all d: succeeds member(?d,[]) => succeeds list(?d),
+    succeeds list([]) &
+     (all d: succeeds member(?d,[]) => succeeds list(?d))],
+   succeeds list([]) &
+    (all d: succeeds member(?d,[]) => succeeds list(?d))),
+  step([n,ns,es,c,cs,rest],
+   [succeeds list(?cs) &
+     (all d0: succeeds member(?d0,?cs) => succeeds list(?d0)),
+    succeeds component([?n|?ns],?n,?es,?c,?rest),
+    succeeds comps(?rest,?es,?cs)],
+   [succeeds list(?cs),
+    succeeds list(?c) & succeeds list(?rest) by lemma(component:types),
+    succeeds list(?c),
+    succeeds list([?c|?cs]) by completion,
+    assume(succeeds member(?d,[?c|?cs]),
+     [def succeeds member(?d,[?c|?cs]) by completion,
+      ?d = ?c \/ succeeds member(?d,?cs),
+      cases(?d = ?c,
+       [succeeds list(?d)],
+       succeeds member(?d,?cs),
+       [all d0: succeeds member(?d0,?cs) => succeeds list(?d0),
+        succeeds member(?d,?cs) => succeeds list(?d),
+        succeeds member(?d,?cs),
+        succeeds list(?d)],
+       succeeds list(?d))],
+     succeeds list(?d)),
+    all d: succeeds member(?d,[?c|?cs]) => succeeds list(?d),
+    succeeds list([?c|?cs]) &
+     (all d: succeeds member(?d,[?c|?cs]) => succeeds list(?d))],
+   succeeds list([?c|?cs]) &
+    (all d: succeeds member(?d,[?c|?cs]) => succeeds list(?d)))])
+).
+
+:- bye(p88).
