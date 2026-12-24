@@ -1,0 +1,41 @@
+/* p61.pr — Formal proofs for P61: Count the leaves of a binary tree */
+
+:- initialize.
+
+:- tex_file($(tmp)/p61).
+:- thm_file($(tmp)/p61).
+
+:- needs_gr($(tmp)/p61).
+:- needs_gr($(lib)/nat/nat).
+:- needs_thm($(lib)/nat/nat).
+:- needs_gr($(tmp)/p54).
+:- needs_thm($(tmp)/p54).
+
+:- lemma(leaves:types,
+all [t,n]: succeeds leaves(?t,?n) => succeeds nat(?n),
+induction(
+ [all [t,n]: succeeds leaves(?t,?n) => succeeds nat(?n)],
+ [step([],
+   [],
+   [succeeds nat(0) by completion],
+   succeeds nat(0)),
+  step([x],
+   [],
+   [succeeds nat(s(0)) by completion],
+   succeeds nat(s(0))),
+  step([x,ln,ll,lr,r,n,nl,nr],
+   [succeeds nat(?nl),
+    succeeds nat(?nr),
+    succeeds leaves(t(?ln,?ll,?lr),?nl),
+    succeeds leaves(?r,?nr),
+    succeeds plus(?nl,?nr,?n)],
+   [succeeds nat(?n) by lemma(plus:types:2)],
+   succeeds nat(?n)),
+  step([x,rn,rl,rr,n],
+   [succeeds nat(?n),
+    succeeds leaves(t(?rn,?rl,?rr),?n)],
+   [],
+   succeeds nat(?n))])
+).
+
+:- bye(p61).
