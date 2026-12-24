@@ -24,4 +24,39 @@ check(Name, Goal) :-
          (gray(s(s(s(0))),C),
           forall(member(W,C), length(W,3)))).
 
+:- check('nodup accepts distinct list',
+         (nodup([a,b,c]))).
+:- check('nodup rejects duplicate',
+         (\+ nodup([a,b,a]))).
+
+:- check('diff1 base 0 to 1',
+         (diff1([zero],[one]))).
+:- check('diff1 recursive prefix',
+         (diff1([zero,zero],[zero,one]))).
+:- check('diff1 rejects two differences',
+         (\+ diff1([zero,zero],[one,one]))).
+
+:- check('all_adj empty', (all_adj([]))).
+:- check('all_adj singleton', (all_adj([[zero]]))).
+:- check('all_adj adjacent pair',
+         (all_adj([[zero],[one]]))).
+:- check('all_adj rejects equal pair',
+         (\+ all_adj([[zero],[zero]]))).
+
+:- check('adj_boundary empty first',
+         (adj_boundary([], [[one]]))).
+:- check('adj_boundary empty tail',
+         (adj_boundary([[zero]], []))).
+:- check('adj_boundary matching boundary',
+         (adj_boundary([[zero]], [[zero,zero]]))).
+:- check('adj_boundary rejects wrong boundary',
+         (\+ adj_boundary([[zero]], [[one,zero]]))).
+
+:- check('gray 3 nodup',
+         (gray(s(s(s(0))),C), nodup(C))).
+:- check('gray 3 all_adj',
+         (gray(s(s(s(0))),C), all_adj(C))).
+:- check('gray 4 nodup and all_adj',
+         (gray(s(s(s(s(0)))),C), nodup(C), all_adj(C))).
+
 :- halt.

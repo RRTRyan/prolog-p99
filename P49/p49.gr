@@ -14,3 +14,40 @@
   [&,[n(gray_next,3),$(ws),$(low),[n('.',2),[n('.',2),[n(one,0)],$(w)],$(tail)]]],
   [w,ws,low,tail]/0)
 ]).
+
+:- assert_clauses(n(nodup,1),[
+ clause([n(nodup,1),[n([],0)]],
+  [&],
+  []/0),
+ clause([n(nodup,1),[n('.',2),$(x),$(l)]],
+  [&,[~,[n(member,2),$(x),$(l)]],[n(nodup,1),$(l)]],
+  [x,l]/0)
+]).
+
+:- assert_clauses(n(diff1,2),[
+ clause([n(diff1,2),[n('.',2),[n(zero,0)],$(w)],[n('.',2),[n(one,0)],$(w)]],
+  [&], [w]/0),
+ clause([n(diff1,2),[n('.',2),[n(one,0)],$(w)],[n('.',2),[n(zero,0)],$(w)]],
+  [&], [w]/0),
+ clause([n(diff1,2),[n('.',2),[n(zero,0)],$(w1)],[n('.',2),[n(zero,0)],$(w2)]],
+  [&,[n(diff1,2),$(w1),$(w2)]], [w1,w2]/0),
+ clause([n(diff1,2),[n('.',2),[n(one,0)],$(w1)],[n('.',2),[n(one,0)],$(w2)]],
+  [&,[n(diff1,2),$(w1),$(w2)]], [w1,w2]/0)
+]).
+
+:- assert_clauses(n(all_adj,1),[
+ clause([n(all_adj,1),[n([],0)]], [&], []/0),
+ clause([n(all_adj,1),[n('.',2),$(w),[n([],0)]]], [&], [w]/0),
+ clause([n(all_adj,1),[n('.',2),$(w1),[n('.',2),$(w2),$(ws)]]],
+  [&,[n(diff1,2),$(w1),$(w2)],
+     [n(all_adj,1),[n('.',2),$(w2),$(ws)]]],
+  [w1,w2,ws]/0)
+]).
+
+:- assert_clauses(n(adj_boundary,2),[
+ clause([n(adj_boundary,2),[n([],0)],$(x)], [&], [x]/0),
+ clause([n(adj_boundary,2),[n('.',2),$(x),$(y)],[n([],0)]], [&], [x,y]/0),
+ clause([n(adj_boundary,2),[n('.',2),$(w),$(x)],[n('.',2),$(t),$(y)]],
+  [&,[n(diff1,2),[n('.',2),[n(one,0)],$(w)],$(t)]],
+  [w,x,t,y]/0)
+]).

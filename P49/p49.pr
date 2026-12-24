@@ -68,4 +68,741 @@ induction(
    succeeds list(?c))])
 ).
 
+:- lemma(gray_next:words,
+all [ws,c,tail,n]:
+  succeeds gray_next(?ws,?c,?tail) &
+  (all u: succeeds member(?u,?ws) => (succeeds list(?u) & lh(?u) = ?n)) &
+  (all u: succeeds member(?u,?tail) => (succeeds list(?u) & lh(?u) = s(?n))) =>
+  (all u: succeeds member(?u,?c) => (succeeds list(?u) & lh(?u) = s(?n))),
+induction(
+ [all [ws,c,tail]:
+   succeeds gray_next(?ws,?c,?tail) =>
+   (all u: succeeds member(?u,?ws) => (succeeds list(?u) & lh(?u) = ?n)) =>
+   (all u: succeeds member(?u,?tail) => (succeeds list(?u) & lh(?u) = s(?n))) =>
+   (all u: succeeds member(?u,?c) => (succeeds list(?u) & lh(?u) = s(?n)))],
+ [step([c],
+   [],
+   assume(all u: succeeds member(?u,[]) => (succeeds list(?u) & lh(?u) = ?n),
+    [assume(all u: succeeds member(?u,?c) => (succeeds list(?u) & lh(?u) = s(?n)),
+      [],
+      all u: succeeds member(?u,?c) => (succeeds list(?u) & lh(?u) = s(?n)))],
+    (all u: succeeds member(?u,?c) => (succeeds list(?u) & lh(?u) = s(?n))) =>
+    (all u: succeeds member(?u,?c) => (succeeds list(?u) & lh(?u) = s(?n)))),
+   (all u: succeeds member(?u,[]) => (succeeds list(?u) & lh(?u) = ?n)) =>
+   (all u: succeeds member(?u,?c) => (succeeds list(?u) & lh(?u) = s(?n))) =>
+   (all u: succeeds member(?u,?c) => (succeeds list(?u) & lh(?u) = s(?n)))),
+  step([w,ws,low,tail],
+   [(all u: succeeds member(?u,?ws) => (succeeds list(?u) & lh(?u) = ?n)) =>
+    (all u: succeeds member(?u,[[one|?w]|?tail]) => (succeeds list(?u) & lh(?u) = s(?n))) =>
+    (all u: succeeds member(?u,?low) => (succeeds list(?u) & lh(?u) = s(?n))),
+    succeeds gray_next(?ws,?low,[[one|?w]|?tail])],
+   assume(all u: succeeds member(?u,[?w|?ws]) => (succeeds list(?u) & lh(?u) = ?n),
+    [assume(all u: succeeds member(?u,?tail) => (succeeds list(?u) & lh(?u) = s(?n)),
+      [succeeds member(?w,[?w|?ws]) by completion,
+       succeeds list(?w) & lh(?w) = ?n,
+       succeeds list(?w),
+       lh(?w) = ?n,
+       lh([one|?w]) = s(lh(?w)) by corollary(lh:cons),
+       s(lh(?w)) = s(?n),
+       lh([one|?w]) = s(?n),
+       succeeds list([one|?w]) by completion,
+       succeeds member([one|?w],[[one|?w]|?tail]) by completion,
+       succeeds list([one|?w]) & lh([one|?w]) = s(?n),
+       all u: succeeds member(?u,?ws) =>
+         (succeeds list(?u) & lh(?u) = ?n),
+       assume(succeeds member(?u,?ws),
+        [succeeds member(?u,[?w|?ws]) by completion,
+         succeeds list(?u) & lh(?u) = ?n],
+        succeeds list(?u) & lh(?u) = ?n),
+       all u: succeeds member(?u,?ws) =>
+         (succeeds list(?u) & lh(?u) = ?n),
+       assume(succeeds member(?u,[[one|?w]|?tail]),
+        [def succeeds member(?u,[[one|?w]|?tail]) by completion,
+         cases(
+          ?u = [one|?w],
+          [succeeds list(?u) & lh(?u) = s(?n)],
+          succeeds member(?u,?tail),
+          [all u: succeeds member(?u,?tail) => (succeeds list(?u) & lh(?u) = s(?n)),
+           succeeds list(?u) & lh(?u) = s(?n)],
+          succeeds list(?u) & lh(?u) = s(?n))],
+        succeeds list(?u) & lh(?u) = s(?n)),
+       all u: succeeds member(?u,[[one|?w]|?tail]) =>
+         (succeeds list(?u) & lh(?u) = s(?n)),
+       all u: succeeds member(?u,?low) =>
+         (succeeds list(?u) & lh(?u) = s(?n)),
+       assume(succeeds member(?u,[[zero|?w]|?low]),
+        [def succeeds member(?u,[[zero|?w]|?low]) by completion,
+         cases(
+          ?u = [zero|?w],
+          [lh([zero|?w]) = s(lh(?w)) by corollary(lh:cons),
+           s(lh(?w)) = s(?n),
+           lh([zero|?w]) = s(?n),
+           succeeds list([zero|?w]) by completion,
+           succeeds list(?u) & lh(?u) = s(?n)],
+          succeeds member(?u,?low),
+          [all u: succeeds member(?u,?low) =>
+             (succeeds list(?u) & lh(?u) = s(?n)),
+           succeeds list(?u) & lh(?u) = s(?n)],
+          succeeds list(?u) & lh(?u) = s(?n))],
+        succeeds list(?u) & lh(?u) = s(?n)),
+       all u: succeeds member(?u,[[zero|?w]|?low]) =>
+         (succeeds list(?u) & lh(?u) = s(?n))],
+      all u: succeeds member(?u,[[zero|?w]|?low]) =>
+        (succeeds list(?u) & lh(?u) = s(?n)))],
+    (all u: succeeds member(?u,?tail) => (succeeds list(?u) & lh(?u) = s(?n))) =>
+    (all u: succeeds member(?u,[[zero|?w]|?low]) =>
+      (succeeds list(?u) & lh(?u) = s(?n)))),
+   (all u: succeeds member(?u,[?w|?ws]) => (succeeds list(?u) & lh(?u) = ?n)) =>
+   (all u: succeeds member(?u,?tail) => (succeeds list(?u) & lh(?u) = s(?n))) =>
+   (all u: succeeds member(?u,[[zero|?w]|?low]) =>
+     (succeeds list(?u) & lh(?u) = s(?n))))])
+).
+:- lemma(gray:words,
+all [n,c]:
+  succeeds gray(?n,?c) =>
+  (all w: succeeds member(?w,?c) => (succeeds list(?w) & lh(?w) = ?n)),
+induction(
+ [all [n,c]:
+   succeeds gray(?n,?c) =>
+   (all w: succeeds member(?w,?c) => (succeeds list(?w) & lh(?w) = ?n))],
+ [step([],
+   [],
+   assume(succeeds member(?w,[[]]),
+    [def succeeds member(?w,[[]]) by completion,
+     cases(
+      ?w = [],
+      [succeeds list([]) by completion,
+       lh([]) = 0 by corollary(lh:nil),
+       succeeds list(?w) & lh(?w) = 0],
+      succeeds member(?w,[]),
+      [def succeeds member(?w,[]) by completion,
+       ff],
+      succeeds list(?w) & lh(?w) = 0)],
+    succeeds list(?w) & lh(?w) = 0),
+   all w: succeeds member(?w,[[]]) => (succeeds list(?w) & lh(?w) = 0)),
+  step([n,c,c1],
+   [all w: succeeds member(?w,?c1) => (succeeds list(?w) & lh(?w) = ?n),
+    succeeds gray(?n,?c1),
+    succeeds gray_next(?c1,?c,[])],
+   [all u: succeeds member(?u,?c1) => (succeeds list(?u) & lh(?u) = ?n),
+    assume(succeeds member(?u,[]),
+     [def succeeds member(?u,[]) by completion,
+      ff],
+     succeeds list(?u) & lh(?u) = s(?n)),
+    all u: succeeds member(?u,[]) => (succeeds list(?u) & lh(?u) = s(?n)),
+    succeeds gray_next(?c1,?c,[]),
+    succeeds gray_next(?c1,?c,[]) &
+      (all u: succeeds member(?u,?c1) => (succeeds list(?u) & lh(?u) = ?n)) &
+      (all u: succeeds member(?u,[]) => (succeeds list(?u) & lh(?u) = s(?n))),
+    (all u: succeeds member(?u,?c) => (succeeds list(?u) & lh(?u) = s(?n)))
+      by lemma(gray_next:words)],
+   all w: succeeds member(?w,?c) => (succeeds list(?w) & lh(?w) = s(?n)))])
+).
+
+:- theorem(gray:length,
+all [n,c,w]: succeeds gray(?n,?c) & succeeds member(?w,?c) => lh(?w) = ?n,
+assume(succeeds gray(?n,?c) & succeeds member(?w,?c),
+ [all u: succeeds member(?u,?c) => (succeeds list(?u) & lh(?u) = ?n) by lemma(gray:words),
+  succeeds member(?w,?c),
+  succeeds list(?w) & lh(?w) = ?n,
+  lh(?w) = ?n],
+ lh(?w) = ?n)
+).
+
+% nodup/1 (specification predicate)
+
+:- lemma(nodup:list,
+all l: succeeds nodup(?l) => succeeds list(?l),
+induction(
+ [all l: succeeds nodup(?l) => succeeds list(?l)],
+ [step([],
+   [],
+   succeeds list([]) by completion,
+   succeeds list([])),
+  step([x,l],
+   [succeeds list(?l),
+    fails member(?x,?l),
+    succeeds nodup(?l)],
+   succeeds list([?x|?l]) by completion,
+   succeeds list([?x|?l]))])
+).
+
+:- lemma(gray_next:member,
+all [ws,c,tail,u]:
+  succeeds gray_next(?ws,?c,?tail) & succeeds member(?u,?c) =>
+  ((ex v: (succeeds member(?v,?ws) &
+      (?u = [zero|?v] \/ ?u = [one|?v]))) \/
+   succeeds member(?u,?tail)),
+induction(
+ [all [ws,c,tail]:
+   succeeds gray_next(?ws,?c,?tail) =>
+   (all u: succeeds member(?u,?c) =>
+     ((ex v: (succeeds member(?v,?ws) &
+        (?u = [zero|?v] \/ ?u = [one|?v]))) \/
+      succeeds member(?u,?tail)))],
+ [step([c],
+   [],
+   assume(succeeds member(?u,?c), [],
+    ((ex v: (succeeds member(?v,[]) &
+       (?u = [zero|?v] \/ ?u = [one|?v]))) \/
+     succeeds member(?u,?c))),
+   all u: succeeds member(?u,?c) =>
+    ((ex v: (succeeds member(?v,[]) &
+       (?u = [zero|?v] \/ ?u = [one|?v]))) \/
+     succeeds member(?u,?c))),
+  step([w,ws,low,tail],
+   [all u: succeeds member(?u,?low) =>
+      ((ex v: (succeeds member(?v,?ws) &
+         (?u = [zero|?v] \/ ?u = [one|?v]))) \/
+       succeeds member(?u,[[one|?w]|?tail])),
+    succeeds gray_next(?ws,?low,[[one|?w]|?tail])],
+   assume(succeeds member(?u,[[zero|?w]|?low]),
+    [def succeeds member(?u,[[zero|?w]|?low]) by completion,
+     cases(
+      ?u = [zero|?w],
+      [succeeds member(?w,[?w|?ws]) by completion,
+       ?u = [zero|?w] \/ ?u = [one|?w],
+       ex v: (succeeds member(?v,[?w|?ws]) &
+         (?u = [zero|?v] \/ ?u = [one|?v])),
+       ((ex v: (succeeds member(?v,[?w|?ws]) &
+          (?u = [zero|?v] \/ ?u = [one|?v]))) \/
+        succeeds member(?u,?tail))],
+      succeeds member(?u,?low),
+      [all u: succeeds member(?u,?low) =>
+         ((ex v: (succeeds member(?v,?ws) &
+            (?u = [zero|?v] \/ ?u = [one|?v]))) \/
+          succeeds member(?u,[[one|?w]|?tail])),
+       cases(
+        [case(ex v: (succeeds member(?v,?ws) &
+           (?u = [zero|?v] \/ ?u = [one|?v])),
+          [exist(v,
+            succeeds member(?v,?ws) &
+             (?u = [zero|?v] \/ ?u = [one|?v]),
+            [succeeds member(?v,[?w|?ws]) by completion,
+             ex v: (succeeds member(?v,[?w|?ws]) &
+               (?u = [zero|?v] \/ ?u = [one|?v]))],
+            ex v: (succeeds member(?v,[?w|?ws]) &
+              (?u = [zero|?v] \/ ?u = [one|?v]))),
+           ((ex v: (succeeds member(?v,[?w|?ws]) &
+              (?u = [zero|?v] \/ ?u = [one|?v]))) \/
+            succeeds member(?u,?tail))]),
+         case(succeeds member(?u,[[one|?w]|?tail]),
+          [def succeeds member(?u,[[one|?w]|?tail]) by completion,
+           cases(
+            ?u = [one|?w],
+            [succeeds member(?w,[?w|?ws]) by completion,
+             ?u = [zero|?w] \/ ?u = [one|?w],
+             ex v: (succeeds member(?v,[?w|?ws]) &
+               (?u = [zero|?v] \/ ?u = [one|?v])),
+             ((ex v: (succeeds member(?v,[?w|?ws]) &
+                (?u = [zero|?v] \/ ?u = [one|?v]))) \/
+              succeeds member(?u,?tail))],
+            succeeds member(?u,?tail),
+            [((ex v: (succeeds member(?v,[?w|?ws]) &
+                (?u = [zero|?v] \/ ?u = [one|?v]))) \/
+              succeeds member(?u,?tail))],
+            ((ex v: (succeeds member(?v,[?w|?ws]) &
+               (?u = [zero|?v] \/ ?u = [one|?v]))) \/
+             succeeds member(?u,?tail)))])],
+        ((ex v: (succeeds member(?v,[?w|?ws]) &
+           (?u = [zero|?v] \/ ?u = [one|?v]))) \/
+         succeeds member(?u,?tail)))],
+      ((ex v: (succeeds member(?v,[?w|?ws]) &
+         (?u = [zero|?v] \/ ?u = [one|?v]))) \/
+       succeeds member(?u,?tail)))],
+    ((ex v: (succeeds member(?v,[?w|?ws]) &
+       (?u = [zero|?v] \/ ?u = [one|?v]))) \/
+     succeeds member(?u,?tail))),
+   all u: succeeds member(?u,[[zero|?w]|?low]) =>
+    ((ex v: (succeeds member(?v,[?w|?ws]) &
+       (?u = [zero|?v] \/ ?u = [one|?v]))) \/
+     succeeds member(?u,?tail)))])
+).
+
+% helper lemmas for distinctness
+
+:- lemma(member:neq,
+all [x,y,l]: fails member(?x,?l) & succeeds member(?y,?l) => ?x <> ?y,
+assume(fails member(?x,?l) & succeeds member(?y,?l),
+ [contra(?x = ?y,
+   [succeeds member(?x,?l),
+    succeeds member(?y,?l),
+    ff])],
+ ?x <> ?y)
+).
+
+:- lemma(bits:neq:same,
+all [w,v]: ?w <> ?v => [one|?w] <> [one|?v],
+assume(?w <> ?v,
+ [contra([one|?w] = [one|?v],
+   [?w = ?v, ff])],
+ [one|?w] <> [one|?v])
+).
+
+:- lemma(bits:neq:diff,
+all [w,v]: [one|?w] <> [zero|?v],
+assume(gr(?w),
+ [contra([one|?w] = [zero|?v], [ff])],
+ [one|?w] <> [zero|?v])
+).
+
+:- lemma(nodup:cons,
+all [x,l]: fails member(?x,?l) & succeeds nodup(?l) => succeeds nodup([?x|?l]),
+assume(fails member(?x,?l) & succeeds nodup(?l),
+ [succeeds nodup([?x|?l])],
+ succeeds nodup([?x|?l]))
+).
+
+:- lemma(gray_next:nodup,
+all [ws,c,tail]:
+  succeeds gray_next(?ws,?c,?tail) &
+  succeeds nodup(?ws) &
+  succeeds nodup(?tail) &
+  (all t: succeeds member(?t,?tail) =>
+    (all v: succeeds member(?v,?ws) =>
+      (?t <> [zero|?v] & ?t <> [one|?v]))) =>
+  succeeds nodup(?c),
+induction(
+ [all [ws,c,tail]:
+   succeeds gray_next(?ws,?c,?tail) =>
+   succeeds nodup(?ws) =>
+   succeeds nodup(?tail) =>
+   (all t: succeeds member(?t,?tail) =>
+     (all v: succeeds member(?v,?ws) =>
+       (?t <> [zero|?v] & ?t <> [one|?v]))) =>
+   succeeds nodup(?c)],
+ [step([c],
+   [],
+   assume(succeeds nodup([]),
+    [assume(succeeds nodup(?c),
+      [assume(all t: succeeds member(?t,?c) =>
+          (all v: succeeds member(?v,[]) =>
+            (?t <> [zero|?v] & ?t <> [one|?v])),
+        [], succeeds nodup(?c))],
+      (all t: succeeds member(?t,?c) =>
+        (all v: succeeds member(?v,[]) =>
+          (?t <> [zero|?v] & ?t <> [one|?v]))) =>
+      succeeds nodup(?c))],
+    succeeds nodup(?c) =>
+    (all t: succeeds member(?t,?c) =>
+      (all v: succeeds member(?v,[]) =>
+        (?t <> [zero|?v] & ?t <> [one|?v]))) =>
+    succeeds nodup(?c)),
+   succeeds nodup([]) => succeeds nodup(?c) =>
+    (all t: succeeds member(?t,?c) =>
+      (all v: succeeds member(?v,[]) =>
+        (?t <> [zero|?v] & ?t <> [one|?v]))) =>
+    succeeds nodup(?c)),
+  step([w,ws,low,tail],
+   [succeeds nodup(?ws) => succeeds nodup([[one|?w]|?tail]) =>
+     (all t: succeeds member(?t,[[one|?w]|?tail]) =>
+       (all v: succeeds member(?v,?ws) =>
+         (?t <> [zero|?v] & ?t <> [one|?v]))) =>
+     succeeds nodup(?low),
+    succeeds gray_next(?ws,?low,[[one|?w]|?tail])],
+   assume(succeeds nodup([?w|?ws]),
+    [def succeeds nodup([?w|?ws]) by completion,
+     fails member(?w,?ws) & succeeds nodup(?ws),
+     succeeds nodup(?ws),
+     fails member(?w,?ws),
+     assume(succeeds nodup(?tail),
+      [succeeds list(?tail) by lemma(nodup:list),
+       succeeds list([[one|?w]|?tail]) by completion,
+       succeeds list(?low) by lemma(gray_next:list),
+       assume(all t: succeeds member(?t,?tail) =>
+         (all v: succeeds member(?v,[?w|?ws]) =>
+           (?t <> [zero|?v] & ?t <> [one|?v])),
+        [succeeds member([one|?w],?tail) \/ fails member([one|?w],?tail)
+           by corollary(member:termination),
+         cases(
+          succeeds member([one|?w],?tail),
+          [all v: succeeds member(?v,[?w|?ws]) =>
+             ([one|?w] <> [zero|?v] & [one|?w] <> [one|?v]),
+           succeeds member(?w,[?w|?ws]) by completion,
+           [one|?w] <> [zero|?w] & [one|?w] <> [one|?w],
+           [one|?w] <> [one|?w],
+           [one|?w] = [one|?w],
+           ff],
+          fails member([one|?w],?tail),
+          [],
+          fails member([one|?w],?tail)),
+         succeeds nodup([[one|?w]|?tail]) by completion,
+         assume(succeeds member(?t,[[one|?w]|?tail]),
+          [def succeeds member(?t,[[one|?w]|?tail]) by completion,
+           cases(
+            ?t = [one|?w],
+            [assume(succeeds member(?v,?ws),
+              [succeeds member(?v,[?w|?ws]) by completion,
+               ?w <> ?v by lemma(member:neq),
+               [one|?w] <> [zero|?v] by lemma(bits:neq:diff),
+               [one|?w] <> [one|?v] by lemma(bits:neq:same),
+               ?t <> [zero|?v] & ?t <> [one|?v]],
+              ?t <> [zero|?v] & ?t <> [one|?v]),
+             all v: succeeds member(?v,?ws) =>
+               (?t <> [zero|?v] & ?t <> [one|?v])],
+            succeeds member(?t,?tail),
+            [all v: succeeds member(?v,[?w|?ws]) =>
+               (?t <> [zero|?v] & ?t <> [one|?v]),
+             assume(succeeds member(?v,?ws),
+              [succeeds member(?v,[?w|?ws]) by completion,
+               ?t <> [zero|?v] & ?t <> [one|?v]],
+              ?t <> [zero|?v] & ?t <> [one|?v]),
+             all v: succeeds member(?v,?ws) =>
+               (?t <> [zero|?v] & ?t <> [one|?v])],
+            all v: succeeds member(?v,?ws) =>
+              (?t <> [zero|?v] & ?t <> [one|?v]))],
+          all v: succeeds member(?v,?ws) =>
+            (?t <> [zero|?v] & ?t <> [one|?v])),
+         all t: succeeds member(?t,[[one|?w]|?tail]) =>
+           (all v: succeeds member(?v,?ws) =>
+             (?t <> [zero|?v] & ?t <> [one|?v])),
+         succeeds nodup(?low),
+         succeeds member([zero|?w],?low) \/ fails member([zero|?w],?low)
+           by corollary(member:termination),
+         cases(
+          succeeds member([zero|?w],?low),
+          [((ex v: (succeeds member(?v,?ws) &
+              ([zero|?w] = [zero|?v] \/ [zero|?w] = [one|?v]))) \/
+             succeeds member([zero|?w],[[one|?w]|?tail])) by lemma(gray_next:member),
+           cases(
+            [case(ex v: (succeeds member(?v,?ws) &
+               ([zero|?w] = [zero|?v] \/ [zero|?w] = [one|?v])),
+              [exist(v,
+                succeeds member(?v,?ws) &
+                 ([zero|?w] = [zero|?v] \/ [zero|?w] = [one|?v]),
+                [cases(
+                  [zero|?w] = [zero|?v],
+                  [?w = ?v,
+                   succeeds member(?w,?ws),
+                   ff],
+                  [zero|?w] = [one|?v],
+                  [ff],
+                  ff)],
+                ff)]),
+             case(succeeds member([zero|?w],[[one|?w]|?tail]),
+              [def succeeds member([zero|?w],[[one|?w]|?tail]) by completion,
+               cases(
+                [zero|?w] = [one|?w],
+                [ff],
+                succeeds member([zero|?w],?tail),
+                [all v: succeeds member(?v,[?w|?ws]) =>
+                   ([zero|?w] <> [zero|?v] & [zero|?w] <> [one|?v]),
+                 succeeds member(?w,[?w|?ws]) by completion,
+                 [zero|?w] <> [zero|?w] & [zero|?w] <> [one|?w],
+                 [zero|?w] <> [zero|?w],
+                 [zero|?w] = [zero|?w],
+                 ff],
+                ff)])],
+            ff)],
+          fails member([zero|?w],?low),
+          [],
+          fails member([zero|?w],?low)),
+         succeeds nodup(?low),
+         fails member([zero|?w],?low),
+         succeeds nodup(?low) & fails member([zero|?w],?low),
+         succeeds nodup([[zero|?w]|?low]) by lemma(nodup:cons)],
+        succeeds nodup([[zero|?w]|?low]))],
+      (all t: succeeds member(?t,?tail) =>
+        (all v: succeeds member(?v,[?w|?ws]) =>
+          (?t <> [zero|?v] & ?t <> [one|?v]))) =>
+      succeeds nodup([[zero|?w]|?low]))],
+    succeeds nodup(?tail) =>
+    (all t: succeeds member(?t,?tail) =>
+      (all v: succeeds member(?v,[?w|?ws]) =>
+        (?t <> [zero|?v] & ?t <> [one|?v]))) =>
+    succeeds nodup([[zero|?w]|?low])),
+   succeeds nodup([?w|?ws]) => succeeds nodup(?tail) =>
+    (all t: succeeds member(?t,?tail) =>
+      (all v: succeeds member(?v,[?w|?ws]) =>
+        (?t <> [zero|?v] & ?t <> [one|?v]))) =>
+    succeeds nodup([[zero|?w]|?low]))])
+).
+
+:- theorem(gray:nodup,
+all [n,c]: succeeds gray(?n,?c) => succeeds nodup(?c),
+induction(
+ [all [n,c]: succeeds gray(?n,?c) => succeeds nodup(?c)],
+ [step([],
+   [],
+   [succeeds nodup([]) by completion,
+    fails member([],[]) by completion,
+    succeeds nodup([[]]) by lemma(nodup:cons)],
+   succeeds nodup([[]])),
+  step([n,c,c1],
+   [succeeds nodup(?c1),
+    succeeds gray(?n,?c1),
+    succeeds gray_next(?c1,?c,[])],
+   [succeeds nodup([]) by completion,
+    assume(succeeds member(?t,[]),
+     [def succeeds member(?t,[]) by completion, ff],
+     (all v: succeeds member(?v,?c1) =>
+       (?t <> [zero|?v] & ?t <> [one|?v]))),
+    all t: succeeds member(?t,[]) =>
+      (all v: succeeds member(?v,?c1) =>
+        (?t <> [zero|?v] & ?t <> [one|?v])),
+    succeeds gray_next(?c1,?c,[]) &
+    succeeds nodup(?c1) &
+    succeeds nodup([]) &
+    (all t: succeeds member(?t,[]) =>
+      (all v: succeeds member(?v,?c1) =>
+        (?t <> [zero|?v] & ?t <> [one|?v]))),
+    succeeds nodup(?c) by lemma(gray_next:nodup)],
+   succeeds nodup(?c))])
+).
+
+:- lemma(diff1:symmetric,
+all [w1,w2]: succeeds diff1(?w1,?w2) => succeeds diff1(?w2,?w1),
+induction(
+ [all [w1,w2]: succeeds diff1(?w1,?w2) => succeeds diff1(?w2,?w1)],
+ [step([w],
+   [],
+   succeeds diff1([one|?w],[zero|?w]),
+   succeeds diff1([one|?w],[zero|?w])),
+  step([w],
+   [],
+   succeeds diff1([zero|?w],[one|?w]),
+   succeeds diff1([zero|?w],[one|?w])),
+  step([w1,w2],
+   [succeeds diff1(?w2,?w1),
+    succeeds diff1(?w1,?w2)],
+   succeeds diff1([zero|?w2],[zero|?w1]) by completion,
+   succeeds diff1([zero|?w2],[zero|?w1])),
+  step([w1,w2],
+   [succeeds diff1(?w2,?w1),
+    succeeds diff1(?w1,?w2)],
+   succeeds diff1([one|?w2],[one|?w1]) by completion,
+   succeeds diff1([one|?w2],[one|?w1]))])
+).
+
+:- lemma(diff1:zero_prefix,
+all [w1,w2]: succeeds diff1(?w1,?w2) =>
+  succeeds diff1([zero|?w1],[zero|?w2]),
+assume(succeeds diff1(?w1,?w2),
+ [succeeds diff1([zero|?w1],[zero|?w2]) by completion],
+ succeeds diff1([zero|?w1],[zero|?w2]))
+).
+
+:- lemma(diff1:one_prefix,
+all [w1,w2]: succeeds diff1(?w1,?w2) =>
+  succeeds diff1([one|?w1],[one|?w2]),
+assume(succeeds diff1(?w1,?w2),
+ [succeeds diff1([one|?w1],[one|?w2]) by completion],
+ succeeds diff1([one|?w1],[one|?w2]))
+).
+
+:- lemma(all_adj:tail,
+all [w,ws]: succeeds all_adj([?w|?ws]) & succeeds list(?ws) => succeeds all_adj(?ws),
+assume(succeeds all_adj([?w|?ws]) & succeeds list(?ws),
+ [def succeeds list(?ws) by completion,
+  cases(
+   ?ws = [],
+   [succeeds all_adj([]) by completion],
+   ex [w2,ws2]: ?ws = [?w2|?ws2] & succeeds list(?ws2),
+   [exist([w2,ws2],
+     ?ws = [?w2|?ws2] & succeeds list(?ws2),
+     [def succeeds all_adj([?w,?w2|?ws2]) by completion,
+      def succeeds all_adj([?w2|?ws2]) by completion],
+     succeeds all_adj(?ws))],
+   succeeds all_adj(?ws))],
+ succeeds all_adj(?ws))
+).
+
+:- lemma(all_adj:singleton,
+all x: succeeds all_adj([?x]),
+succeeds all_adj([?x]) by completion
+).
+
+:- lemma(all_adj:cons,
+all [x,y,l]: succeeds diff1(?x,?y) & succeeds all_adj([?y|?l]) =>
+  succeeds all_adj([?x,?y|?l]),
+assume(succeeds diff1(?x,?y) & succeeds all_adj([?y|?l]),
+ [succeeds all_adj([?x,?y|?l]) by completion],
+ succeeds all_adj([?x,?y|?l]))
+).
+
+:- lemma(gray_next:all_adj,
+all [ws,c,tail]:
+  succeeds gray_next(?ws,?c,?tail) &
+  succeeds list(?ws) &
+  succeeds all_adj(?ws) &
+  succeeds list(?tail) &
+  succeeds all_adj(?tail) &
+  succeeds adj_boundary(?ws,?tail) =>
+  succeeds all_adj(?c),
+induction(
+ [all [ws,c,tail]:
+   succeeds gray_next(?ws,?c,?tail) =>
+   succeeds list(?ws) =>
+   succeeds all_adj(?ws) =>
+   succeeds list(?tail) =>
+   succeeds all_adj(?tail) =>
+   succeeds adj_boundary(?ws,?tail) =>
+   succeeds all_adj(?c)],
+ [step([c],
+   [],
+   assume(succeeds list([]),
+ [
+assume(succeeds all_adj([]),
+ [
+assume(succeeds list(?c),
+ [
+assume(succeeds all_adj(?c),
+ [
+assume(succeeds adj_boundary([],?c),
+ [
+succeeds all_adj(?c)
+],
+ succeeds all_adj(?c))
+],
+ succeeds adj_boundary([],?c) =>
+  succeeds all_adj(?c))
+],
+ succeeds all_adj(?c) =>
+  succeeds adj_boundary([],?c) =>
+  succeeds all_adj(?c))
+],
+ succeeds list(?c) =>
+  succeeds all_adj(?c) =>
+  succeeds adj_boundary([],?c) =>
+  succeeds all_adj(?c))
+],
+ succeeds all_adj([]) =>
+  succeeds list(?c) =>
+  succeeds all_adj(?c) =>
+  succeeds adj_boundary([],?c) =>
+  succeeds all_adj(?c)),
+   succeeds list([]) =>
+  succeeds all_adj([]) =>
+  succeeds list(?c) =>
+  succeeds all_adj(?c) =>
+  succeeds adj_boundary([],?c) =>
+  succeeds all_adj(?c)),
+  step([w,ws,low,tail],
+   [succeeds list(?ws) =>
+  succeeds all_adj(?ws) =>
+  succeeds list([[one|?w]|?tail]) =>
+  succeeds all_adj([[one|?w]|?tail]) =>
+  succeeds adj_boundary(?ws,[[one|?w]|?tail]) =>
+  succeeds all_adj(?low),
+    succeeds gray_next(?ws,?low,[[one|?w]|?tail])],
+   assume(succeeds list([?w|?ws]),
+ [
+assume(succeeds all_adj([?w|?ws]),
+ [
+assume(succeeds list(?tail),
+ [
+assume(succeeds all_adj(?tail),
+ [
+assume(succeeds adj_boundary([?w|?ws],?tail),
+ [
+succeeds list(?ws) by lemma(list:cons),
+succeeds all_adj(?ws) by lemma(all_adj:tail),
+succeeds list([[one|?w]|?tail]) by completion,
+def succeeds list(?tail) by completion,
+cases(
+ ?tail = [],
+ [succeeds all_adj([[one|?w]]) by lemma(all_adj:singleton)],
+ ex [t,ts]: ?tail = [?t|?ts] & succeeds list(?ts),
+ [exist([t,ts],
+   ?tail = [?t|?ts] & succeeds list(?ts),
+   [def succeeds adj_boundary([?w|?ws],[?t|?ts]) by completion,
+    succeeds diff1([one|?w],?t),
+    succeeds all_adj([?t|?ts]),
+    succeeds all_adj([[one|?w],?t|?ts]) by lemma(all_adj:cons)],
+   succeeds all_adj([[one|?w]|?tail]))],
+ succeeds all_adj([[one|?w]|?tail])),
+def succeeds list(?ws) by completion,
+cases(
+ ?ws = [],
+ [succeeds adj_boundary([],[[one|?w]|?tail]) by completion,
+ succeeds adj_boundary(?ws,[[one|?w]|?tail]),
+ succeeds all_adj(?low),
+ def succeeds gray_next([],?low,[[one|?w]|?tail]) by completion,
+ ?low = [[one|?w]|?tail],
+ succeeds diff1([zero|?w],[one|?w]) by completion,
+ succeeds all_adj([[zero|?w],[one|?w]|?tail]) by lemma(all_adj:cons),
+ succeeds all_adj([[zero|?w]|?low])], 
+ ex [w2,ws2]: ?ws = [?w2|?ws2] & succeeds list(?ws2),
+ [exist([w2,ws2],
+   ?ws = [?w2|?ws2] & succeeds list(?ws2),
+   [succeeds list([?w2|?ws2]) by completion,
+ def succeeds all_adj([?w,?w2|?ws2]) by completion,
+ succeeds diff1(?w,?w2) & succeeds all_adj([?w2|?ws2]),
+ succeeds diff1(?w,?w2),
+ succeeds all_adj([?w2|?ws2]),
+ succeeds diff1(?w2,?w) by lemma(diff1:symmetric),
+ succeeds diff1([one|?w2],[one|?w]) by lemma(diff1:one_prefix),
+ succeeds adj_boundary([?w2|?ws2],[[one|?w]|?tail]) by completion,
+ succeeds adj_boundary(?ws,[[one|?w]|?tail]),
+ succeeds all_adj(?low),
+ def succeeds gray_next([?w2|?ws2],?low,[[one|?w]|?tail]) by completion,
+ ex low2: ?low = [[zero|?w2]|?low2] &
+   succeeds gray_next(?ws2,?low2,[[one|?w2],[one|?w]|?tail]),
+ exist(low2,
+   ?low = [[zero|?w2]|?low2] &
+     succeeds gray_next(?ws2,?low2,[[one|?w2],[one|?w]|?tail]),
+   [succeeds diff1([zero|?w],[zero|?w2]) by lemma(diff1:zero_prefix),
+    succeeds all_adj([[zero|?w2]|?low2]),
+    succeeds all_adj([[zero|?w],[zero|?w2]|?low2]) by lemma(all_adj:cons),
+    succeeds all_adj([[zero|?w]|?low])],
+   succeeds all_adj([[zero|?w]|?low]))],
+   succeeds all_adj([[zero|?w]|?low]))],
+ succeeds all_adj([[zero|?w]|?low]))
+],
+ succeeds all_adj([[zero|?w]|?low]))
+],
+ succeeds adj_boundary([?w|?ws],?tail) =>
+  succeeds all_adj([[zero|?w]|?low]))
+],
+ succeeds all_adj(?tail) =>
+  succeeds adj_boundary([?w|?ws],?tail) =>
+  succeeds all_adj([[zero|?w]|?low]))
+],
+ succeeds list(?tail) =>
+  succeeds all_adj(?tail) =>
+  succeeds adj_boundary([?w|?ws],?tail) =>
+  succeeds all_adj([[zero|?w]|?low]))
+],
+ succeeds all_adj([?w|?ws]) =>
+  succeeds list(?tail) =>
+  succeeds all_adj(?tail) =>
+  succeeds adj_boundary([?w|?ws],?tail) =>
+  succeeds all_adj([[zero|?w]|?low])),
+   succeeds list([?w|?ws]) =>
+  succeeds all_adj([?w|?ws]) =>
+  succeeds list(?tail) =>
+  succeeds all_adj(?tail) =>
+  succeeds adj_boundary([?w|?ws],?tail) =>
+  succeeds all_adj([[zero|?w]|?low]))])
+).
+
+:- theorem(gray:all_adj,
+all [n,c]: succeeds gray(?n,?c) => succeeds all_adj(?c),
+induction(
+ [all [n,c]: succeeds gray(?n,?c) => succeeds all_adj(?c)],
+ [step([],
+   [],
+   succeeds all_adj([[]]) by lemma(all_adj:singleton),
+   succeeds all_adj([[]])),
+  step([n,c,c1],
+   [succeeds all_adj(?c1),
+    succeeds gray(?n,?c1),
+    succeeds gray_next(?c1,?c,[])],
+   [succeeds list(?c1) by lemma(gray:list),
+    def succeeds list(?c1) by completion,
+    cases(
+     ?c1 = [],
+     [succeeds adj_boundary([],[]) by completion],
+     ex [u,us]: ?c1 = [?u|?us] & succeeds list(?us),
+     [exist([u,us],
+       ?c1 = [?u|?us] & succeeds list(?us),
+       [succeeds adj_boundary([?u|?us],[]) by completion],
+       succeeds adj_boundary(?c1,[]))],
+     succeeds adj_boundary(?c1,[])),
+    succeeds list([]) by completion,
+    succeeds all_adj([]) by completion,
+    succeeds all_adj(?c) by lemma(gray_next:all_adj)],
+   succeeds all_adj(?c))])
+).
+
 :- bye(p49).
