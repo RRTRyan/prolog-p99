@@ -1,0 +1,74 @@
+:- assert_clauses(n(upto,2),[
+ clause([n(upto,2),[n(0,0)],[n([],0)]],
+  [&],
+  []/0),
+ clause([n(upto,2),[n(s,1),$(k)],[n('.',2),[n(s,1),$(k)],$(l)]],
+  [&,[n(upto,2),$(k),$(l)]],
+  [k,l]/0)
+]).
+
+:- assert_clauses(n(positive,1),[
+ clause([n(positive,1),[n(s,1),$(k)]],
+  [&],
+  [k]/0)
+]).
+
+:- assert_clauses(n(abs_diff,3),[
+ clause([n(abs_diff,3),$(a),$(b),$(d)],
+  [&,[n(plus,3),$(a),$(d),$(b)],[n(positive,1),$(d)]],
+  [a,b,d]/0),
+ clause([n(abs_diff,3),$(a),$(b),$(d)],
+  [&,[n(plus,3),$(b),$(d),$(a)],[n(positive,1),$(d)]],
+  [a,b,d]/0)
+]).
+
+:- assert_clauses(n(element_at,3),[
+ clause([n(element_at,3),$(x),[n('.',2),$(x),$(t)],[n(s,1),[n(0,0)]]],
+  [&],
+  [x,t]/0),
+ clause([n(element_at,3),$(x),[n('.',2),$(y),$(l)],[n(s,1),$(k)]],
+  [&,[n(element_at,3),$(x),$(l),$(k)]],
+  [x,y,l,k]/0)
+]).
+
+:- assert_clauses(n(edge_list,1),[
+ clause([n(edge_list,1),[n([],0)]],
+  [&],
+  []/0),
+ clause([n(edge_list,1),[n('.',2),[n(e,2),$(u),$(v)],$(es)]],
+  [&,[n(edge_list,1),$(es)]],
+  [u,v,es]/0)
+]).
+
+:- assert_clauses(n(edge_diffs,3),[
+ clause([n(edge_diffs,3),[n([],0)],$(perm),[n([],0)]],
+  [&],
+  [perm]/0),
+ clause([n(edge_diffs,3),[n('.',2),[n(e,2),$(u),$(v)],$(es)],$(perm),[n('.',2),$(d),$(ds)]],
+  [&,[n(element_at,3),$(nu),$(perm),$(u)],[n(element_at,3),$(nv),$(perm),$(v)],[n(abs_diff,3),$(nu),$(nv),$(d)],[n(edge_diffs,3),$(es),$(perm),$(ds)]],
+  [u,v,es,perm,d,ds,nu,nv]/0)
+]).
+
+:- assert_clauses(n(distinct,1),[
+ clause([n(distinct,1),[n([],0)]],
+  [&],
+  []/0),
+ clause([n(distinct,1),[n('.',2),$(x),$(xs)]],
+  [&,[~,[n(member,2),$(x),$(xs)]],[n(distinct,1),$(xs)]],
+  [x,xs]/0)
+]).
+
+:- assert_clauses(n(all_less,2),[
+ clause([n(all_less,2),$(n),[n([],0)]],
+  [&],
+  [n]/0),
+ clause([n(all_less,2),$(n),[n('.',2),$(d),$(ds)]],
+  [&,[n(@<,2),$(d),$(n)],[n(all_less,2),$(n),$(ds)]],
+  [n,d,ds]/0)
+]).
+
+:- assert_clauses(n(von_koch,2),[
+ clause([n(von_koch,2),[n(tree,2),$n,$edges],$(perm)],
+  [&,[n(nat,1),$n],[n(list,1),$(edges)],[n(edge_list,1),$(edges)],[n(upto,2),$(n),$(nodes)],[n(permutation,2),$(nodes),$(perm)],[n(edge_diffs,3),$(edges),$(perm),$(ds)],[n(distinct,1),$(ds)],[n(all_less,2),$(n),$(ds)]],
+  [n,edges,perm,nodes,ds]/0)
+]).

@@ -1,0 +1,129 @@
+/* p97.pr - Formal proofs for P97: Sudoku.
+   The solver is a backtracking row/column/box search; the final
+   validator checks that rows, columns and 3x3 boxes are permutations. */
+
+:- initialize.
+
+:- tex_file($(tmp)/p97).
+:- thm_file($(tmp)/p97).
+
+:- needs_gr($(tmp)/p97).
+:- needs_gr($(lib)/nat/nat).
+:- needs_gr($(lib)/list/list).
+:- needs_gr($(lib)/list/permutation).
+:- needs_thm($(lib)/nat/nat).
+:- needs_thm($(lib)/list/list).
+:- needs_thm($(lib)/list/permutation).
+
+/* ------------------------------------------------------------------ */
+/* 1. Finite digit and box tables                                     */
+/* ------------------------------------------------------------------ */
+
+:- lemma(digit:termination,
+all d: terminates digit(?d),
+[terminates digit(?d) by completion]
+).
+
+:- lemma(digits:termination,
+all d: terminates digits(?d),
+[terminates digits(?d) by completion]
+).
+
+:- lemma(next_band:termination,
+all [b,n]: terminates next_band(?b,?n),
+[terminates next_band(?b,?n) by completion]
+).
+
+:- lemma(box_cols:termination,
+all [j,c1,c2,c3]: terminates box_cols(?j,?c1,?c2,?c3),
+[terminates box_cols(?j,?c1,?c2,?c3) by completion]
+).
+
+/* ------------------------------------------------------------------ */
+/* 2. Indexed cell lookup                                             */
+/* ------------------------------------------------------------------ */
+
+:- lemma(cell_at:termination,
+all [j,row,x]: succeeds nat(?j) => terminates cell_at(?j,?row,?x),
+induction(
+ [all j: succeeds nat(?j) => (all [row,x]: terminates cell_at(?j,?row,?x))],
+ [step([],
+   [],
+   [terminates cell_at(0,?row,?x) by completion],
+   all [row,x]: terminates cell_at(0,?row,?x)),
+  step([j],
+   [all [row0,x0]: terminates cell_at(?j,?row0,?x0),
+    succeeds nat(?j)],
+   [all [row0,x0]: terminates cell_at(?j,?row0,?x0),
+    terminates cell_at(?j,?row0,?x0),
+    terminates cell_at(s(?j),?row,?x) by completion],
+   all [row,x]: terminates cell_at(s(?j),?row,?x))])
+).
+
+/* ------------------------------------------------------------------ */
+/* 3. Validator decomposition                                         */
+/* ------------------------------------------------------------------ */
+
+:- lemma(valid_board:search,
+all [d,b]: succeeds valid_board(?d,?b) =>
+ (ex [cols,boxes]:
+   succeeds perms_ok(?d,?b) &
+   succeeds transpose(?b,?cols) &
+   succeeds perms_ok(?d,?cols) &
+   succeeds boxes(?b,?boxes) &
+   succeeds perms_ok(?d,?boxes)),
+assume(succeeds valid_board(?d,?b),
+ [def succeeds valid_board(?d,?b) by completion],
+ (ex [cols,boxes]:
+   succeeds perms_ok(?d,?b) &
+   succeeds transpose(?b,?cols) &
+   succeeds perms_ok(?d,?cols) &
+   succeeds boxes(?b,?boxes) &
+   succeeds perms_ok(?d,?boxes)))
+).
+
+:- lemma(perms_ok:step,
+all [d,l,ls]: succeeds perms_ok(?d,[?l|?ls]) =>
+ (succeeds permutation(?l,?d) & succeeds perms_ok(?d,?ls)),
+assume(succeeds perms_ok(?d,[?l|?ls]),
+ [def succeeds perms_ok(?d,[?l|?ls]) by completion],
+ succeeds permutation(?l,?d) & succeeds perms_ok(?d,?ls))
+).
+
+/* ------------------------------------------------------------------ */
+/* 4. Solver decomposition                                            */
+/* ------------------------------------------------------------------ */
+
+:- lemma(sudoku:search,
+all [p,s]: succeeds sudoku(?p,?s) =>
+ (ex d:
+   succeeds digits(?d) &
+   succeeds solve_rows(0,?p,[],?d,?s) &
+   succeeds valid_board(?d,?s)),
+assume(succeeds sudoku(?p,?s),
+ [def succeeds sudoku(?p,?s) by completion],
+ (ex d:
+   succeeds digits(?d) &
+   succeeds solve_rows(0,?p,[],?d,?s) &
+   succeeds valid_board(?d,?s)))
+).
+
+:- lemma(sudoku:valid_board,
+all [p,s]: succeeds sudoku(?p,?s) =>
+ (ex d: succeeds valid_board(?d,?s)),
+assume(succeeds sudoku(?p,?s),
+ [ex d:
+   succeeds digits(?d) &
+   succeeds solve_rows(0,?p,[],?d,?s) &
+   succeeds valid_board(?d,?s) by lemma(sudoku:search),
+  exist(d,
+   succeeds digits(?d) &
+   succeeds solve_rows(0,?p,[],?d,?s) &
+   succeeds valid_board(?d,?s),
+   [succeeds valid_board(?d,?s),
+    ex d: succeeds valid_board(?d,?s)],
+   ex d: succeeds valid_board(?d,?s))],
+ ex d: succeeds valid_board(?d,?s))
+).
+
+:- bye(p97).

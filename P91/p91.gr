@@ -1,0 +1,114 @@
+
+:- assert_clauses(n(adjacent,3),[
+ clause([n(adjacent,3),[n('.',2),$u,[n('.',2),$v,$t]],$u,$v],
+  [&],
+  [u,v,t]/0),
+ clause([n(adjacent,3),[n('.',2),$x,[n('.',2),$y,$t]],$u,$v],
+  [n(adjacent,3),[n('.',2),$y,$t],$u,$v],
+  [x,y,t,u,v]/0)
+]).
+
+:- assert_clauses(n(board,2),[
+ clause([n(board,2),$n,$b],
+  [&,[n(range,2),$n,$ns],[n(pairs,3),$ns,$ns,$b]],
+  [n,b,ns]/0)
+]).
+
+:- assert_clauses(n(distinct,1),[
+ clause([n(distinct,1),[n([],0)]],
+  [&],
+  []/0),
+ clause([n(distinct,1),[n('.',2),$x,$xs]],
+  [&,[~,[n(member,2),$x,$xs]],[n(distinct,1),$xs]],
+  [x,xs]/0)
+]).
+
+:- assert_clauses(n(jump,3),[
+ clause([n(jump,3),$n,[n(/,2),$x,$y],[n(/,2),$u,$v]],
+  [&,[n(on_board,2),$n,[n(/,2),$x,$y]],[n(on_board,2),$n,[n(/,2),$u,$v]],[n(knight_step,4),$x,$y,$u,$v]],
+  [n,x,y,u,v]/0)
+]).
+
+:- assert_clauses(n(jump_chain,2),[
+ clause([n(jump_chain,2),$n,[n('.',2),$x,[n([],0)]]],
+  [&],
+  [n,x]/0),
+ clause([n(jump_chain,2),$n,[n('.',2),$x,[n('.',2),$y,$t]]],
+  [&,[n(jump,3),$n,$x,$y],[n(jump_chain,2),$n,[n('.',2),$y,$t]]],
+  [n,x,y,t]/0)
+]).
+
+:- assert_clauses(n(knight_step,4),[
+ clause([n(knight_step,4),$x,$y,$u,$v],
+  [&,[n(one_apart,2),$x,$u],[n(two_apart,2),$y,$v]],
+  [x,y,u,v]/0),
+ clause([n(knight_step,4),$x,$y,$u,$v],
+  [&,[n(two_apart,2),$x,$u],[n(one_apart,2),$y,$v]],
+  [x,y,u,v]/0)
+]).
+
+:- assert_clauses(n(knights_tour,2),[
+ clause([n(knights_tour,2),$n,[n('.',2),$s,$t]],
+  [&,[n(board,2),$n,$b],[n(delete,3),$s,$b,$b1],[n(tour_from,4),$n,$b1,$s,$t]],
+  [n,s,t,b,b1]/0)
+]).
+
+:- assert_clauses(n(on_board,2),[
+ clause([n(on_board,2),$n,[n(/,2),$x,$y]],
+  [&,[n(nat,1),$n],[n(@=<,2),[n(s,1),[n(0,0)]],$x],[n(@=<,2),$x,$n],[n(@=<,2),[n(s,1),[n(0,0)]],$y],[n(@=<,2),$y,$n]],
+  [n,x,y]/0)
+]).
+
+:- assert_clauses(n(one_apart,2),[
+ clause([n(one_apart,2),$a,[n(s,1),$a]],
+  [&],
+  [a]/0),
+ clause([n(one_apart,2),[n(s,1),$a],$a],
+  [&],
+  [a]/0)
+]).
+
+:- assert_clauses(n(pairs,3),[
+ clause([n(pairs,3),[n([],0)],$ys,[n([],0)]],
+  [&],
+  [ys]/0),
+ clause([n(pairs,3),[n('.',2),$x,$xs],$ys,$b],
+  [&,[n(row,3),$x,$ys,$r],[n(pairs,3),$xs,$ys,$s],[n(append,3),$r,$s,$b]],
+  [x,xs,ys,b,r,s]/0)
+]).
+
+:- assert_clauses(n(range,2),[
+ clause([n(range,2),[n(0,0)],[n([],0)]],
+  [&],
+  []/0),
+ clause([n(range,2),[n(s,1),$k],[n('.',2),[n(s,1),$k],$l]],
+  [n(range,2),$k,$l],
+  [k,l]/0)
+]).
+
+:- assert_clauses(n(row,3),[
+ clause([n(row,3),$x,[n([],0)],[n([],0)]],
+  [&],
+  [x]/0),
+ clause([n(row,3),$x,[n('.',2),$y,$ys],[n('.',2),[n(/,2),$x,$y],$r]],
+  [n(row,3),$x,$ys,$r],
+  [x,y,ys,r]/0)
+]).
+
+:- assert_clauses(n(tour_from,4),[
+ clause([n(tour_from,4),$n,[n([],0)],$prev,[n([],0)]],
+  [&],
+  [n,prev]/0),
+ clause([n(tour_from,4),$n,$(rem),$prev,[n('.',2),$s,$t]],
+  [&,[n(delete,3),$s,$(rem),$rem1],[n(jump,3),$n,$prev,$s],[n(tour_from,4),$n,$rem1,$s,$t]],
+  [n,rem,prev,s,t,rem1]/0)
+]).
+
+:- assert_clauses(n(two_apart,2),[
+ clause([n(two_apart,2),$a,[n(s,1),[n(s,1),$a]]],
+  [&],
+  [a]/0),
+ clause([n(two_apart,2),[n(s,1),[n(s,1),$a]],$a],
+  [&],
+  [a]/0)
+]).

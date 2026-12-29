@@ -1,0 +1,90 @@
+
+:- assert_clauses(n(all_degrees,3),[
+ clause([n(all_degrees,3),[n([],0)],$'_K',$'_Edges'],
+  [&],
+  ['_K','_Edges']/0),
+ clause([n(all_degrees,3),[n('.',2),$n,$ns],$k,$edges],
+  [&,[n(degree,3),$n,$edges,$k],[n(all_degrees,3),$ns,$k,$edges]],
+  [n,ns,k,edges]/0)
+]).
+
+:- assert_clauses(n(degree,3),[
+ clause([n(degree,3),$'_N',[n([],0)],[n(0,0)]],
+  [&],
+  ['_N']/0),
+ clause([n(degree,3),$n,[n('.',2),[n(e,2),$u,$v],$edges],[n(s,1),$d]],
+  [&,[n(incident,3),$n,$u,$v],[n(degree,3),$n,$edges,$d]],
+  [n,u,v,edges,d]/0),
+ clause([n(degree,3),$n,[n('.',2),[n(e,2),$u,$v],$edges],$d],
+  [&,[~,[n(incident,3),$n,$u,$v]],[n(degree,3),$n,$edges,$d]],
+  [n,u,v,edges,d]/0)
+]).
+
+:- assert_clauses(n(edge_list,1),[
+ clause([n(edge_list,1),[n([],0)]],
+  [&],
+  []/0),
+ clause([n(edge_list,1),[n('.',2),[n(e,2),$'_U',$'_V'],$es]],
+  [n(edge_list,1),$es],
+  ['_U','_V',es]/0)
+]).
+
+:- assert_clauses(n(incident,3),[
+ clause([n(incident,3),$n,$n,$'_V'],
+  [&],
+  [n,'_V']/0),
+ clause([n(incident,3),$n,$'_U',$n],
+  [&],
+  [n,'_U']/0)
+]).
+
+:- assert_clauses(n(k_regular,3),[
+ clause([n(k_regular,3),$n,$k,[n(graph,2),$n,$edges]],
+  [&,[n(nat,1),$n],[n(nat,1),$k],[n(upto,2),$n,$ns],[n(pairs,2),$ns,$cand],[n(subset,2),$cand,$edges],[n(regular,3),$n,$k,$edges]],
+  [n,k,edges,ns,cand]/0)
+]).
+
+:- assert_clauses(n(pair_with,3),[
+ clause([n(pair_with,3),$'_U',[n([],0)],[n([],0)]],
+  [&],
+  ['_U']/0),
+ clause([n(pair_with,3),$u,[n('.',2),$v,$vs],[n('.',2),[n(e,2),$u,$v],$es]],
+  [n(pair_with,3),$u,$vs,$es],
+  [u,v,vs,es]/0)
+]).
+
+:- assert_clauses(n(pairs,2),[
+ clause([n(pairs,2),[n([],0)],[n([],0)]],
+  [&],
+  []/0),
+ clause([n(pairs,2),[n('.',2),$u,$us],$es],
+  [&,[n(pair_with,3),$u,$us,$eUs],[n(pairs,2),$us,$rest],[n(append,3),$eUs,$rest,$es]],
+  [u,us,es,eUs,rest]/0)
+]).
+
+:- assert_clauses(n(regular,3),[
+ clause([n(regular,3),$n,$k,$edges],
+  [&,[n(upto,2),$n,$ns],[n(all_degrees,3),$ns,$k,$edges]],
+  [n,k,edges,ns]/0)
+]).
+
+:- assert_clauses(n(subset,2),[
+ clause([n(subset,2),[n([],0)],[n([],0)]],
+  [&],
+  []/0),
+ clause([n(subset,2),[n('.',2),$x,$xs],[n('.',2),$x,$ys]],
+  [n(subset,2),$xs,$ys],
+  [x,xs,ys]/0),
+ clause([n(subset,2),[n('.',2),$'_X',$xs],$ys],
+  [n(subset,2),$xs,$ys],
+  ['_X',xs,ys]/0)
+]).
+
+:- assert_clauses(n(upto,2),[
+ clause([n(upto,2),[n(0,0)],[n([],0)]],
+  [&],
+  []/0),
+ clause([n(upto,2),[n(s,1),$m],[n('.',2),[n(s,1),$m],$ns]],
+  [n(upto,2),$m,$ns],
+  [m,ns]/0)
+]).

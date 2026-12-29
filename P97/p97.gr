@@ -1,0 +1,282 @@
+
+:- assert_clauses(n(agrees,2),[
+ clause([n(agrees,2),[n([],0)],[n([],0)]],
+  [&],
+  []/0),
+ clause([n(agrees,2),[n('.',2),$r,$rs],[n('.',2),$s,$ss]],
+  [&,[n(agrees_row,2),$r,$s],[n(agrees,2),$rs,$ss]],
+  [r,rs,s,ss]/0)
+]).
+
+:- assert_clauses(n(agrees_row,2),[
+ clause([n(agrees_row,2),[n([],0)],[n([],0)]],
+  [&],
+  []/0),
+ clause([n(agrees_row,2),[n('.',2),[n(0,0)],$cs],[n('.',2),$'_X',$ss]],
+  [n(agrees_row,2),$cs,$ss],
+  [cs,'_X',ss]/0),
+ clause([n(agrees_row,2),[n('.',2),[n(s,1),$k],$cs],[n('.',2),[n(s,1),$k],$ss]],
+  [n(agrees_row,2),$cs,$ss],
+  [k,cs,ss]/0)
+]).
+
+:- assert_clauses(n(band_rows,3),[
+ clause([n(band_rows,3),[n(0,0)],$'_Above',[n([],0)]],
+  [&],
+  ['_Above']/0),
+ clause([n(band_rows,3),[n(s,1),[n(0,0)]],[n('.',2),$r,$0],[n('.',2),$r,[n([],0)]]],
+  [&],
+  [r,0]/1),
+ clause([n(band_rows,3),[n(s,1),[n(s,1),[n(0,0)]]],[n('.',2),$r1,[n('.',2),$r2,$0]],[n('.',2),$r1,[n('.',2),$r2,[n([],0)]]]],
+  [&],
+  [r1,r2,0]/1)
+]).
+
+:- assert_clauses(n(board9,1),[
+ clause([n(board9,1),[n('.',2),$r1,[n('.',2),$r2,[n('.',2),$r3,[n('.',2),$r4,[n('.',2),$r5,[n('.',2),$r6,[n('.',2),$r7,[n('.',2),$r8,[n('.',2),$r9,[n([],0)]]]]]]]]]]],
+  [&,[n(row9,1),$r1],[n(row9,1),$r2],[n(row9,1),$r3],[n(row9,1),$r4],[n(row9,1),$r5],[n(row9,1),$r6],[n(row9,1),$r7],[n(row9,1),$r8],[n(row9,1),$r9]],
+  [r1,r2,r3,r4,r5,r6,r7,r8,r9]/0)
+]).
+
+:- assert_clauses(n(box_cols,4),[
+ clause([n(box_cols,4),[n(0,0)],[n(0,0)],[n(s,1),[n(0,0)]],[n(s,1),[n(s,1),[n(0,0)]]]],
+  [&],
+  []/0),
+ clause([n(box_cols,4),[n(s,1),[n(0,0)]],[n(0,0)],[n(s,1),[n(0,0)]],[n(s,1),[n(s,1),[n(0,0)]]]],
+  [&],
+  []/0),
+ clause([n(box_cols,4),[n(s,1),[n(s,1),[n(0,0)]]],[n(0,0)],[n(s,1),[n(0,0)]],[n(s,1),[n(s,1),[n(0,0)]]]],
+  [&],
+  []/0),
+ clause([n(box_cols,4),[n(s,1),[n(s,1),[n(s,1),[n(0,0)]]]],[n(s,1),[n(s,1),[n(s,1),[n(0,0)]]]],[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(0,0)]]]]],[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(0,0)]]]]]]],
+  [&],
+  []/0),
+ clause([n(box_cols,4),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(0,0)]]]]],[n(s,1),[n(s,1),[n(s,1),[n(0,0)]]]],[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(0,0)]]]]],[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(0,0)]]]]]]],
+  [&],
+  []/0),
+ clause([n(box_cols,4),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(0,0)]]]]]],[n(s,1),[n(s,1),[n(s,1),[n(0,0)]]]],[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(0,0)]]]]],[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(0,0)]]]]]]],
+  [&],
+  []/0),
+ clause([n(box_cols,4),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(0,0)]]]]]]],[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(0,0)]]]]]]],[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(0,0)]]]]]]]],[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(0,0)]]]]]]]]]],
+  [&],
+  []/0),
+ clause([n(box_cols,4),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(0,0)]]]]]]]],[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(0,0)]]]]]]],[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(0,0)]]]]]]]],[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(0,0)]]]]]]]]]],
+  [&],
+  []/0),
+ clause([n(box_cols,4),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(0,0)]]]]]]]]],[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(0,0)]]]]]]],[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(0,0)]]]]]]]],[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(0,0)]]]]]]]]]],
+  [&],
+  []/0)
+]).
+
+:- assert_clauses(n(box_conflict,4),[
+ clause([n(box_conflict,4),$band,$j,$dig,$above],
+  [&,[n(band_rows,3),$band,$above,$bandRows],[n(box_cols,4),$j,$c1,$c2,$c3],[n(box_row_conflict,5),$c1,$c2,$c3,$dig,$bandRows]],
+  [band,j,dig,above,bandRows,c1,c2,c3]/0)
+]).
+
+:- assert_clauses(n(box_row_conflict,5),[
+ clause([n(box_row_conflict,5),$c1,$c2,$c3,$dig,[n('.',2),$row,$rows]],
+  [n(cell_at,3),$c1,$row,$dig],
+  [c1,c2,c3,dig,row,rows]/0),
+ clause([n(box_row_conflict,5),$c1,$c2,$c3,$dig,[n('.',2),$row,$rows]],
+  [n(cell_at,3),$c2,$row,$dig],
+  [c1,c2,c3,dig,row,rows]/0),
+ clause([n(box_row_conflict,5),$c1,$c2,$c3,$dig,[n('.',2),$row,$rows]],
+  [n(cell_at,3),$c3,$row,$dig],
+  [c1,c2,c3,dig,row,rows]/0),
+ clause([n(box_row_conflict,5),$c1,$c2,$c3,$dig,[n('.',2),$row,$rows]],
+  [n(box_row_conflict,5),$c1,$c2,$c3,$dig,$rows],
+  [c1,c2,c3,dig,row,rows]/0)
+]).
+
+:- assert_clauses(n(boxes,2),[
+ clause([n(boxes,2),[n([],0)],[n([],0)]],
+  [&],
+  []/0),
+ clause([n(boxes,2),[n('.',2),$'_A',[n([],0)]],[n([],0)]],
+  [&],
+  ['_A']/0),
+ clause([n(boxes,2),[n('.',2),$'_A',[n('.',2),$'_B',[n([],0)]]],[n([],0)]],
+  [&],
+  ['_A','_B']/0),
+ clause([n(boxes,2),[n('.',2),$a,[n('.',2),$b,[n('.',2),$c,$rs]]],$boxes],
+  [&,[n(chunks3,2),$a,$ (as)],[n(chunks3,2),$b,$bs],[n(chunks3,2),$c,$cs],[n(merge_boxes,4),$ (as),$bs,$cs,$boxes1],[n(boxes,2),$rs,$boxes2],[n(append,3),$boxes1,$boxes2,$boxes]],
+  [a,b,c,rs,boxes,as,bs,cs,boxes1,boxes2]/0)
+]).
+
+:- assert_clauses(n(cell_at,3),[
+ clause([n(cell_at,3),[n(0,0)],[n('.',2),$dig,$0],$dig],
+  [&],
+  [dig,0]/1),
+ clause([n(cell_at,3),[n(s,1),$j],[n('.',2),$0,$row],$dig],
+  [n(cell_at,3),$j,$row,$dig],
+  [j,0,row,dig]/1)
+]).
+
+:- assert_clauses(n(choose_cell,7),[
+ clause([n(choose_cell,7),$band,$j,[n(0,0)],$above,$avail,$x,$rest],
+  [&,[n(delete,3),$x,$avail,$rest],[~,[n(conflicts,4),$band,$j,$x,$above]]],
+  [band,j,above,avail,x,rest]/0),
+ clause([n(choose_cell,7),$band,$j,[n(s,1),$k],$above,$avail,[n(s,1),$k],$rest],
+  [&,[n(delete,3),[n(s,1),$k],$avail,$rest],[~,[n(conflicts,4),$band,$j,[n(s,1),$k],$above]]],
+  [band,j,k,above,avail,rest]/0)
+]).
+
+:- assert_clauses(n(chunks3,2),[
+ clause([n(chunks3,2),[n([],0)],[n([],0)]],
+  [&],
+  []/0),
+ clause([n(chunks3,2),[n('.',2),$'_A',[n([],0)]],[n([],0)]],
+  [&],
+  ['_A']/0),
+ clause([n(chunks3,2),[n('.',2),$'_A',[n('.',2),$'_B',[n([],0)]]],[n([],0)]],
+  [&],
+  ['_A','_B']/0),
+ clause([n(chunks3,2),[n('.',2),$a,[n('.',2),$b,[n('.',2),$c,$rs]]],[n('.',2),[n('.',2),$a,[n('.',2),$b,[n('.',2),$c,[n([],0)]]]],$cs]],
+  [n(chunks3,2),$rs,$cs],
+  [a,b,c,rs,cs]/0)
+]).
+
+:- assert_clauses(n(col_conflict,3),[
+ clause([n(col_conflict,3),$j,$dig,[n('.',2),$row,$rows]],
+  [n(cell_at,3),$j,$row,$dig],
+  [j,dig,row,rows]/0),
+ clause([n(col_conflict,3),$j,$dig,[n('.',2),$row,$rows]],
+  [n(col_conflict,3),$j,$dig,$rows],
+  [j,dig,row,rows]/0)
+]).
+
+:- assert_clauses(n(conflicts,4),[
+ clause([n(conflicts,4),$band,$j,$dig,$above],
+  [n(col_conflict,3),$j,$dig,$above],
+  [band,j,dig,above]/0),
+ clause([n(conflicts,4),$band,$j,$dig,$above],
+  [n(box_conflict,4),$band,$j,$dig,$above],
+  [band,j,dig,above]/0)
+]).
+
+:- assert_clauses(n(digit,1),[
+ clause([n(digit,1),[n(0,0)]],
+  [&],
+  []/0),
+ clause([n(digit,1),[n(s,1),[n(0,0)]]],
+  [&],
+  []/0),
+ clause([n(digit,1),[n(s,1),[n(s,1),[n(0,0)]]]],
+  [&],
+  []/0),
+ clause([n(digit,1),[n(s,1),[n(s,1),[n(s,1),[n(0,0)]]]]],
+  [&],
+  []/0),
+ clause([n(digit,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(0,0)]]]]]],
+  [&],
+  []/0),
+ clause([n(digit,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(0,0)]]]]]]],
+  [&],
+  []/0),
+ clause([n(digit,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(0,0)]]]]]]]],
+  [&],
+  []/0),
+ clause([n(digit,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(0,0)]]]]]]]]],
+  [&],
+  []/0),
+ clause([n(digit,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(0,0)]]]]]]]]]],
+  [&],
+  []/0),
+ clause([n(digit,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(0,0)]]]]]]]]]]],
+  [&],
+  []/0)
+]).
+
+:- assert_clauses(n(digits,1),[
+ clause([n(digits,1),[n('.',2),[n(s,1),[n(0,0)]],[n('.',2),[n(s,1),[n(s,1),[n(0,0)]]],[n('.',2),[n(s,1),[n(s,1),[n(s,1),[n(0,0)]]]],[n('.',2),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(0,0)]]]]],[n('.',2),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(0,0)]]]]]],[n('.',2),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(0,0)]]]]]]],[n('.',2),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(0,0)]]]]]]]],[n('.',2),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(0,0)]]]]]]]]],[n('.',2),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(s,1),[n(0,0)]]]]]]]]]],[n([],0)]]]]]]]]]]],
+  [&],
+  []/0)
+]).
+
+:- assert_clauses(n(fill_row,6),[
+ clause([n(fill_row,6),$'_Band',$'_J',[n([],0)],$'_Above',$'_Avail',[n([],0)]],
+  [&],
+  ['_Band','_J','_Above','_Avail']/0),
+ clause([n(fill_row,6),$band,$j,[n('.',2),$c,$cs],$above,$avail,[n('.',2),$x,$xs]],
+  [&,[n(choose_cell,7),$band,$j,$c,$above,$avail,$x,$avail1],[n(fill_row,6),$band,[n(s,1),$j],$cs,$above,$avail1,$xs]],
+  [band,j,c,cs,above,avail,x,xs,avail1]/0)
+]).
+
+:- assert_clauses(n(heads,3),[
+ clause([n(heads,3),[n([],0)],[n([],0)],[n([],0)]],
+  [&],
+  []/0),
+ clause([n(heads,3),[n('.',2),[n('.',2),$x,$r],$rows],[n('.',2),$x,$xs],[n('.',2),$r,$rs]],
+  [n(heads,3),$rows,$xs,$rs],
+  [x,r,rows,xs,rs]/0)
+]).
+
+:- assert_clauses(n(merge_boxes,4),[
+ clause([n(merge_boxes,4),[n([],0)],[n([],0)],[n([],0)],[n([],0)]],
+  [&],
+  []/0),
+ clause([n(merge_boxes,4),[n('.',2),[n('.',2),$a1,[n('.',2),$a2,[n('.',2),$a3,[n([],0)]]]],$ (as)],[n('.',2),[n('.',2),$b1,[n('.',2),$b2,[n('.',2),$b3,[n([],0)]]]],$bs],[n('.',2),[n('.',2),$c1,[n('.',2),$c2,[n('.',2),$c3,[n([],0)]]]],$cs],[n('.',2),[n('.',2),$a1,[n('.',2),$a2,[n('.',2),$a3,[n('.',2),$b1,[n('.',2),$b2,[n('.',2),$b3,[n('.',2),$c1,[n('.',2),$c2,[n('.',2),$c3,[n([],0)]]]]]]]]]],$boxes]],
+  [n(merge_boxes,4),$ (as),$bs,$cs,$boxes],
+  [a1,a2,a3,as,b1,b2,b3,bs,c1,c2,c3,cs,boxes]/0)
+]).
+
+:- assert_clauses(n(next_band,2),[
+ clause([n(next_band,2),[n(0,0)],[n(s,1),[n(0,0)]]],
+  [&],
+  []/0),
+ clause([n(next_band,2),[n(s,1),[n(0,0)]],[n(s,1),[n(s,1),[n(0,0)]]]],
+  [&],
+  []/0),
+ clause([n(next_band,2),[n(s,1),[n(s,1),[n(0,0)]]],[n(0,0)]],
+  [&],
+  []/0)
+]).
+
+:- assert_clauses(n(perms_ok,2),[
+ clause([n(perms_ok,2),$'_D',[n([],0)]],
+  [&],
+  ['_D']/0),
+ clause([n(perms_ok,2),$d,[n('.',2),$l,$ls]],
+  [&,[n(permutation,2),$l,$d],[n(perms_ok,2),$d,$ls]],
+  [d,l,ls]/0)
+]).
+
+:- assert_clauses(n(row9,1),[
+ clause([n(row9,1),[n('.',2),$a,[n('.',2),$b,[n('.',2),$c,[n('.',2),$d,[n('.',2),$e,[n('.',2),$f,[n('.',2),$g,[n('.',2),$h,[n('.',2),$i,[n([],0)]]]]]]]]]]],
+  [&,[n(digit,1),$a],[n(digit,1),$b],[n(digit,1),$c],[n(digit,1),$d],[n(digit,1),$e],[n(digit,1),$f],[n(digit,1),$g],[n(digit,1),$h],[n(digit,1),$i]],
+  [a,b,c,d,e,f,g,h,i]/0)
+]).
+
+:- assert_clauses(n(solve_rows,5),[
+ clause([n(solve_rows,5),$'_Band',[n([],0)],$'_Above',$'_D',[n([],0)]],
+  [&],
+  ['_Band','_Above','_D']/0),
+ clause([n(solve_rows,5),$band,[n('.',2),$row,$rows],$above,$d,[n('.',2),$sRow,$sRows]],
+  [&,[n(fill_row,6),$band,[n(0,0)],$row,$above,$d,$sRow],[n(next_band,2),$band,$band1],[n(solve_rows,5),$band1,$rows,[n('.',2),$sRow,$above],$d,$sRows]],
+  [band,row,rows,above,d,sRow,sRows,band1]/0)
+]).
+
+:- assert_clauses(n(sudoku,2),[
+ clause([n(sudoku,2),$puzzle,$solution],
+  [&,[n(digits,1),$d],[n(solve_rows,5),[n(0,0)],$puzzle,[n([],0)],$d,$solution],[n(valid_board,2),$d,$solution]],
+  [puzzle,solution,d]/0)
+]).
+
+:- assert_clauses(n(transpose,2),[
+ clause([n(transpose,2),[n([],0)],[n([],0)]],
+  [&],
+  []/0),
+ clause([n(transpose,2),[n('.',2),[n([],0)],$0],[n([],0)]],
+  [&],
+  [0]/1),
+ clause([n(transpose,2),$rows,[n('.',2),$col,$cols]],
+  [&,[n(heads,3),$rows,$col,$tails],[n(transpose,2),$tails,$cols]],
+  [rows,col,cols,tails]/0)
+]).
+
+:- assert_clauses(n(valid_board,2),[
+ clause([n(valid_board,2),$d,$board],
+  [&,[n(perms_ok,2),$d,$board],[n(transpose,2),$board,$cols],[n(perms_ok,2),$d,$cols],[n(boxes,2),$board,$boxes],[n(perms_ok,2),$d,$boxes]],
+  [d,board,cols,boxes]/0)
+]).

@@ -1,0 +1,201 @@
+/* p98.pr - Formal proofs for P98: nonograms. */
+
+:- initialize.
+
+:- tex_file($(tmp)/p98).
+:- thm_file($(tmp)/p98).
+
+:- needs_gr($(tmp)/p98).
+:- needs_gr($(lib)/nat/nat).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/nat/nat).
+:- needs_thm($(lib)/list/list).
+
+/* ------------------------------------------------------------------ */
+/* 1. Binary rows                                                     */
+/* ------------------------------------------------------------------ */
+
+:- lemma(cell:termination,
+all c: terminates cell(?c),
+[terminates cell(?c) by completion]
+).
+
+:- lemma(binary_row:list,
+all [n,row]: succeeds binary_row(?n,?row) => succeeds list(?row),
+induction(
+ [all [n,row]: succeeds binary_row(?n,?row) => succeeds list(?row)],
+ [step([],
+   [],
+   [succeeds list([]) by completion],
+   succeeds list([])),
+  step([n,cell,cells],
+   [succeeds list(?cells),
+    succeeds cell(?cell),
+    succeeds binary_row(?n,?cells)],
+   [succeeds list([?cell|?cells]) by completion],
+   succeeds list([?cell|?cells]))])
+).
+
+:- lemma(binary_row:termination,
+all n: succeeds nat(?n) => (all row: terminates binary_row(?n,?row)),
+induction(
+ [all n: succeeds nat(?n) => (all row: terminates binary_row(?n,?row))],
+ [step([],
+   [],
+   [terminates binary_row(0,?row) by completion],
+   all row: terminates binary_row(0,?row)),
+  step([n],
+   [all row: terminates binary_row(?n,?row),
+    succeeds nat(?n)],
+   [terminates cell(?cell) by lemma(cell:termination),
+    terminates binary_row(?n,?cells),
+    terminates (cell(?cell) & binary_row(?n,?cells)),
+    all [cell,cells]: terminates (cell(?cell) & binary_row(?n,?cells)),
+    terminates binary_row(s(?n),?row) by completion],
+   all row: terminates binary_row(s(?n),?row))])
+).
+
+/* ------------------------------------------------------------------ */
+/* 2. Run-length checker                                              */
+/* ------------------------------------------------------------------ */
+
+:- lemma(runs:termination,
+all row: succeeds list(?row) =>
+ (all [acc,clues]: succeeds nat(?acc) => terminates runs(?row,?acc,?clues)),
+induction(
+ [all row: succeeds list(?row) =>
+   (all [acc,clues]: succeeds nat(?acc) => terminates runs(?row,?acc,?clues))],
+ [step([],
+   [],
+   [assume(succeeds nat(?acc),
+     [terminates runs([],?acc,?clues) by completion],
+     terminates runs([],?acc,?clues))],
+   all [acc,clues]: succeeds nat(?acc) => terminates runs([],?acc,?clues)),
+  step([cell,row],
+   [all [acc0,clues0]: succeeds nat(?acc0) => terminates runs(?row,?acc0,?clues0),
+    succeeds list(?row)],
+   [assume(succeeds nat(?acc),
+     [succeeds nat(0) by completion,
+      succeeds nat(s(?acc)) by completion,
+      all [acc0,clues0]: succeeds nat(?acc0) => terminates runs(?row,?acc0,?clues0),
+      terminates runs(?row,0,?clues),
+      terminates runs(?row,s(?acc),?clues),
+      terminates runs([?cell|?row],?acc,?clues) by completion],
+     terminates runs([?cell|?row],?acc,?clues))],
+   all [acc,clues]: succeeds nat(?acc) =>
+     terminates runs([?cell|?row],?acc,?clues))])
+).
+
+:- lemma(run_lengths:termination,
+all [row,clues]: succeeds list(?row) => terminates run_lengths(?row,?clues),
+assume(succeeds list(?row),
+ [succeeds nat(0) by completion,
+  terminates runs(?row,0,?clues) by lemma(runs:termination),
+  terminates run_lengths(?row,?clues) by completion],
+ terminates run_lengths(?row,?clues))
+).
+
+/* ------------------------------------------------------------------ */
+/* 3. Column construction and clue matching                           */
+/* ------------------------------------------------------------------ */
+
+:- lemma(heads:termination,
+all rows: succeeds list(?rows) =>
+ (all [cols,tails]: terminates heads(?rows,?cols,?tails)),
+induction(
+ [all rows: succeeds list(?rows) =>
+   (all [cols,tails]: terminates heads(?rows,?cols,?tails))],
+ [step([],
+   [],
+   [terminates heads([],?cols,?tails) by completion],
+   all [cols,tails]: terminates heads([],?cols,?tails)),
+  step([x,rows],
+   [all [cols0,tails0]: terminates heads(?rows,?cols0,?tails0),
+    succeeds list(?rows)],
+   [all [cols0,tails0]: terminates heads(?rows,?cols0,?tails0),
+    terminates heads(?rows,?cols0,?tails0),
+    terminates heads([?x|?rows],?cols,?tails) by completion],
+   all [cols,tails]: terminates heads([?x|?rows],?cols,?tails))])
+).
+
+:- lemma(match_columns:step,
+all [clue,clues,col,cols]:
+ succeeds match_columns([?clue|?clues],[?col|?cols]) =>
+ (succeeds run_lengths(?col,?clue) & succeeds match_columns(?clues,?cols)),
+assume(succeeds match_columns([?clue|?clues],[?col|?cols]),
+ [def succeeds match_columns([?clue|?clues],[?col|?cols]) by completion],
+ succeeds run_lengths(?col,?clue) & succeeds match_columns(?clues,?cols))
+).
+
+/* ------------------------------------------------------------------ */
+/* 4. Row construction                                                */
+/* ------------------------------------------------------------------ */
+
+:- lemma(row_candidate:termination,
+all [n,clue,row]: succeeds nat(?n) => terminates row_candidate(?n,?clue,?row),
+assume(succeeds nat(?n),
+ [terminates binary_row(?n,?row) by lemma(binary_row:termination),
+  assume(succeeds binary_row(?n,?row),
+   [succeeds list(?row) by lemma(binary_row:list),
+    terminates run_lengths(?row,?clue) by lemma(run_lengths:termination)],
+   terminates run_lengths(?row,?clue)),
+  terminates (binary_row(?n,?row) & run_lengths(?row,?clue)),
+  terminates row_candidate(?n,?clue,?row) by completion],
+ terminates row_candidate(?n,?clue,?row))
+).
+
+:- lemma(build_rows:termination,
+all [n,clues,grid]:
+ succeeds nat(?n) & succeeds list(?clues) => terminates build_rows(?n,?clues,?grid),
+[induction(
+ [all clues: succeeds list(?clues) =>
+   (all [n,grid]: succeeds nat(?n) => terminates build_rows(?n,?clues,?grid))],
+ [step([],
+   [],
+   [assume(succeeds nat(?n),
+     [terminates build_rows(?n,[],?grid) by completion],
+     terminates build_rows(?n,[],?grid))],
+   all [n,grid]: succeeds nat(?n) => terminates build_rows(?n,[],?grid)),
+  step([clue,clues],
+   [all [n0,grid0]: succeeds nat(?n0) => terminates build_rows(?n0,?clues,?grid0),
+    succeeds list(?clues)],
+   [assume(succeeds nat(?n),
+     [terminates row_candidate(?n,?clue,?row) by lemma(row_candidate:termination),
+      assume(succeeds row_candidate(?n,?clue,?row),
+       [all [n0,grid0]: succeeds nat(?n0) => terminates build_rows(?n0,?clues,?grid0),
+        succeeds nat(?n),
+        terminates build_rows(?n,?clues,?rows)],
+       terminates build_rows(?n,?clues,?rows)),
+      terminates (row_candidate(?n,?clue,?row) & build_rows(?n,?clues,?rows)),
+      all [row,rows]: terminates
+        (row_candidate(?n,?clue,?row) & build_rows(?n,?clues,?rows)),
+      terminates build_rows(?n,[?clue|?clues],?grid) by completion],
+     terminates build_rows(?n,[?clue|?clues],?grid))],
+   all [n,grid]: succeeds nat(?n) =>
+     terminates build_rows(?n,[?clue|?clues],?grid))]),
+ assume(succeeds nat(?n) & succeeds list(?clues),
+  [succeeds list(?clues),
+   all [n0,grid0]: succeeds nat(?n0) => terminates build_rows(?n0,?clues,?grid0),
+   terminates build_rows(?n,?clues,?grid)],
+  terminates build_rows(?n,?clues,?grid))]
+).
+
+/* ------------------------------------------------------------------ */
+/* 5. Solver decomposition                                            */
+/* ------------------------------------------------------------------ */
+
+:- lemma(nonogram:search,
+all [n,rc,cc,g]: succeeds nonogram(?n,?rc,?cc,?g) =>
+ (ex cols:
+   succeeds build_rows(?n,?rc,?g) &
+   succeeds columns(?g,?cols) &
+   succeeds match_columns(?cc,?cols)),
+assume(succeeds nonogram(?n,?rc,?cc,?g),
+ [def succeeds nonogram(?n,?rc,?cc,?g) by completion],
+ (ex cols:
+   succeeds build_rows(?n,?rc,?g) &
+   succeeds columns(?g,?cols) &
+   succeeds match_columns(?cc,?cols)))
+).
+
+:- bye(p98).

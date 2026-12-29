@@ -2204,3 +2204,98 @@ predicate: completion gives `N = s(N0)`, `N0 = NL @+ NR`, the IHs give
 chains are accepted as one equality formula once every link is in context
 (nat.pr's style); as separate steps LPTP does not always chain them, so
 state the final chain explicitly.
+
+## 17. P90-P99 tips (search, negation, accumulators)
+
+### Library `delete/3` must stay unguarded in output-selection mode
+
+The LPTP/list library defines:
+
+```prolog
+delete(X, [X|L], L).
+delete(X, [Y|L], [Y|L1]) :- delete(X, L, L1).
+```
+
+Do **not** add `\+ X = Y` to the recursive clause when `X` is an output
+(as in `permutation/2`, queens, graph subset selection, or crossword site
+selection).  With `X` unbound, `\+ X = Y` fails after the head clause, so
+only the first list element can ever be selected.  The guard is only
+appropriate for a mode where the deleted element is already ground.
+
+### Do not state `terminates (~ P)` as a standalone step
+
+Even with `terminates P` and all required `gr(...)` facts in context, an
+explicit proof step `terminates (~ P)` can be rejected as an incorrect
+derivation.  State the groundness facts and `terminates P`, then state
+the whole conjunction, e.g.
+
+```prolog
+terminates P(...),
+terminates (~ P(...) & Q(...))
+```
+
+LPTP expands the negation internally while applying the conjunction
+termination rule.
+
+### Put the recursively consumed list first
+
+For a helper such as `no_attack(Q,D,Rs)`, reorder it to
+`no_attack(Rs,Q,D)` so the inducted list is the first argument.  The
+`step(Vars,...)` variable list is matched positionally against the `.gr`
+clause variable list; leading accumulator/input variables can make a
+short `[r,rs]` step bind the wrong clause variables.
+
+### Induction with an extra outer type guard needs a wrap-up
+
+If the induction schema is `list(L) => (Type(L) => P(L))` but the lemma
+formula is `Type(L) => P(L)`, use the two-part proof:
+
+```prolog
+[induction([...], [step(...), ...]),
+ assume(Type(?l),
+   [succeeds list(?l) by lemma(...),
+    ...induction conclusion...,
+    P(?l)],
+   P(?l))]
+```
+
+A bare `induction(...)` proves the outer `list` form, not the lemma's
+curried type form.
+
+### Custom list-element invariants
+
+`list(Cols)` only types the outer list.  When every element must itself
+be a list (columns, rows, edge lists), add a small specification
+predicate such as:
+
+```prolog
+cols_type([]).
+cols_type([C|Cs]) :- list(C), cols_type(Cs).
+```
+
+Induct on the outer list and unfold `cols_type([C|Cs])` to obtain
+`list(C)` and `cols_type(Cs)`.
+
+### Accumulator output must not be built twice
+
+If a recursive predicate carries an accumulator `Acc`, the base clause
+unifies the final output with `Acc`; the recursive clause should pass the
+output variable through unchanged and pass the extended accumulator in
+the recursive call.  Prepending again in the recursive head duplicates
+every accumulated item.
+
+### Regenerating `.gr` files
+
+When the standalone `.pl` repeats library predicates at the bottom,
+extract only the user predicates to a scratch file before running
+`compile_gr/1`:
+
+```bash
+cd /home/TRyan/Documents/HEI/ALT/LPTP
+printf "compile_gr('tmp/pXXcore').\nhalt.\n" |
+  swipl --traditional bin/lptp.qlf
+```
+
+Then copy `tmp/pXXcore.gr` to `Problems/PXX/pXX.gr`.  This avoids
+duplicate `assert_clauses` for `nat`, `list`, `append`, `delete`, or
+`permutation`.

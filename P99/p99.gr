@@ -1,0 +1,276 @@
+
+:- assert_clauses(n(blank,1),[
+ clause([n(blank,1),[n('.',0)]],
+  [&],
+  []/0)
+]).
+
+:- assert_clauses(n(cell_at,3),[
+ clause([n(cell_at,3),[n(pos,2),$r,$c],$grid,$ch],
+  [&,[n(row_at,3),$r,$grid,$row],[n(col_at,3),$c,$row,$ch]],
+  [r,c,grid,ch,row]/0)
+]).
+
+:- assert_clauses(n(col_at,3),[
+ clause([n(col_at,3),[n(0,0)],[n('.',2),$ch,$cs],$ch],
+  [&],
+  [ch,cs]/0),
+ clause([n(col_at,3),[n(s,1),$c],[n('.',2),$'_Old',$cs],$ch],
+  [n(col_at,3),$c,$cs,$ch],
+  [c,'_Old',cs,ch]/0)
+]).
+
+:- assert_clauses(n(col_sites,3),[
+ clause([n(col_sites,3),$c,[n([],0)],[n([],0)]],
+  [&],
+  [c]/0),
+ clause([n(col_sites,3),$c,[n('.',2),$col,$cols],$sites],
+  [&,[n(scan,4),[n(v,0)],$c,$col,$s],[n(col_sites,3),[n(s,1),$c],$cols,$more],[n(append,3),$s,$more,$sites]],
+  [c,col,cols,sites,s,more]/0)
+]).
+
+:- assert_clauses(n(column_heads,3),[
+ clause([n(column_heads,3),[n([],0)],[n([],0)],[n([],0)]],
+  [&],
+  []/0),
+ clause([n(column_heads,3),[n('.',2),[n('.',2),$c,$cs],$rows],[n('.',2),$c,$hs],[n('.',2),$cs,$ts]],
+  [n(column_heads,3),$rows,$hs,$ts],
+  [c,cs,rows,hs,ts]/0)
+]).
+
+:- assert_clauses(n(columns,2),[
+ clause([n(columns,2),[n([],0)],[n([],0)]],
+  [&],
+  []/0),
+ clause([n(columns,2),[n('.',2),$row,$rows],$cols],
+  [&,[n(my_length,2),$row,$n],[n(columns_of,3),$n,[n('.',2),$row,$rows],$cols]],
+  [row,rows,cols,n]/0)
+]).
+
+:- assert_clauses(n(columns_of,3),[
+ clause([n(columns_of,3),[n(0,0)],$rows,[n([],0)]],
+  [&],
+  [rows]/0),
+ clause([n(columns_of,3),[n(s,1),$n],$rows,[n('.',2),$col,$cols]],
+  [&,[n(column_heads,3),$rows,$col,$tails],[n(columns_of,3),$n,$tails,$cols]],
+  [n,rows,col,cols,tails]/0)
+]).
+
+:- assert_clauses(n(compat,2),[
+ clause([n(compat,2),[n('.',0)],$ch],
+  [&],
+  [ch]/0),
+ clause([n(compat,2),$ch,$ch],
+  [&],
+  [ch]/0)
+]).
+
+:- assert_clauses(n(emit_run,5),[
+ clause([n(emit_run,5),$dir,$fixed,[n([],0)],$sites,$sites],
+  [&],
+  [dir,fixed,sites]/0),
+ clause([n(emit_run,5),$dir,$fixed,[n('.',2),$x,[n([],0)]],$sites,$sites],
+  [&],
+  [dir,fixed,x,sites]/0),
+ clause([n(emit_run,5),$dir,$fixed,[n('.',2),[n(ic,2),$i1,$c1],[n('.',2),[n(ic,2),$i2,$c2],$rest]],$sites0,[n('.',2),$site,$sites0]],
+  [n(make_site,6),$dir,$fixed,[n('.',2),[n(ic,2),$i1,$c1],[n('.',2),[n(ic,2),$i2,$c2],$rest]],[n([],0)],[n([],0)],$site],
+  [dir,fixed,i1,c1,i2,c2,rest,sites0,site]/0)
+]).
+
+:- assert_clauses(n(index_cells,3),[
+ clause([n(index_cells,3),[n([],0)],$i,[n([],0)]],
+  [&],
+  [i]/0),
+ clause([n(index_cells,3),[n('.',2),$c,$cs],$i,[n('.',2),[n(ic,2),$i,$c],$iC]],
+  [n(index_cells,3),$cs,[n(s,1),$i],$iC],
+  [c,cs,i,iC]/0)
+]).
+
+:- assert_clauses(n(letter,1),[
+ clause([n(letter,1),$c],
+  [&,[~,[n(blank,1),$c]],[~,[n(wall,1),$c]]],
+  [c]/0)
+]).
+
+:- assert_clauses(n(letters,1),[
+ clause([n(letters,1),[n([],0)]],
+  [&],
+  []/0),
+ clause([n(letters,1),[n('.',2),$c,$cs]],
+  [&,[n(letter,1),$c],[n(letters,1),$cs]],
+  [c,cs]/0)
+]).
+
+:- assert_clauses(n(long_word,1),[
+ clause([n(long_word,1),[n('.',2),$x,[n('.',2),$y,$z]]],
+  [&],
+  [x,y,z]/0)
+]).
+
+:- assert_clauses(n(make_site,6),[
+ clause([n(make_site,6),[n(h,0)],$r,[n([],0)],$pos,$tmpl,[n(site,2),$pos,$tmpl]],
+  [&],
+  [r,pos,tmpl]/0),
+ clause([n(make_site,6),[n(h,0)],$r,[n('.',2),[n(ic,2),$i,$c],$rest],$pos,$tmpl,$site],
+  [n(make_site,6),[n(h,0)],$r,$rest,[n('.',2),[n(pos,2),$r,$i],$pos],[n('.',2),$c,$tmpl],$site],
+  [r,i,c,rest,pos,tmpl,site]/0),
+ clause([n(make_site,6),[n(v,0)],$col,[n([],0)],$pos,$tmpl,[n(site,2),$pos,$tmpl]],
+  [&],
+  [col,pos,tmpl]/0),
+ clause([n(make_site,6),[n(v,0)],$col,[n('.',2),[n(ic,2),$i,$ch],$rest],$pos,$tmpl,$site],
+  [n(make_site,6),[n(v,0)],$col,$rest,[n('.',2),[n(pos,2),$i,$col],$pos],[n('.',2),$ch,$tmpl],$site],
+  [col,i,ch,rest,pos,tmpl,site]/0)
+]).
+
+:- assert_clauses(n(match,2),[
+ clause([n(match,2),[n([],0)],[n([],0)]],
+  [&],
+  []/0),
+ clause([n(match,2),[n('.',2),$ch,$ws],[n('.',2),[n('.',0)],$ts]],
+  [&,[n(letter,1),$ch],[n(match,2),$ws,$ts]],
+  [ch,ws,ts]/0),
+ clause([n(match,2),[n('.',2),$ch,$ws],[n('.',2),$ch,$ts]],
+  [&,[n(letter,1),$ch],[n(match,2),$ws,$ts]],
+  [ch,ws,ts]/0)
+]).
+
+:- assert_clauses(n(my_length,2),[
+ clause([n(my_length,2),[n([],0)],[n(0,0)]],
+  [&],
+  []/0),
+ clause([n(my_length,2),[n('.',2),$x,$l],[n(s,1),$n]],
+  [n(my_length,2),$l,$n],
+  [x,l,n]/0)
+]).
+
+:- assert_clauses(n(place,4),[
+ clause([n(place,4),$word,[n(site,2),$positions,$template],$grid,$newGrid],
+  [&,[n(match,2),$word,$template],[n(write_word,4),$word,$positions,$grid,$newGrid]],
+  [word,positions,template,grid,newGrid]/0)
+]).
+
+:- assert_clauses(n(rectangular,1),[
+ clause([n(rectangular,1),[n([],0)]],
+  [&],
+  []/0),
+ clause([n(rectangular,1),[n('.',2),$row,$rows]],
+  [&,[n(my_length,2),$row,$n],[n(rows_width,2),$n,$rows]],
+  [row,rows,n]/0)
+]).
+
+:- assert_clauses(n(row_at,3),[
+ clause([n(row_at,3),[n(0,0)],[n('.',2),$row,$rows],$row],
+  [&],
+  [row,rows]/0),
+ clause([n(row_at,3),[n(s,1),$r],[n('.',2),$row,$rows],$ch],
+  [n(row_at,3),$r,$rows,$ch],
+  [r,row,rows,ch]/0)
+]).
+
+:- assert_clauses(n(row_sites,3),[
+ clause([n(row_sites,3),$r,[n([],0)],[n([],0)]],
+  [&],
+  [r]/0),
+ clause([n(row_sites,3),$r,[n('.',2),$row,$rows],$sites],
+  [&,[n(scan,4),[n(h,0)],$r,$row,$s],[n(row_sites,3),[n(s,1),$r],$rows,$more],[n(append,3),$s,$more,$sites]],
+  [r,row,rows,sites,s,more]/0)
+]).
+
+:- assert_clauses(n(rows_width,2),[
+ clause([n(rows_width,2),$n,[n([],0)]],
+  [&],
+  [n]/0),
+ clause([n(rows_width,2),$n,[n('.',2),$row,$rows]],
+  [&,[n(my_length,2),$row,$n],[n(rows_width,2),$n,$rows]],
+  [n,row,rows]/0)
+]).
+
+:- assert_clauses(n(scan,4),[
+ clause([n(scan,4),$dir,$fixed,$cells,$sites],
+  [&,[n(index_cells,3),$cells,[n(0,0)],$iC],[n(scan_acc,5),$dir,$fixed,$iC,[n([],0)],$sites]],
+  [dir,fixed,cells,sites,iC]/0)
+]).
+
+:- assert_clauses(n(scan_acc,5),[
+ clause([n(scan_acc,5),$dir,$fixed,[n([],0)],$rev,$sites],
+  [n(emit_run,5),$dir,$fixed,$rev,[n([],0)],$sites],
+  [dir,fixed,rev,sites]/0),
+ clause([n(scan_acc,5),$dir,$fixed,[n('.',2),[n(ic,2),$i,$c],$iC],$rev,$sites],
+  [&,[n(wall,1),$c],[n(scan_acc,5),$dir,$fixed,$iC,[n([],0)],$sites0],[n(emit_run,5),$dir,$fixed,$rev,$sites0,$sites]],
+  [dir,fixed,i,c,iC,rev,sites,sites0]/0),
+ clause([n(scan_acc,5),$dir,$fixed,[n('.',2),[n(ic,2),$i,$c],$iC],$rev,$sites],
+  [&,[~,[n(wall,1),$c]],[n(scan_acc,5),$dir,$fixed,$iC,[n('.',2),[n(ic,2),$i,$c],$rev],$sites]],
+  [dir,fixed,i,c,iC,rev,sites]/0)
+]).
+
+:- assert_clauses(n(sites,2),[
+ clause([n(sites,2),$grid,$sites],
+  [&,[n(row_sites,3),[n(0,0)],$grid,$hS],[n(columns,2),$grid,$cols],[n(col_sites,3),[n(0,0)],$cols,$vS],[n(append,3),$hS,$vS,$sites]],
+  [grid,sites,hS,cols,vS]/0)
+]).
+
+:- assert_clauses(n(solve,3),[
+ clause([n(solve,3),$words,$grid,[n(solution,2),$finalGrid,$placements]],
+  [&,[n(sites,2),$grid,$sites],[n(solve_acc,6),$words,$sites,$grid,[n([],0)],$finalGrid,$placements]],
+  [words,grid,finalGrid,placements,sites]/0)
+]).
+
+:- assert_clauses(n(solve_acc,6),[
+ clause([n(solve_acc,6),[n([],0)],[n([],0)],$grid,$acc,$grid,$acc],
+  [&],
+  [grid,acc]/0),
+ clause([n(solve_acc,6),[n('.',2),$w,$ws],$sites,$grid,$acc,$finalGrid,$placements],
+  [&,[n(delete,3),$site,$sites,$sites1],[n(place,4),$w,$site,$grid,$grid1],[n(solve_acc,6),$ws,$sites1,$grid1,[n('.',2),[n(placed,2),$w,$site],$acc],$finalGrid,$placements]],
+  [w,ws,sites,grid,acc,finalGrid,placements,site,sites1,grid1]/0)
+]).
+
+:- assert_clauses(n(update_cell,4),[
+ clause([n(update_cell,4),[n(pos,2),$r,$c],$ch,$grid,$newGrid],
+  [n(update_row,5),$r,$c,$ch,$grid,$newGrid],
+  [r,c,ch,grid,newGrid]/0)
+]).
+
+:- assert_clauses(n(update_col,4),[
+ clause([n(update_col,4),[n(0,0)],$ch,[n('.',2),$old,$cs],[n('.',2),$ch,$cs]],
+  [&],
+  [ch,old,cs]/0),
+ clause([n(update_col,4),[n(s,1),$c],$ch,[n('.',2),$old,$cs],[n('.',2),$old,$newCs]],
+  [n(update_col,4),$c,$ch,$cs,$newCs],
+  [c,ch,old,cs,newCs]/0)
+]).
+
+:- assert_clauses(n(update_row,5),[
+ clause([n(update_row,5),[n(0,0)],$c,$ch,[n('.',2),$row,$rows],[n('.',2),$newRow,$rows]],
+  [n(update_col,4),$c,$ch,$row,$newRow],
+  [c,ch,row,rows,newRow]/0),
+ clause([n(update_row,5),[n(s,1),$r],$c,$ch,[n('.',2),$row,$rows],[n('.',2),$row,$newRows]],
+  [n(update_row,5),$r,$c,$ch,$rows,$newRows],
+  [r,c,ch,row,rows,newRows]/0)
+]).
+
+:- assert_clauses(n(wall,1),[
+ clause([n(wall,1),[n(#,0)]],
+  [&],
+  []/0)
+]).
+
+:- assert_clauses(n(word,1),[
+ clause([n(word,1),$w],
+  [&,[n(long_word,1),$w],[n(letters,1),$w]],
+  [w]/0)
+]).
+
+:- assert_clauses(n(write_cell,4),[
+ clause([n(write_cell,4),$pos,$ch,$grid,$newGrid],
+  [&,[n(letter,1),$ch],[n(cell_at,3),$pos,$grid,$old],[n(compat,2),$old,$ch],[n(update_cell,4),$pos,$ch,$grid,$newGrid]],
+  [pos,ch,grid,newGrid,old]/0)
+]).
+
+:- assert_clauses(n(write_word,4),[
+ clause([n(write_word,4),[n([],0)],[n([],0)],$grid,$grid],
+  [&],
+  [grid]/0),
+ clause([n(write_word,4),[n('.',2),$ch,$ws],[n('.',2),$pos,$ps],$grid,$newGrid],
+  [&,[n(write_cell,4),$pos,$ch,$grid,$grid1],[n(write_word,4),$ws,$ps,$grid1,$newGrid]],
+  [ch,ws,pos,ps,grid,newGrid,grid1]/0)
+]).

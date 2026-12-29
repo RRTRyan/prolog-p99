@@ -1,0 +1,244 @@
+/* p93.pr - Formal proofs for P93: an arithmetic puzzle.
+   The program represents signed integers as i(P,N)=P-N and enumerates
+   parenthesized expressions over the input prefix.  This file verifies
+   the basic data types, arithmetic helper termination, list splitting,
+   and the exact decomposition of a successful equation/2 answer. */
+
+:- initialize.
+
+:- tex_file($(tmp)/p93).
+:- thm_file($(tmp)/p93).
+
+:- needs_gr($(tmp)/p93).
+:- needs_gr($(lib)/nat/nat).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/nat/nat).
+:- needs_thm($(lib)/list/list).
+
+/* ------------------------------------------------------------------ */
+/* 1. Signed integers                                                 */
+/* ------------------------------------------------------------------ */
+
+:- lemma(sint:types,
+all i: succeeds sint(?i) =>
+ (ex [p,n]: ?i = i(?p,?n) & succeeds nat(?p) & succeeds nat(?n)),
+assume(succeeds sint(?i),
+ [def succeeds sint(?i) by completion],
+ (ex [p,n]: ?i = i(?p,?n) & succeeds nat(?p) & succeeds nat(?n)))
+).
+
+:- lemma(sint:ground,
+all i: succeeds sint(?i) => gr(?i),
+assume(succeeds sint(?i),
+ [def succeeds sint(?i) by completion,
+  ex [p,n]: ?i = i(?p,?n) & succeeds nat(?p) & succeeds nat(?n),
+  exist([p,n],
+   ?i = i(?p,?n) & succeeds nat(?p) & succeeds nat(?n),
+   [gr(?p) by lemma(nat:ground),
+    gr(?n) by lemma(nat:ground),
+    gr(i(?p,?n)),
+    ?i = i(?p,?n),
+    gr(?i)],
+   gr(?i))],
+ gr(?i))
+).
+
+:- lemma(sint:termination,
+all [p,n]: succeeds nat(?p) & succeeds nat(?n) =>
+ terminates sint(i(?p,?n)),
+assume(succeeds nat(?p) & succeeds nat(?n),
+ [terminates nat(?p) by lemma(nat:termination),
+  terminates nat(?n) by lemma(nat:termination),
+  terminates (nat(?p) & nat(?n)),
+  terminates sint(i(?p,?n)) by completion],
+ terminates sint(i(?p,?n)))
+).
+
+/* ------------------------------------------------------------------ */
+/* 2. Finite operator table and nonempty lists                        */
+/* ------------------------------------------------------------------ */
+
+:- lemma(op_choice:termination,
+all s: terminates op_choice(?s),
+[terminates op_choice(?s) by completion]
+).
+
+:- lemma(nonempty:termination,
+all l: succeeds list(?l) => terminates nonempty(?l),
+induction(
+ [all l: succeeds list(?l) => terminates nonempty(?l)],
+ [step([],
+   [],
+   [terminates nonempty([]) by completion],
+   terminates nonempty([])),
+  step([x,l],
+   [terminates nonempty(?l),
+    succeeds list(?l)],
+   [terminates nonempty([?x|?l]) by completion],
+   terminates nonempty([?x|?l]))])
+).
+
+/* ------------------------------------------------------------------ */
+/* 3. split_last/3: the prefix followed by the final element         */
+/* ------------------------------------------------------------------ */
+
+:- lemma(split_last:append,
+all [ns,ps,last]: succeeds split_last(?ns,?ps,?last) =>
+ succeeds append(?ps,[?last],?ns),
+induction(
+ [all [ns,ps,last]: succeeds split_last(?ns,?ps,?last) =>
+   succeeds append(?ps,[?last],?ns)],
+ [step([x],
+   [],
+   [succeeds append([],[?x],[?x]) by completion],
+   succeeds append([],[?x],[?x])),
+  step([x,xs,ps,last],
+   [succeeds append(?ps,[?last],?xs),
+    succeeds nonempty(?xs),
+    succeeds split_last(?xs,?ps,?last)],
+   [succeeds append([?x|?ps],[?last],[?x|?xs]) by completion],
+   succeeds append([?x|?ps],[?last],[?x|?xs]))])
+).
+
+:- lemma(split_last:termination,
+all ns: succeeds list(?ns) =>
+ (all [ps,last]: terminates split_last(?ns,?ps,?last)),
+induction(
+ [all ns: succeeds list(?ns) =>
+   (all [ps,last]: terminates split_last(?ns,?ps,?last))],
+ [step([],
+   [],
+   [terminates split_last([],?ps,?last) by completion],
+   all [ps,last]: terminates split_last([],?ps,?last)),
+  step([x,xs],
+   [all [ps0,last0]: terminates split_last(?xs,?ps0,?last0),
+    succeeds list(?xs)],
+   [terminates nonempty(?xs) by lemma(nonempty:termination),
+    assume(succeeds nonempty(?xs),
+     [all [ps0,last0]: terminates split_last(?xs,?ps0,?last0),
+      terminates split_last(?xs,?ps0,?last0),
+      terminates (nonempty(?xs) & split_last(?xs,?ps0,?last0))],
+     terminates (nonempty(?xs) & split_last(?xs,?ps0,?last0))),
+    all [ps0,last0]: terminates (nonempty(?xs) & split_last(?xs,?ps0,?last0)),
+    terminates split_last([?x|?xs],?ps,?last) by completion],
+   all [ps,last]: terminates split_last([?x|?xs],?ps,?last))])
+).
+
+/* ------------------------------------------------------------------ */
+/* 4. split/3: two nonempty append pieces                             */
+/* ------------------------------------------------------------------ */
+
+:- lemma(split:append,
+all [ns,l,r]: succeeds split(?ns,?l,?r) => succeeds append(?l,?r,?ns),
+assume(succeeds split(?ns,?l,?r),
+ [def succeeds split(?ns,?l,?r) by completion],
+ succeeds append(?l,?r,?ns))
+).
+
+:- lemma(split:termination,
+all ns: succeeds list(?ns) => (all [l,r]: terminates split(?ns,?l,?r)),
+assume(succeeds list(?ns),
+ [terminates append(?l,?r,?ns) by lemma(append:termination:2),
+  assume(succeeds append(?l,?r,?ns),
+   [succeeds list(?l) by lemma(append:types:1),
+    succeeds list(?r) by lemma(append:types:3),
+    terminates nonempty(?l) by lemma(nonempty:termination),
+    assume(succeeds nonempty(?l),
+     [terminates nonempty(?r) by lemma(nonempty:termination),
+      assume(succeeds nonempty(?r),
+       [terminates (append(?l,?r,?ns) & nonempty(?l) & nonempty(?r))],
+       terminates (append(?l,?r,?ns) & nonempty(?l) & nonempty(?r)))],
+     terminates (append(?l,?r,?ns) & nonempty(?l) & nonempty(?r)))],
+   terminates (append(?l,?r,?ns) & nonempty(?l) & nonempty(?r))),
+  all [l,r]: terminates (append(?l,?r,?ns) & nonempty(?l) & nonempty(?r)),
+  terminates split(?ns,?l,?r) by completion],
+ all [l,r]: terminates split(?ns,?l,?r))
+).
+
+/* ------------------------------------------------------------------ */
+/* 5. Basic signed arithmetic termination                             */
+/* ------------------------------------------------------------------ */
+
+:- lemma(ineg:termination,
+all [a,b]: terminates ineg(?a,?b),
+[terminates ineg(?a,?b) by completion]
+).
+
+:- lemma(ieq:termination,
+all [p1,n1,p2,n2]:
+ succeeds nat(?p1) & succeeds nat(?n1) & succeeds nat(?p2) & succeeds nat(?n2) =>
+ terminates ieq(i(?p1,?n1),i(?p2,?n2)),
+assume(succeeds nat(?p1) & succeeds nat(?n1) & succeeds nat(?p2) & succeeds nat(?n2),
+ [terminates plus(?p1,?n2,?s) by lemma(plus:termination:1),
+  assume(succeeds plus(?p1,?n2,?s),
+   [terminates plus(?p2,?n1,?s) by lemma(plus:termination:1)],
+   terminates plus(?p2,?n1,?s)),
+  terminates (plus(?p1,?n2,?s) & plus(?p2,?n1,?s)),
+  all s: terminates (plus(?p1,?n2,?s) & plus(?p2,?n1,?s)),
+  terminates ieq(i(?p1,?n1),i(?p2,?n2)) by completion],
+ terminates ieq(i(?p1,?n1),i(?p2,?n2)))
+).
+
+:- lemma(iadd:termination,
+all [p1,n1,p2,n2,p,n]:
+ succeeds nat(?p1) & succeeds nat(?n1) & succeeds nat(?p2) & succeeds nat(?n2) =>
+ terminates iadd(i(?p1,?n1),i(?p2,?n2),i(?p,?n)),
+assume(succeeds nat(?p1) & succeeds nat(?n1) & succeeds nat(?p2) & succeeds nat(?n2),
+ [terminates plus(?p1,?p2,?p) by lemma(plus:termination:1),
+  assume(succeeds plus(?p1,?p2,?p),
+   [terminates plus(?n1,?n2,?n) by lemma(plus:termination:1)],
+   terminates plus(?n1,?n2,?n)),
+  terminates (plus(?p1,?p2,?p) & plus(?n1,?n2,?n)),
+  terminates iadd(i(?p1,?n1),i(?p2,?n2),i(?p,?n)) by completion],
+ terminates iadd(i(?p1,?n1),i(?p2,?n2),i(?p,?n)))
+).
+
+/* ------------------------------------------------------------------ */
+/* 6. Equation answers expose all four semantic stages                */
+/* ------------------------------------------------------------------ */
+
+:- lemma(equation_last:search,
+all [ns,eq]: succeeds equation_last(?ns,?eq) =>
+ (ex [e,last,prefix,v]:
+   ?eq = eq(?e,?last) &
+   succeeds split_last(?ns,?prefix,?last) &
+   succeeds exprs(?prefix,?e) &
+   succeeds ieval(?e,?v) &
+   succeeds ieq(?v,?last)),
+assume(succeeds equation_last(?ns,?eq),
+ [def succeeds equation_last(?ns,?eq) by completion],
+ (ex [e,last,prefix,v]:
+   ?eq = eq(?e,?last) &
+   succeeds split_last(?ns,?prefix,?last) &
+   succeeds exprs(?prefix,?e) &
+   succeeds ieval(?e,?v) &
+   succeeds ieq(?v,?last)))
+).
+
+:- lemma(equation_first:search,
+all [ns,eq]: succeeds equation_first(?ns,?eq) =>
+ (ex [first,e,rest,v]:
+   ?eq = eq(?first,?e) &
+   succeeds split_first(?ns,?first,?rest) &
+   succeeds exprs(?rest,?e) &
+   succeeds ieval(?e,?v) &
+   succeeds ieq(?v,?first)),
+assume(succeeds equation_first(?ns,?eq),
+ [def succeeds equation_first(?ns,?eq) by completion],
+ (ex [first,e,rest,v]:
+   ?eq = eq(?first,?e) &
+   succeeds split_first(?ns,?first,?rest) &
+   succeeds exprs(?rest,?e) &
+   succeeds ieval(?e,?v) &
+   succeeds ieq(?v,?first)))
+).
+
+:- lemma(equation:cases,
+all [ns,eq]: succeeds equation(?ns,?eq) =>
+ (succeeds equation_last(?ns,?eq) \/ succeeds equation_first(?ns,?eq)),
+assume(succeeds equation(?ns,?eq),
+ [def succeeds equation(?ns,?eq) by completion],
+ (succeeds equation_last(?ns,?eq) \/ succeeds equation_first(?ns,?eq)))
+).
+
+:- bye(p93).

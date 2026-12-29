@@ -1,0 +1,304 @@
+/* p90.pr - Formal proofs for P90: eight queens.
+   The program generates a permutation of 1..N and checks diagonal safety. */
+
+:- initialize.
+
+:- tex_file($(tmp)/p90).
+:- thm_file($(tmp)/p90).
+
+:- needs_gr($(tmp)/p90).
+:- needs_gr($(lib)/nat/nat).
+:- needs_gr($(lib)/list/list).
+:- needs_gr($(lib)/list/permutation).
+:- needs_thm($(lib)/nat/nat).
+:- needs_thm($(lib)/list/list).
+:- needs_thm($(lib)/list/permutation).
+
+/* ------------------------------------------------------------------ */
+/* 1. The descending range upto(N, [N,...,1])                         */
+/* ------------------------------------------------------------------ */
+
+:- lemma(upto:nat,
+all [n,ns]: succeeds upto(?n,?ns) => succeeds nat(?n),
+induction(
+ [all [n,ns]: succeeds upto(?n,?ns) => succeeds nat(?n)],
+ [step([],
+   [],
+   [],
+   succeeds nat(0)),
+  step([k,l],
+   [succeeds nat(?k),
+    succeeds upto(?k,?l)],
+   [succeeds nat(s(?k)) by completion],
+   succeeds nat(s(?k)))])
+).
+
+:- lemma(upto:nat_list,
+all n: succeeds nat(?n) => (all ns: succeeds upto(?n,?ns) => succeeds nat_list(?ns)),
+induction(
+ [all n: succeeds nat(?n) => (all ns: succeeds upto(?n,?ns) => succeeds nat_list(?ns))],
+ [step([],
+   [],
+   [assume(succeeds upto(0,?ns),
+     [def succeeds upto(0,?ns) by completion,
+      ?ns = []],
+     succeeds nat_list(?ns))],
+   all ns: succeeds upto(0,?ns) => succeeds nat_list(?ns)),
+  step([n],
+   [all ns: succeeds upto(?n,?ns) => succeeds nat_list(?ns),
+    succeeds nat(?n)],
+   [assume(succeeds upto(s(?n),?ns),
+     [def succeeds upto(s(?n),?ns) by completion,
+      ex l: ?ns = [s(?n)|?l] & succeeds upto(?n,?l),
+      exist(l, ?ns = [s(?n)|?l] & succeeds upto(?n,?l),
+       [succeeds upto(?n,?l),
+        succeeds nat_list(?l),
+        succeeds nat(s(?n)) by completion,
+        succeeds nat_list([s(?n)|?l]),
+        ?ns = [s(?n)|?l],
+        succeeds nat_list(?ns)],
+       succeeds nat_list(?ns))],
+     succeeds nat_list(?ns))],
+   all ns: succeeds upto(s(?n),?ns) => succeeds nat_list(?ns))])
+).
+
+:- lemma(upto:ground,
+all n: succeeds nat(?n) => (all ns: succeeds upto(?n,?ns) => gr(?ns)),
+induction(
+ [all n: succeeds nat(?n) => (all ns: succeeds upto(?n,?ns) => gr(?ns))],
+ [step([],
+   [],
+   [assume(succeeds upto(0,?ns),
+     [def succeeds upto(0,?ns) by completion,
+      ?ns = [],
+      gr([]),
+      gr(?ns)],
+     gr(?ns))],
+   all ns: succeeds upto(0,?ns) => gr(?ns)),
+  step([n],
+   [all ns: succeeds upto(?n,?ns) => gr(?ns),
+    succeeds nat(?n)],
+   [assume(succeeds upto(s(?n),?ns),
+     [def succeeds upto(s(?n),?ns) by completion,
+      ex l: ?ns = [s(?n)|?l] & succeeds upto(?n,?l),
+      exist(l, ?ns = [s(?n)|?l] & succeeds upto(?n,?l),
+       [succeeds upto(?n,?l),
+        gr(?l),
+        gr(?n) by lemma(nat:ground),
+        gr(s(?n)),
+        gr([s(?n)|?l]),
+        ?ns = [s(?n)|?l],
+        gr(?ns)],
+       gr(?ns))],
+     gr(?ns))],
+   all ns: succeeds upto(s(?n),?ns) => gr(?ns))])
+).
+
+:- lemma(upto:termination,
+all n: succeeds nat(?n) => (all ns: terminates upto(?n,?ns)),
+induction(
+ [all n: succeeds nat(?n) => (all ns: terminates upto(?n,?ns))],
+ [step([],
+   [],
+   [terminates upto(0,?ns) by completion],
+   all ns: terminates upto(0,?ns)),
+  step([n],
+   [all ns: terminates upto(?n,?ns),
+    succeeds nat(?n)],
+   [terminates upto(s(?n),?ns) by completion],
+   all ns: terminates upto(s(?n),?ns))])
+).
+
+/* ------------------------------------------------------------------ */
+/* 2. Diagonal attacks and their negation                             */
+/* ------------------------------------------------------------------ */
+
+:- lemma(diag:termination,
+all [q,r,d]: succeeds nat(?q) => terminates diag(?q,?r,?d),
+assume(succeeds nat(?q),
+ [terminates plus(?q,?d,?r) by lemma(plus:termination:1),
+  terminates plus(?r,?d,?q) by lemma(plus:termination:2),
+  terminates diag(?q,?r,?d) by completion],
+ terminates diag(?q,?r,?d))
+).
+
+:- lemma(not_diag:termination,
+all [q,r,d]: succeeds nat(?q) & succeeds nat(?d) & gr(?r) =>
+ terminates not_diag(?q,?r,?d),
+assume(succeeds nat(?q) & succeeds nat(?d) & gr(?r),
+ [gr(?q) by lemma(nat:ground),
+  gr(?d) by lemma(nat:ground),
+  terminates diag(?q,?r,?d) by lemma(diag:termination),
+  terminates not_diag(?q,?r,?d) by completion],
+ terminates not_diag(?q,?r,?d))
+).
+
+/* ------------------------------------------------------------------ */
+/* 3. no_attack/3 checks one queen against every later row            */
+/* ------------------------------------------------------------------ */
+
+:- lemma(no_attack:termination,
+all [q,d,rs]: succeeds nat(?q) & succeeds nat(?d) &
+ succeeds list(?rs) & gr(?rs) => terminates no_attack(?rs,?q,?d),
+induction(
+ [all rs: succeeds list(?rs) =>
+   (all [q,d]: succeeds nat(?q) & succeeds nat(?d) & gr(?rs) =>
+     terminates no_attack(?rs,?q,?d))],
+ [step([],
+   [],
+   [assume(succeeds nat(?q) & succeeds nat(?d) & gr([]),
+     [terminates no_attack([],?q,?d) by completion],
+     terminates no_attack([],?q,?d))],
+   all [q,d]: succeeds nat(?q) & succeeds nat(?d) & gr([]) =>
+     terminates no_attack([],?q,?d)),
+  step([r,rs],
+   [all [q0,d0]: succeeds nat(?q0) & succeeds nat(?d0) & gr(?rs) =>
+      terminates no_attack(?rs,?q0,?d0),
+    succeeds list(?rs)],
+   [assume(succeeds nat(?q) & succeeds nat(?d) & gr([?r|?rs]),
+     [gr(?r),
+      gr(?rs),
+      terminates not_diag(?q,?r,?d) by lemma(not_diag:termination),
+      assume(succeeds not_diag(?q,?r,?d),
+       [succeeds nat(s(?d)) by completion,
+        all [q0,d0]: succeeds nat(?q0) & succeeds nat(?d0) & gr(?rs) =>
+          terminates no_attack(?rs,?q0,?d0),
+        succeeds nat(?q) & succeeds nat(s(?d)) & gr(?rs),
+        terminates no_attack(?rs,?q,s(?d))],
+       terminates no_attack(?rs,?q,s(?d))),
+      terminates (not_diag(?q,?r,?d) & no_attack(?rs,?q,s(?d))),
+      terminates no_attack([?r|?rs],?q,?d) by completion],
+     terminates no_attack([?r|?rs],?q,?d))],
+   all [q,d]: succeeds nat(?q) & succeeds nat(?d) & gr([?r|?rs]) =>
+     terminates no_attack([?r|?rs],?q,?d))])
+).
+
+:- lemma(no_attack:step,
+all [q,d,r,rs]: succeeds no_attack([?r|?rs],?q,?d) =>
+ succeeds not_diag(?q,?r,?d) & succeeds no_attack(?rs,?q,s(?d)),
+assume(succeeds no_attack([?r|?rs],?q,?d),
+ [def succeeds no_attack([?r|?rs],?q,?d) by completion],
+ succeeds not_diag(?q,?r,?d) & succeeds no_attack(?rs,?q,s(?d)))
+).
+
+/* ------------------------------------------------------------------ */
+/* 4. safe/1 checks every queen against all later queens              */
+/* ------------------------------------------------------------------ */
+
+:- lemma(safe:termination,
+all qs: succeeds nat_list(?qs) => terminates safe(?qs),
+[induction(
+ [all qs: succeeds list(?qs) =>
+   (succeeds nat_list(?qs) => terminates safe(?qs))],
+ [step([],
+   [],
+   [assume(succeeds nat_list([]),
+     [terminates safe([]) by completion],
+     terminates safe([]))],
+   succeeds nat_list([]) => terminates safe([])),
+  step([q,qs],
+   [succeeds nat_list(?qs) => terminates safe(?qs),
+    succeeds list(?qs)],
+   [assume(succeeds nat_list([?q|?qs]),
+     [def succeeds nat_list([?q|?qs]) by completion,
+      succeeds nat(?q) & succeeds nat_list(?qs),
+      succeeds list(?qs) by lemma(nat_list:list),
+      gr(?qs) by lemma(nat_list:ground),
+      succeeds nat(s(0)) by completion,
+      terminates no_attack(?qs,?q,s(0)) by lemma(no_attack:termination),
+      assume(succeeds no_attack(?qs,?q,s(0)),
+       [terminates safe(?qs)],
+       terminates safe(?qs)),
+      terminates (no_attack(?qs,?q,s(0)) & safe(?qs)),
+      terminates safe([?q|?qs]) by completion],
+     terminates safe([?q|?qs]))],
+   succeeds nat_list([?q|?qs]) => terminates safe([?q|?qs]))]),
+ assume(succeeds nat_list(?qs),
+  [succeeds list(?qs) by lemma(nat_list:list),
+   succeeds nat_list(?qs) => terminates safe(?qs),
+   terminates safe(?qs)],
+  terminates safe(?qs))]
+).
+
+:- lemma(safe:step,
+all [q,qs]: succeeds safe([?q|?qs]) =>
+ succeeds no_attack(?qs,?q,s(0)) & succeeds safe(?qs),
+assume(succeeds safe([?q|?qs]),
+ [def succeeds safe([?q|?qs]) by completion],
+ succeeds no_attack(?qs,?q,s(0)) & succeeds safe(?qs))
+).
+
+/* ------------------------------------------------------------------ */
+/* 5. queens/2: types, groundness, decomposition and termination      */
+/* ------------------------------------------------------------------ */
+
+:- lemma(queens:types,
+all [n,q]: succeeds queens(?n,?q) => succeeds nat(?n) & succeeds nat_list(?q),
+assume(succeeds queens(?n,?q),
+ [def succeeds queens(?n,?q) by completion,
+  ex ns: succeeds upto(?n,?ns) & succeeds permutation(?ns,?q) & succeeds safe(?q),
+  exist(ns,
+   succeeds upto(?n,?ns) & succeeds permutation(?ns,?q) & succeeds safe(?q),
+   [succeeds nat(?n) by lemma(upto:nat),
+    succeeds nat_list(?ns) by lemma(upto:nat_list),
+    succeeds nat_list(?q) by lemma(permutation:nat_list),
+    succeeds nat(?n) & succeeds nat_list(?q)],
+   succeeds nat(?n) & succeeds nat_list(?q))],
+ succeeds nat(?n) & succeeds nat_list(?q))
+).
+
+:- lemma(queens:ground,
+all [n,q]: succeeds queens(?n,?q) => gr(?q),
+assume(succeeds queens(?n,?q),
+ [succeeds nat_list(?q) by lemma(queens:types),
+  gr(?q) by lemma(nat_list:ground)],
+ gr(?q))
+).
+
+:- lemma(queens:permutation,
+all [n,q]: succeeds queens(?n,?q) =>
+ (ex ns: succeeds upto(?n,?ns) & succeeds permutation(?ns,?q)),
+assume(succeeds queens(?n,?q),
+ [def succeeds queens(?n,?q) by completion,
+  ex ns: succeeds upto(?n,?ns) & succeeds permutation(?ns,?q) & succeeds safe(?q),
+  exist(ns,
+   succeeds upto(?n,?ns) & succeeds permutation(?ns,?q) & succeeds safe(?q),
+   [succeeds upto(?n,?ns) & succeeds permutation(?ns,?q),
+    ex ns: succeeds upto(?n,?ns) & succeeds permutation(?ns,?q)],
+   ex ns: succeeds upto(?n,?ns) & succeeds permutation(?ns,?q))],
+ ex ns: succeeds upto(?n,?ns) & succeeds permutation(?ns,?q))
+).
+
+:- lemma(queens:safe,
+all [n,q]: succeeds queens(?n,?q) => succeeds safe(?q),
+assume(succeeds queens(?n,?q),
+ [def succeeds queens(?n,?q) by completion,
+  ex ns: succeeds upto(?n,?ns) & succeeds permutation(?ns,?q) & succeeds safe(?q),
+  exist(ns,
+   succeeds upto(?n,?ns) & succeeds permutation(?ns,?q) & succeeds safe(?q),
+   [succeeds safe(?q)],
+   succeeds safe(?q))],
+ succeeds safe(?q))
+).
+
+:- lemma(queens:termination,
+all [n,q]: succeeds nat(?n) => terminates queens(?n,?q),
+assume(succeeds nat(?n),
+ [terminates upto(?n,?ns) by lemma(upto:termination),
+  assume(succeeds upto(?n,?ns),
+   [succeeds nat_list(?ns) by lemma(upto:nat_list),
+    succeeds list(?ns) by lemma(nat_list:list),
+    terminates permutation(?ns,?q) by theorem(permutation:termination),
+    assume(succeeds permutation(?ns,?q),
+     [succeeds nat_list(?q) by lemma(permutation:nat_list),
+      terminates safe(?q) by lemma(safe:termination)],
+     terminates safe(?q)),
+    terminates (permutation(?ns,?q) & safe(?q))],
+   terminates (permutation(?ns,?q) & safe(?q))),
+  terminates (upto(?n,?ns) & permutation(?ns,?q) & safe(?q)),
+  all ns: terminates (upto(?n,?ns) & permutation(?ns,?q) & safe(?q)),
+  terminates queens(?n,?q) by completion],
+ terminates queens(?n,?q))
+).
+
+:- bye(p90).

@@ -1,0 +1,102 @@
+
+:- assert_clauses(n(binary_row,2),[
+ clause([n(binary_row,2),[n(0,0)],[n([],0)]],
+  [&],
+  []/0),
+ clause([n(binary_row,2),[n(s,1),$n],[n('.',2),$cell,$cells]],
+  [&,[n(cell,1),$cell],[n(binary_row,2),$n,$cells]],
+  [n,cell,cells]/0)
+]).
+
+:- assert_clauses(n(build_rows,3),[
+ clause([n(build_rows,3),$'_N',[n([],0)],[n([],0)]],
+  [&],
+  ['_N']/0),
+ clause([n(build_rows,3),$n,[n('.',2),$clue,$clues],[n('.',2),$row,$rows]],
+  [&,[n(row_candidate,3),$n,$clue,$row],[n(build_rows,3),$n,$clues,$rows]],
+  [n,clue,clues,row,rows]/0)
+]).
+
+:- assert_clauses(n(cell,1),[
+ clause([n(cell,1),[n(on,0)]],
+  [&],
+  []/0),
+ clause([n(cell,1),[n(off,0)]],
+  [&],
+  []/0)
+]).
+
+:- assert_clauses(n(cols_type,1),[
+ clause([n(cols_type,1),[n([],0)]],
+  [&],
+  []/0),
+ clause([n(cols_type,1),[n('.',2),$col,$cols]],
+  [&,[n(list,1),$col],[n(cols_type,1),$cols]],
+  [col,cols]/0)
+]).
+
+:- assert_clauses(n(columns,2),[
+ clause([n(columns,2),[n([],0)],[n([],0)]],
+  [&],
+  []/0),
+ clause([n(columns,2),[n('.',2),[n([],0)],$'_Rows'],[n([],0)]],
+  [&],
+  ['_Rows']/0),
+ clause([n(columns,2),$rows,[n('.',2),$col,$cols]],
+  [&,[n(heads,3),$rows,$col,$tails],[n(columns,2),$tails,$cols]],
+  [rows,col,cols,tails]/0)
+]).
+
+:- assert_clauses(n(heads,3),[
+ clause([n(heads,3),[n([],0)],[n([],0)],[n([],0)]],
+  [&],
+  []/0),
+ clause([n(heads,3),[n('.',2),[n('.',2),$cell,$row],$rows],[n('.',2),$cell,$cells],[n('.',2),$row,$rows1]],
+  [n(heads,3),$rows,$cells,$rows1],
+  [cell,row,rows,cells,rows1]/0)
+]).
+
+:- assert_clauses(n(match_columns,2),[
+ clause([n(match_columns,2),[n([],0)],[n([],0)]],
+  [&],
+  []/0),
+ clause([n(match_columns,2),[n('.',2),$clue,$clues],[n('.',2),$col,$cols]],
+  [&,[n(run_lengths,2),$col,$clue],[n(match_columns,2),$clues,$cols]],
+  [clue,clues,col,cols]/0)
+]).
+
+:- assert_clauses(n(nonogram,4),[
+ clause([n(nonogram,4),$n,$rowClues,$colClues,$grid],
+  [&,[n(build_rows,3),$n,$rowClues,$grid],[n(columns,2),$grid,$cols],[n(match_columns,2),$colClues,$cols]],
+  [n,rowClues,colClues,grid,cols]/0)
+]).
+
+:- assert_clauses(n(row_candidate,3),[
+ clause([n(row_candidate,3),$n,$clue,$row],
+  [&,[n(binary_row,2),$n,$row],[n(run_lengths,2),$row,$clue]],
+  [n,clue,row]/0)
+]).
+
+:- assert_clauses(n(run_lengths,2),[
+ clause([n(run_lengths,2),$row,$clues],
+  [n(runs,3),$row,[n(0,0)],$clues],
+  [row,clues]/0)
+]).
+
+:- assert_clauses(n(runs,3),[
+ clause([n(runs,3),[n([],0)],[n(0,0)],[n([],0)]],
+  [&],
+  []/0),
+ clause([n(runs,3),[n([],0)],[n(s,1),$n],[n('.',2),[n(s,1),$n],[n([],0)]]],
+  [&],
+  [n]/0),
+ clause([n(runs,3),[n('.',2),[n(off,0)],$row],[n(0,0)],$clues],
+  [n(runs,3),$row,[n(0,0)],$clues],
+  [row,clues]/0),
+ clause([n(runs,3),[n('.',2),[n(off,0)],$row],[n(s,1),$n],[n('.',2),[n(s,1),$n],$clues]],
+  [n(runs,3),$row,[n(0,0)],$clues],
+  [row,n,clues]/0),
+ clause([n(runs,3),[n('.',2),[n(on,0)],$row],$n,$clues],
+  [n(runs,3),$row,[n(s,1),$n],$clues],
+  [row,n,clues]/0)
+]).

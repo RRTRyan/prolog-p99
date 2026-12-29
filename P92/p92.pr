@@ -1,0 +1,540 @@
+:- initialize.
+:- tex_file($(tmp)/p92).
+:- thm_file($(tmp)/p92).
+:- needs_gr($(tmp)/p92).
+:- needs_gr($(lib)/nat/nat).
+:- needs_thm($(lib)/nat/nat).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/list/list).
+:- needs_gr($(lib)/list/permutation).
+:- needs_thm($(lib)/list/permutation).
+
+:- lemma(upto:nat_list,
+all n: succeeds nat(?n) => (all ns: succeeds upto(?n,?ns) => succeeds nat_list(?ns)),
+induction(
+ [all n: succeeds nat(?n) => (all ns: succeeds upto(?n,?ns) => succeeds nat_list(?ns))],
+ [step([],
+   [],
+   [assume(succeeds upto(0,?ns),
+     [def succeeds upto(0,?ns) by completion,
+      ?ns = []],
+     succeeds nat_list(?ns))],
+   all ns: succeeds upto(0,?ns) => succeeds nat_list(?ns)),
+  step([n],
+   [all ns: succeeds upto(?n,?ns) => succeeds nat_list(?ns),
+    succeeds nat(?n)],
+   [assume(succeeds upto(s(?n),?ns),
+     [def succeeds upto(s(?n),?ns) by completion,
+      ex l: ?ns = [s(?n)|?l] & succeeds upto(?n,?l),
+      exist(l, ?ns = [s(?n)|?l] & succeeds upto(?n,?l),
+       [succeeds upto(?n,?l),
+        succeeds nat_list(?l),
+        succeeds nat(s(?n)) by completion,
+        succeeds nat_list([s(?n)|?l]),
+        ?ns = [s(?n)|?l],
+        succeeds nat_list(?ns)], succeeds nat_list(?ns))],
+     succeeds nat_list(?ns))],
+   all ns: succeeds upto(s(?n),?ns) => succeeds nat_list(?ns))])
+).
+
+:- lemma(upto:list,
+all n: succeeds nat(?n) => (all ns: succeeds upto(?n,?ns) => succeeds list(?ns)),
+assume(succeeds nat(?n),
+ [assume(succeeds upto(?n,?ns),
+   [succeeds nat_list(?ns) by lemma(upto:nat_list),
+    succeeds list(?ns) by lemma(nat_list:list)],
+   succeeds list(?ns))],
+ all ns: succeeds upto(?n,?ns) => succeeds list(?ns))
+).
+
+:- lemma(upto:ground,
+all n: succeeds nat(?n) => (all ns: succeeds upto(?n,?ns) => gr(?ns)),
+induction(
+ [all n: succeeds nat(?n) => (all ns: succeeds upto(?n,?ns) => gr(?ns))],
+ [step([],
+   [],
+   [assume(succeeds upto(0,?ns),
+     [def succeeds upto(0,?ns) by completion,
+      ?ns = [],
+      gr([]),
+      gr(?ns)],
+     gr(?ns))],
+   all ns: succeeds upto(0,?ns) => gr(?ns)),
+  step([n],
+   [all ns: succeeds upto(?n,?ns) => gr(?ns),
+    succeeds nat(?n)],
+   [assume(succeeds upto(s(?n),?ns),
+     [def succeeds upto(s(?n),?ns) by completion,
+      ex l: ?ns = [s(?n)|?l] & succeeds upto(?n,?l),
+      exist(l, ?ns = [s(?n)|?l] & succeeds upto(?n,?l),
+       [succeeds upto(?n,?l),
+        gr(?l),
+        gr(?n) by lemma(nat:ground),
+        gr(s(?n)),
+        gr([s(?n)|?l]),
+        ?ns = [s(?n)|?l],
+        gr(?ns)], gr(?ns))],
+     gr(?ns))],
+   all ns: succeeds upto(s(?n),?ns) => gr(?ns))])
+).
+
+:- lemma(upto:termination,
+all n: succeeds nat(?n) => (all ns: terminates upto(?n,?ns)),
+induction(
+ [all n: succeeds nat(?n) => (all ns: terminates upto(?n,?ns))],
+ [step([],
+   [],
+   [terminates upto(0,?ns) by completion],
+   all ns: terminates upto(0,?ns)),
+  step([n],
+   [all ns: terminates upto(?n,?ns),
+    succeeds nat(?n)],
+   [terminates upto(s(?n),?ns) by completion],
+   all ns: terminates upto(s(?n),?ns))])
+).
+
+:- lemma(positive:termination,
+all d: terminates positive(?d),
+[terminates positive(?d) by completion]
+).
+
+:- lemma(abs_diff:types,
+all [a,b,d]: succeeds nat(?a) & succeeds nat(?b) &
+  succeeds abs_diff(?a,?b,?d) => succeeds nat(?d),
+assume(succeeds nat(?a) & succeeds nat(?b) & succeeds abs_diff(?a,?b,?d),
+ [def succeeds abs_diff(?a,?b,?d) by completion,
+  cases(
+   succeeds plus(?a,?d,?b) & succeeds positive(?d),
+   [succeeds nat(?d) by lemma(plus:types:3)],
+   succeeds plus(?b,?d,?a) & succeeds positive(?d),
+   [succeeds nat(?d) by lemma(plus:types:3)],
+   succeeds nat(?d))],
+ succeeds nat(?d))
+).
+
+:- lemma(abs_diff:ground,
+all [a,b,d]: succeeds nat(?a) & succeeds nat(?b) &
+  succeeds abs_diff(?a,?b,?d) => gr(?d),
+assume(succeeds nat(?a) & succeeds nat(?b) & succeeds abs_diff(?a,?b,?d),
+ [succeeds nat(?d) by lemma(abs_diff:types),
+  gr(?d) by lemma(nat:ground)],
+ gr(?d))
+).
+
+:- lemma(abs_diff:termination,
+all [a,b,d]: succeeds nat(?a) & succeeds nat(?b) => terminates abs_diff(?a,?b,?d),
+assume(succeeds nat(?a) & succeeds nat(?b),
+ [terminates plus(?a,?d,?b) by lemma(plus:termination:1),
+  terminates positive(?d) by lemma(positive:termination),
+  terminates (plus(?a,?d,?b) & positive(?d)),
+  terminates plus(?b,?d,?a) by lemma(plus:termination:1),
+  terminates (plus(?b,?d,?a) & positive(?d)),
+  terminates abs_diff(?a,?b,?d) by completion],
+ terminates abs_diff(?a,?b,?d))
+).
+
+:- lemma(abs_diff:positive,
+all [a,b,d]: succeeds abs_diff(?a,?b,?d) => succeeds positive(?d),
+assume(succeeds abs_diff(?a,?b,?d),
+ [def succeeds abs_diff(?a,?b,?d) by completion,
+  cases(
+   succeeds plus(?a,?d,?b) & succeeds positive(?d), [succeeds positive(?d)],
+   succeeds plus(?b,?d,?a) & succeeds positive(?d), [succeeds positive(?d)],
+   succeeds positive(?d))],
+ succeeds positive(?d))
+).
+
+:- lemma(element_at:termination:1,
+all [x,l,k]: succeeds list(?l) => terminates element_at(?x,?l,?k),
+[induction(
+  [all l: succeeds list(?l) => (all [x,k]: terminates element_at(?x,?l,?k))],
+  [step([], [],
+    [terminates element_at(?x,[],?k) by completion],
+    all [x,k]: terminates element_at(?x,[],?k)),
+   step([y,l],
+    [all [x,k]: terminates element_at(?x,?l,?k),
+     succeeds list(?l)],
+    [all k0: ?k = s(?k0) => terminates element_at(?x,?l,?k0),
+     terminates element_at(?x,[?y|?l],?k) by completion],
+    all [x,k]: terminates element_at(?x,[?y|?l],?k))]),
+ assume(succeeds list(?l),
+  [all [x,k]: terminates element_at(?x,?l,?k),
+   terminates element_at(?x,?l,?k)],
+  terminates element_at(?x,?l,?k))]
+).
+
+:- lemma(element_at:types,
+all [x,l,k]: succeeds element_at(?x,?l,?k) => succeeds nat(?k),
+induction(
+ [all [x,l,k]: succeeds element_at(?x,?l,?k) => succeeds nat(?k)],
+ [step([x,l], [],
+   [succeeds nat(0), succeeds nat(s(0))],
+   succeeds nat(s(0))),
+  step([x,y,l,k],
+   [succeeds nat(?k), succeeds element_at(?x,?l,?k)],
+   [], succeeds nat(s(?k)))])
+).
+
+:- lemma(element_at:ground,
+all [x,l,k]: succeeds element_at(?x,?l,?k) & gr(?l) => gr(?x),
+[induction(
+  [all [x,l,k]: succeeds element_at(?x,?l,?k) => gr(?l) => gr(?x)],
+  [step([x,l], [],
+    assume(gr([?x|?l]), [], gr(?x)),
+    gr([?x|?l]) => gr(?x)),
+   step([x,y,l,k],
+    [gr(?l) => gr(?x), succeeds element_at(?x,?l,?k)],
+    assume(gr([?y|?l]), [], gr(?x)),
+    gr([?y|?l]) => gr(?x))]),
+ assume(succeeds element_at(?x,?l,?k) & gr(?l),
+  [gr(?l) => gr(?x), gr(?x)],
+  gr(?x))]
+).
+
+:- lemma(element_at:member,
+all [x,l,k]: succeeds element_at(?x,?l,?k) => succeeds member(?x,?l),
+induction(
+ [all [x,l,k]: succeeds element_at(?x,?l,?k) => succeeds member(?x,?l)],
+ [step([x,l], [],
+   [succeeds member(?x,[?x|?l])],
+   succeeds member(?x,[?x|?l])),
+  step([x,y,l,k],
+   [succeeds member(?x,?l), succeeds element_at(?x,?l,?k)],
+   [], succeeds member(?x,[?y|?l]))])
+).
+
+:- lemma(element_at:uniqueness,
+all [x,l,k]: succeeds element_at(?x,?l,?k) =>
+  (all w: succeeds element_at(?w,?l,?k) => ?x = ?w),
+induction(
+ [all [x,l,k]: succeeds element_at(?x,?l,?k) =>
+   (all w: succeeds element_at(?w,?l,?k) => ?x = ?w)],
+ [step([x,l], [],
+   [assume(succeeds element_at(?w,[?x|?l],s(0)),
+    [def succeeds element_at(?w,[?x|?l],s(0)) by completion,
+     cases(?w = ?x, [?x = ?w],
+       succeeds element_at(?w,?l,0),
+       [def succeeds element_at(?w,?l,0) by completion, ff],
+       ?x = ?w)], ?x = ?w)],
+   all w: succeeds element_at(?w,[?x|?l],s(0)) => ?x = ?w),
+  step([x,y,l,k],
+   [all w: succeeds element_at(?w,?l,?k) => ?x = ?w,
+    succeeds element_at(?x,?l,?k)],
+   [assume(succeeds element_at(?w,[?y|?l],s(?k)),
+    [def succeeds element_at(?w,[?y|?l],s(?k)) by completion,
+     cases(?w = ?y & ?k = 0,
+       [succeeds element_at(?x,?l,0),
+        def succeeds element_at(?x,?l,0) by completion, ff],
+       succeeds element_at(?w,?l,?k), [?x = ?w], ?x = ?w)],
+    ?x = ?w)],
+   all w: succeeds element_at(?w,[?y|?l],s(?k)) => ?x = ?w)])
+).
+
+:- lemma(nat_list:member,
+all l: succeeds nat_list(?l) => (all w: succeeds member(?w,?l) => succeeds nat(?w)),
+induction(
+ [all l: succeeds nat_list(?l) => (all w: succeeds member(?w,?l) => succeeds nat(?w))],
+ [step([],
+   [],
+   [assume(succeeds member(?w,[]),
+     [def succeeds member(?w,[]) by completion, ff],
+     succeeds nat(?w)),
+    all w: succeeds member(?w,[]) => succeeds nat(?w)],
+   all w: succeeds member(?w,[]) => succeeds nat(?w)),
+  step([x,l],
+   [all w: succeeds member(?w,?l) => succeeds nat(?w),
+    succeeds nat(?x),
+    succeeds nat_list(?l)],
+   [assume(succeeds member(?w,[?x|?l]),
+     [def succeeds member(?w,[?x|?l]) by completion,
+      cases(?w = ?x, [succeeds nat(?w)],
+        succeeds member(?w,?l), [succeeds nat(?w)],
+        succeeds nat(?w))],
+     succeeds nat(?w)),
+    all w: succeeds member(?w,[?x|?l]) => succeeds nat(?w)],
+   all w: succeeds member(?w,[?x|?l]) => succeeds nat(?w))] )
+).
+
+:- lemma(element_at:nat,
+all [x,l,k]: succeeds nat_list(?l) & succeeds element_at(?x,?l,?k) => succeeds nat(?x),
+[assume(succeeds nat_list(?l) & succeeds element_at(?x,?l,?k),
+  [succeeds member(?x,?l) by lemma(element_at:member),
+   succeeds nat(?x) by lemma(nat_list:member)],
+  succeeds nat(?x))]
+).
+
+:- lemma(edge_diffs:nat_list,
+all [es,perm,ds]: succeeds edge_diffs(?es,?perm,?ds) =>
+  succeeds nat_list(?perm) => succeeds nat_list(?ds),
+induction(
+ [all [es,perm,ds]: succeeds edge_diffs(?es,?perm,?ds) =>
+   succeeds nat_list(?perm) => succeeds nat_list(?ds)],
+ [step([perm], [],
+   [assume(succeeds nat_list(?perm),
+     [succeeds nat_list([])],
+     succeeds nat_list([]))],
+   succeeds nat_list(?perm) => succeeds nat_list([])),
+  step([u,v,es,perm,d,ds,nu,nv],
+   [succeeds nat_list(?perm) => succeeds nat_list(?ds),
+    succeeds element_at(?nu,?perm,?u),
+    succeeds element_at(?nv,?perm,?v),
+    succeeds abs_diff(?nu,?nv,?d),
+    succeeds edge_diffs(?es,?perm,?ds)],
+   [assume(succeeds nat_list(?perm),
+     [succeeds nat(?nu) by lemma(element_at:nat),
+      succeeds nat(?nv) by lemma(element_at:nat),
+      succeeds nat(?d) by lemma(abs_diff:types),
+      succeeds nat_list(?ds),
+      succeeds nat_list([?d|?ds])],
+     succeeds nat_list([?d|?ds]))],
+   succeeds nat_list(?perm) => succeeds nat_list([?d|?ds]))])
+).
+
+
+:- lemma(edge_list:list,
+all es: succeeds edge_list(?es) => succeeds list(?es),
+induction(
+ [all es: succeeds edge_list(?es) => succeeds list(?es)],
+ [step([], [], [succeeds list([])], succeeds list([])),
+  step([u,v,es],
+   [succeeds list(?es), succeeds edge_list(?es)],
+   [], succeeds list([e(?u,?v)|?es]))])
+).
+
+:- lemma(edge_list:termination,
+all es: succeeds edge_list(?es) => terminates edge_list(?es),
+induction(
+ [all es: succeeds edge_list(?es) => terminates edge_list(?es)],
+ [step([], [], [terminates edge_list([]) by completion], terminates edge_list([])),
+  step([u,v,es],
+   [terminates edge_list(?es), succeeds edge_list(?es)],
+   [terminates edge_list([e(?u,?v)|?es]) by completion],
+   terminates edge_list([e(?u,?v)|?es]))])
+).
+
+:- lemma(edge_diffs:termination,
+all es: succeeds edge_list(?es) =>
+  (all [perm,ds]: succeeds nat_list(?perm) => terminates edge_diffs(?es,?perm,?ds)),
+induction(
+ [all es: succeeds edge_list(?es) =>
+   (all [perm,ds]: succeeds nat_list(?perm) => terminates edge_diffs(?es,?perm,?ds))],
+ [step([],
+   [],
+   [assume(succeeds nat_list(?perm),
+     [terminates edge_diffs([],?perm,?ds) by completion],
+     terminates edge_diffs([],?perm,?ds)),
+    all [perm,ds]: succeeds nat_list(?perm) => terminates edge_diffs([],?perm,?ds)],
+   all [perm,ds]: succeeds nat_list(?perm) => terminates edge_diffs([],?perm,?ds)),
+  step([u,v,es],
+   [all [perm,ds]: succeeds nat_list(?perm) => terminates edge_diffs(?es,?perm,?ds),
+    succeeds edge_list(?es)],
+   [assume(succeeds nat_list(?perm),
+     [succeeds list(?perm) by lemma(nat_list:list),
+      assume(?ds = [?d|?ds0],
+       [terminates element_at(?nu,?perm,?u) by lemma(element_at:termination:1),
+        assume(succeeds element_at(?nu,?perm,?u),
+         [succeeds nat(?nu) by lemma(element_at:nat),
+          terminates element_at(?nv,?perm,?v) by lemma(element_at:termination:1),
+          assume(succeeds element_at(?nv,?perm,?v),
+           [succeeds nat(?nv) by lemma(element_at:nat),
+            terminates abs_diff(?nu,?nv,?d) by lemma(abs_diff:termination),
+            assume(succeeds abs_diff(?nu,?nv,?d),
+             [succeeds nat_list(?perm) => terminates edge_diffs(?es,?perm,?ds0),
+              terminates edge_diffs(?es,?perm,?ds0)],
+             terminates edge_diffs(?es,?perm,?ds0)),
+            terminates (abs_diff(?nu,?nv,?d) & edge_diffs(?es,?perm,?ds0))],
+           terminates (abs_diff(?nu,?nv,?d) & edge_diffs(?es,?perm,?ds0))),
+          terminates (element_at(?nv,?perm,?v) & abs_diff(?nu,?nv,?d) & edge_diffs(?es,?perm,?ds0))],
+         terminates (element_at(?nv,?perm,?v) & abs_diff(?nu,?nv,?d) & edge_diffs(?es,?perm,?ds0))),
+        terminates (element_at(?nu,?perm,?u) & element_at(?nv,?perm,?v) &
+          abs_diff(?nu,?nv,?d) & edge_diffs(?es,?perm,?ds0))],
+       terminates (element_at(?nu,?perm,?u) & element_at(?nv,?perm,?v) &
+         abs_diff(?nu,?nv,?d) & edge_diffs(?es,?perm,?ds0))),
+      all [nu,nv,d,ds0]: ?ds = [?d|?ds0] =>
+        terminates (element_at(?nu,?perm,?u) & element_at(?nv,?perm,?v) &
+          abs_diff(?nu,?nv,?d) & edge_diffs(?es,?perm,?ds0)),
+      terminates edge_diffs([e(?u,?v)|?es],?perm,?ds) by completion],
+     terminates edge_diffs([e(?u,?v)|?es],?perm,?ds)),
+    all [perm,ds]: succeeds nat_list(?perm) => terminates edge_diffs([e(?u,?v)|?es],?perm,?ds)],
+   all [perm,ds]: succeeds nat_list(?perm) => terminates edge_diffs([e(?u,?v)|?es],?perm,?ds))])
+).
+
+
+:- lemma(distinct:termination,
+all l: succeeds list(?l) => gr(?l) => terminates distinct(?l),
+induction(
+ [all l: succeeds list(?l) => gr(?l) => terminates distinct(?l)],
+ [step([],
+   [],
+   [assume(gr([]),
+     [terminates distinct([]) by completion],
+     terminates distinct([]))],
+   gr([]) => terminates distinct([])),
+  step([x,l],
+   [gr(?l) => terminates distinct(?l), succeeds list(?l)],
+   [assume(gr([?x|?l]),
+     [gr(?x),
+      gr(?l),
+      terminates distinct(?l),
+      terminates member(?x,?l) by lemma(member:termination),
+      terminates (~ member(?x,?l) & distinct(?l)),
+      terminates distinct([?x|?l]) by completion],
+     terminates distinct([?x|?l]))],
+   gr([?x|?l]) => terminates distinct([?x|?l]))])
+).
+
+:- lemma(all_less:termination,
+all ds: succeeds list(?ds) =>
+  (all n: succeeds nat(?n) => terminates all_less(?n,?ds)),
+induction(
+ [all ds: succeeds list(?ds) =>
+   (all n: succeeds nat(?n) => terminates all_less(?n,?ds))],
+ [step([],
+   [],
+   [assume(succeeds nat(?n),
+     [terminates all_less(?n,[]) by completion],
+     terminates all_less(?n,[])),
+    all n: succeeds nat(?n) => terminates all_less(?n,[])],
+   all n: succeeds nat(?n) => terminates all_less(?n,[])),
+  step([x,l],
+   [all n: succeeds nat(?n) => terminates all_less(?n,?l),
+    succeeds list(?l)],
+   [assume(succeeds nat(?n),
+     [terminates ?x @< ?n by lemma(less:termination:2),
+      terminates all_less(?n,?l),
+      terminates (?x @< ?n & all_less(?n,?l)),
+      terminates all_less(?n,[?x|?l]) by completion],
+     terminates all_less(?n,[?x|?l])),
+    all n: succeeds nat(?n) => terminates all_less(?n,[?x|?l])],
+   all n: succeeds nat(?n) => terminates all_less(?n,[?x|?l]))])
+).
+
+
+:- lemma(von_koch:types,
+all [n,es,p]: succeeds von_koch(tree(?n,?es),?p) => succeeds nat_list(?p),
+assume(succeeds von_koch(tree(?n,?es),?p),
+ [def succeeds von_koch(tree(?n,?es),?p) by completion,
+  ex [nodes,ds]:
+    succeeds nat(?n) & succeeds list(?es) & succeeds edge_list(?es) &
+    succeeds upto(?n,?nodes) & succeeds permutation(?nodes,?p) &
+    succeeds edge_diffs(?es,?p,?ds) & succeeds distinct(?ds) &
+    succeeds all_less(?n,?ds),
+  exist([nodes,ds],
+   succeeds nat(?n) & succeeds list(?es) & succeeds edge_list(?es) &
+   succeeds upto(?n,?nodes) & succeeds permutation(?nodes,?p) &
+   succeeds edge_diffs(?es,?p,?ds) & succeeds distinct(?ds) &
+   succeeds all_less(?n,?ds),
+   [succeeds nat_list(?nodes) by lemma(upto:nat_list),
+    succeeds nat_list(?p) by lemma(permutation:nat_list)],
+   succeeds nat_list(?p))],
+ succeeds nat_list(?p))
+).
+
+:- lemma(von_koch:ground,
+all [n,es,p]: succeeds von_koch(tree(?n,?es),?p) => gr(?p),
+assume(succeeds von_koch(tree(?n,?es),?p),
+ [def succeeds von_koch(tree(?n,?es),?p) by completion,
+  ex [nodes,ds]:
+    succeeds nat(?n) & succeeds list(?es) & succeeds edge_list(?es) &
+    succeeds upto(?n,?nodes) & succeeds permutation(?nodes,?p) &
+    succeeds edge_diffs(?es,?p,?ds) & succeeds distinct(?ds) &
+    succeeds all_less(?n,?ds),
+  exist([nodes,ds],
+   succeeds nat(?n) & succeeds list(?es) & succeeds edge_list(?es) &
+   succeeds upto(?n,?nodes) & succeeds permutation(?nodes,?p) &
+   succeeds edge_diffs(?es,?p,?ds) & succeeds distinct(?ds) &
+   succeeds all_less(?n,?ds),
+   [gr(?nodes) by lemma(upto:ground),
+    gr(?p) by lemma(permutation:ground)],
+   gr(?p))],
+ gr(?p))
+).
+
+:- lemma(von_koch:search,
+all [n,es,p]: succeeds von_koch(tree(?n,?es),?p) =>
+  (ex [nodes,ds]: succeeds upto(?n,?nodes) & succeeds permutation(?nodes,?p) &
+    succeeds edge_diffs(?es,?p,?ds) & succeeds distinct(?ds) & succeeds all_less(?n,?ds)),
+assume(succeeds von_koch(tree(?n,?es),?p),
+ [def succeeds von_koch(tree(?n,?es),?p) by completion,
+  ex [nodes,ds]:
+    succeeds nat(?n) & succeeds list(?es) & succeeds edge_list(?es) &
+    succeeds upto(?n,?nodes) & succeeds permutation(?nodes,?p) &
+    succeeds edge_diffs(?es,?p,?ds) & succeeds distinct(?ds) &
+    succeeds all_less(?n,?ds),
+  exist([nodes,ds],
+   succeeds nat(?n) & succeeds list(?es) & succeeds edge_list(?es) &
+   succeeds upto(?n,?nodes) & succeeds permutation(?nodes,?p) &
+   succeeds edge_diffs(?es,?p,?ds) & succeeds distinct(?ds) &
+   succeeds all_less(?n,?ds),
+   [succeeds upto(?n,?nodes) & succeeds permutation(?nodes,?p) &
+    succeeds edge_diffs(?es,?p,?ds) & succeeds distinct(?ds) & succeeds all_less(?n,?ds),
+    ex [nodes,ds]: succeeds upto(?n,?nodes) & succeeds permutation(?nodes,?p) &
+      succeeds edge_diffs(?es,?p,?ds) & succeeds distinct(?ds) & succeeds all_less(?n,?ds)],
+   ex [nodes,ds]: succeeds upto(?n,?nodes) & succeeds permutation(?nodes,?p) &
+     succeeds edge_diffs(?es,?p,?ds) & succeeds distinct(?ds) & succeeds all_less(?n,?ds))],
+ ex [nodes,ds]: succeeds upto(?n,?nodes) & succeeds permutation(?nodes,?p) &
+   succeeds edge_diffs(?es,?p,?ds) & succeeds distinct(?ds) & succeeds all_less(?n,?ds))
+).
+
+
+:- lemma(von_koch:termination,
+all [n,es,p]: succeeds nat(?n) & succeeds list(?es) & succeeds edge_list(?es) =>
+  terminates von_koch(tree(?n,?es),?p),
+assume(succeeds nat(?n) & succeeds list(?es) & succeeds edge_list(?es),
+[
+  terminates nat(?n) by lemma(nat:termination),
+  assume(succeeds nat(?n),
+  [
+    terminates list(?es) by lemma(list:termination),
+    assume(succeeds list(?es),
+    [
+      terminates edge_list(?es) by lemma(edge_list:termination),
+      assume(succeeds edge_list(?es),
+      [
+        terminates upto(?n,?nodes) by lemma(upto:termination),
+        assume(succeeds upto(?n,?nodes),
+        [
+          succeeds nat_list(?nodes) by lemma(upto:nat_list),
+          succeeds list(?nodes) by lemma(upto:list),
+          terminates permutation(?nodes,?p) by theorem(permutation:termination),
+          assume(succeeds permutation(?nodes,?p),
+          [
+            succeeds nat_list(?p) by lemma(permutation:nat_list),
+            terminates edge_diffs(?es,?p,?ds) by lemma(edge_diffs:termination),
+            assume(succeeds edge_diffs(?es,?p,?ds),
+            [
+              succeeds nat_list(?ds) by lemma(edge_diffs:nat_list),
+              succeeds list(?ds) by lemma(nat_list:list),
+              gr(?ds) by lemma(nat_list:ground),
+              terminates distinct(?ds) by lemma(distinct:termination),
+              assume(succeeds distinct(?ds),
+              [
+                terminates all_less(?n,?ds) by lemma(all_less:termination)
+              ],
+                terminates (all_less(?n,?ds))),
+              terminates (distinct(?ds) & all_less(?n,?ds))
+            ],
+              terminates (distinct(?ds) & all_less(?n,?ds))),
+            terminates (edge_diffs(?es,?p,?ds) & distinct(?ds) & all_less(?n,?ds))
+          ],
+            terminates (edge_diffs(?es,?p,?ds) & distinct(?ds) & all_less(?n,?ds))),
+          terminates (permutation(?nodes,?p) & edge_diffs(?es,?p,?ds) & distinct(?ds) & all_less(?n,?ds))
+        ],
+          terminates (permutation(?nodes,?p) & edge_diffs(?es,?p,?ds) & distinct(?ds) & all_less(?n,?ds))),
+        terminates (upto(?n,?nodes) & permutation(?nodes,?p) & edge_diffs(?es,?p,?ds) & distinct(?ds) & all_less(?n,?ds))
+      ],
+        terminates (upto(?n,?nodes) & permutation(?nodes,?p) & edge_diffs(?es,?p,?ds) & distinct(?ds) & all_less(?n,?ds))),
+      terminates (edge_list(?es) & upto(?n,?nodes) & permutation(?nodes,?p) & edge_diffs(?es,?p,?ds) & distinct(?ds) & all_less(?n,?ds))
+    ],
+      terminates (edge_list(?es) & upto(?n,?nodes) & permutation(?nodes,?p) & edge_diffs(?es,?p,?ds) & distinct(?ds) & all_less(?n,?ds))),
+    terminates (list(?es) & edge_list(?es) & upto(?n,?nodes) & permutation(?nodes,?p) & edge_diffs(?es,?p,?ds) & distinct(?ds) & all_less(?n,?ds))
+  ],
+    terminates (list(?es) & edge_list(?es) & upto(?n,?nodes) & permutation(?nodes,?p) & edge_diffs(?es,?p,?ds) & distinct(?ds) & all_less(?n,?ds))),
+  terminates (nat(?n) & list(?es) & edge_list(?es) & upto(?n,?nodes) & permutation(?nodes,?p) & edge_diffs(?es,?p,?ds) & distinct(?ds) & all_less(?n,?ds)),
+  all [nodes,ds]: terminates (nat(?n) & list(?es) & edge_list(?es) & upto(?n,?nodes) & permutation(?nodes,?p) & edge_diffs(?es,?p,?ds) & distinct(?ds) & all_less(?n,?ds)),
+  terminates von_koch(tree(?n,?es),?p) by completion
+],
+  terminates von_koch(tree(?n,?es),?p))
+).
+
+:- bye(p92).

@@ -1,0 +1,48 @@
+
+:- assert_clauses(n(diag,3),[
+ clause([n(diag,3),$q,$r,$d],
+  [n(plus,3),$q,$d,$r],
+  [q,r,d]/0),
+ clause([n(diag,3),$q,$r,$d],
+  [n(plus,3),$r,$d,$q],
+  [q,r,d]/0)
+]).
+
+:- assert_clauses(n(no_attack,3),[
+ clause([n(no_attack,3),[n([],0)],$'_Q0',$'_D0'],
+  [&],
+  ['_Q0','_D0']/0),
+ clause([n(no_attack,3),[n('.',2),$r,$rs],$q,$d],
+  [&,[n(not_diag,3),$q,$r,$d],[n(no_attack,3),$rs,$q,[n(s,1),$d]]],
+  [r,rs,q,d]/0)
+]).
+
+:- assert_clauses(n(not_diag,3),[
+ clause([n(not_diag,3),$q,$r,$d],
+  [~,[n(diag,3),$q,$r,$d]],
+  [q,r,d]/0)
+]).
+
+:- assert_clauses(n(queens,2),[
+ clause([n(queens,2),$n,$qs],
+  [&,[n(upto,2),$n,$ns],[n(permutation,2),$ns,$qs],[n(safe,1),$qs]],
+  [n,qs,ns]/0)
+]).
+
+:- assert_clauses(n(safe,1),[
+ clause([n(safe,1),[n([],0)]],
+  [&],
+  []/0),
+ clause([n(safe,1),[n('.',2),$q,$qs]],
+  [&,[n(no_attack,3),$qs,$q,[n(s,1),[n(0,0)]]],[n(safe,1),$qs]],
+  [q,qs]/0)
+]).
+
+:- assert_clauses(n(upto,2),[
+ clause([n(upto,2),[n(0,0)],[n([],0)]],
+  [&],
+  []/0),
+ clause([n(upto,2),[n(s,1),$k],[n('.',2),[n(s,1),$k],$ns]],
+  [n(upto,2),$k,$ns],
+  [k,ns]/0)
+]).

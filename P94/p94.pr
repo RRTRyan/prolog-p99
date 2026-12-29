@@ -1,0 +1,217 @@
+/* p94.pr - Formal proofs for P94: K-regular simple graphs.
+   Graphs are graph(N, Edges), with candidate edges e(U,V), U>V. */
+
+:- initialize.
+
+:- tex_file($(tmp)/p94).
+:- thm_file($(tmp)/p94).
+
+:- needs_gr($(tmp)/p94).
+:- needs_gr($(lib)/nat/nat).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/nat/nat).
+:- needs_thm($(lib)/list/list).
+
+/* ------------------------------------------------------------------ */
+/* 1. Node range                                                      */
+/* ------------------------------------------------------------------ */
+
+:- lemma(upto:nat_list,
+all n: succeeds nat(?n) => (all ns: succeeds upto(?n,?ns) => succeeds nat_list(?ns)),
+induction(
+ [all n: succeeds nat(?n) => (all ns: succeeds upto(?n,?ns) => succeeds nat_list(?ns))],
+ [step([],
+   [],
+   [assume(succeeds upto(0,?ns),
+     [def succeeds upto(0,?ns) by completion, ?ns = []],
+     succeeds nat_list(?ns))],
+   all ns: succeeds upto(0,?ns) => succeeds nat_list(?ns)),
+  step([n],
+   [all ns: succeeds upto(?n,?ns) => succeeds nat_list(?ns),
+    succeeds nat(?n)],
+   [assume(succeeds upto(s(?n),?ns),
+     [def succeeds upto(s(?n),?ns) by completion,
+      ex l: ?ns = [s(?n)|?l] & succeeds upto(?n,?l),
+      exist(l, ?ns = [s(?n)|?l] & succeeds upto(?n,?l),
+       [succeeds upto(?n,?l),
+        succeeds nat_list(?l),
+        succeeds nat(s(?n)) by completion,
+        succeeds nat_list([s(?n)|?l]),
+        ?ns = [s(?n)|?l],
+        succeeds nat_list(?ns)],
+       succeeds nat_list(?ns))],
+     succeeds nat_list(?ns))],
+   all ns: succeeds upto(s(?n),?ns) => succeeds nat_list(?ns))])
+).
+
+:- lemma(upto:termination,
+all n: succeeds nat(?n) => (all ns: terminates upto(?n,?ns)),
+induction(
+ [all n: succeeds nat(?n) => (all ns: terminates upto(?n,?ns))],
+ [step([], [], [terminates upto(0,?ns) by completion],
+   all ns: terminates upto(0,?ns)),
+  step([n],
+   [all ns: terminates upto(?n,?ns), succeeds nat(?n)],
+   [terminates upto(s(?n),?ns) by completion],
+   all ns: terminates upto(s(?n),?ns))])
+).
+
+/* ------------------------------------------------------------------ */
+/* 2. Subset enumeration                                              */
+/* ------------------------------------------------------------------ */
+
+:- lemma(subset:termination,
+all cand: succeeds list(?cand) =>
+ (all edges: terminates subset(?cand,?edges)),
+induction(
+ [all cand: succeeds list(?cand) =>
+   (all edges: terminates subset(?cand,?edges))],
+ [step([],
+   [],
+   [terminates subset([],?edges) by completion],
+   all edges: terminates subset([],?edges)),
+  step([x,xs],
+   [all edges: terminates subset(?xs,?edges),
+    succeeds list(?xs)],
+   [all edges: terminates subset(?xs,?edges),
+    terminates subset(?xs,?edges),
+    terminates subset([?x|?xs],?edges) by completion],
+   all edges: terminates subset([?x|?xs],?edges))])
+).
+
+/* ------------------------------------------------------------------ */
+/* 3. Incidence and degree                                            */
+/* ------------------------------------------------------------------ */
+
+:- lemma(incident:termination,
+all [n,u,v]: terminates incident(?n,?u,?v),
+[terminates incident(?n,?u,?v) by completion]
+).
+
+:- lemma(degree:termination,
+all [n,es,d]:
+ succeeds nat(?n) & succeeds edge_list(?es) & gr(?es) =>
+ terminates degree(?n,?es,?d),
+[induction(
+ [all es: succeeds edge_list(?es) =>
+   (all [n,d]: succeeds nat(?n) & gr(?es) => terminates degree(?n,?es,?d))],
+ [step([],
+   [],
+   [assume(succeeds nat(?n) & gr([]),
+     [terminates degree(?n,[],?d) by completion],
+     terminates degree(?n,[],?d))],
+   all [n,d]: succeeds nat(?n) & gr([]) => terminates degree(?n,[],?d)),
+  step([u,v,es],
+   [all [n0,d0]: succeeds nat(?n0) & gr(?es) =>
+      terminates degree(?n0,?es,?d0),
+    succeeds edge_list(?es)],
+   [assume(succeeds nat(?n) & gr([e(?u,?v)|?es]),
+     [gr(?n) by lemma(nat:ground),
+      gr(?u),
+      gr(?v),
+      gr(?es),
+      terminates incident(?n,?u,?v) by lemma(incident:termination),
+      all [n0,d0]: succeeds nat(?n0) & gr(?es) =>
+        terminates degree(?n0,?es,?d0),
+      succeeds nat(?n) & gr(?es),
+      terminates degree(?n,?es,?d0),
+      assume(succeeds incident(?n,?u,?v),
+       [terminates degree(?n,?es,?d0)],
+       terminates degree(?n,?es,?d0)),
+      terminates (incident(?n,?u,?v) & degree(?n,?es,?d0)),
+      terminates (~ incident(?n,?u,?v) & degree(?n,?es,?d0)),
+      all d0: terminates (incident(?n,?u,?v) & degree(?n,?es,?d0)),
+      all d0: terminates (~ incident(?n,?u,?v) & degree(?n,?es,?d0)),
+      terminates degree(?n,[e(?u,?v)|?es],?d) by completion],
+     terminates degree(?n,[e(?u,?v)|?es],?d))],
+   all [n,d]: succeeds nat(?n) & gr([e(?u,?v)|?es]) =>
+     terminates degree(?n,[e(?u,?v)|?es],?d))]),
+ assume(succeeds nat(?n) & succeeds edge_list(?es) & gr(?es),
+  [all [n,d]: succeeds nat(?n) & gr(?es) => terminates degree(?n,?es,?d),
+   terminates degree(?n,?es,?d)],
+  terminates degree(?n,?es,?d))]
+).
+
+/* ------------------------------------------------------------------ */
+/* 4. Checking every node degree                                      */
+/* ------------------------------------------------------------------ */
+
+:- lemma(all_degrees:termination,
+all [ns,k,es]:
+ succeeds nat_list(?ns) & succeeds edge_list(?es) & gr(?es) =>
+ terminates all_degrees(?ns,?k,?es),
+[induction(
+ [all ns: succeeds list(?ns) =>
+   (all [k,es]: succeeds nat_list(?ns) & succeeds edge_list(?es) & gr(?es) =>
+     terminates all_degrees(?ns,?k,?es))],
+ [step([],
+   [],
+   [assume(succeeds nat_list([]) & succeeds edge_list(?es) & gr(?es),
+     [terminates all_degrees([],?k,?es) by completion],
+     terminates all_degrees([],?k,?es))],
+   all [k,es]: succeeds nat_list([]) & succeeds edge_list(?es) & gr(?es) =>
+     terminates all_degrees([],?k,?es)),
+  step([n,ns],
+   [all [k0,es0]: succeeds nat_list(?ns) & succeeds edge_list(?es0) & gr(?es0) =>
+      terminates all_degrees(?ns,?k0,?es0),
+    succeeds list(?ns)],
+   [assume(succeeds nat_list([?n|?ns]) & succeeds edge_list(?es) & gr(?es),
+     [def succeeds nat_list([?n|?ns]) by completion,
+      succeeds nat(?n) & succeeds nat_list(?ns),
+      terminates degree(?n,?es,?k) by lemma(degree:termination),
+      assume(succeeds degree(?n,?es,?k),
+       [all [k0,es0]: succeeds nat_list(?ns) & succeeds edge_list(?es0) & gr(?es0) =>
+          terminates all_degrees(?ns,?k0,?es0),
+        succeeds nat_list(?ns) & succeeds edge_list(?es) & gr(?es),
+        terminates all_degrees(?ns,?k,?es)],
+       terminates all_degrees(?ns,?k,?es)),
+      terminates (degree(?n,?es,?k) & all_degrees(?ns,?k,?es)),
+      terminates all_degrees([?n|?ns],?k,?es) by completion],
+     terminates all_degrees([?n|?ns],?k,?es))],
+   all [k,es]: succeeds nat_list([?n|?ns]) & succeeds edge_list(?es) & gr(?es) =>
+     terminates all_degrees([?n|?ns],?k,?es))]),
+ assume(succeeds nat_list(?ns) & succeeds edge_list(?es) & gr(?es),
+  [succeeds list(?ns) by lemma(nat_list:list),
+   all [k,es]: succeeds nat_list(?ns) & succeeds edge_list(?es) & gr(?es) =>
+     terminates all_degrees(?ns,?k,?es),
+   terminates all_degrees(?ns,?k,?es)],
+  terminates all_degrees(?ns,?k,?es))]
+).
+
+:- lemma(regular:termination,
+all [n,k,es]:
+ succeeds nat(?n) & succeeds edge_list(?es) & gr(?es) =>
+ terminates regular(?n,?k,?es),
+assume(succeeds nat(?n) & succeeds edge_list(?es) & gr(?es),
+ [terminates upto(?n,?ns) by lemma(upto:termination),
+  assume(succeeds upto(?n,?ns),
+   [succeeds nat_list(?ns) by lemma(upto:nat_list),
+    terminates all_degrees(?ns,?k,?es) by lemma(all_degrees:termination)],
+   terminates all_degrees(?ns,?k,?es)),
+  terminates (upto(?n,?ns) & all_degrees(?ns,?k,?es)),
+  all ns: terminates (upto(?n,?ns) & all_degrees(?ns,?k,?es)),
+  terminates regular(?n,?k,?es) by completion],
+ terminates regular(?n,?k,?es))
+).
+
+/* ------------------------------------------------------------------ */
+/* 5. Generator decomposition                                         */
+/* ------------------------------------------------------------------ */
+
+:- lemma(k_regular:search,
+all [n,k,g]: succeeds k_regular(?n,?k,?g) =>
+ (ex [edges,ns,cand]:
+   ?g = graph(?n,?edges) &
+   succeeds nat(?n) & succeeds nat(?k) &
+   succeeds upto(?n,?ns) & succeeds pairs(?ns,?cand) &
+   succeeds subset(?cand,?edges) & succeeds regular(?n,?k,?edges)),
+assume(succeeds k_regular(?n,?k,?g),
+ [def succeeds k_regular(?n,?k,?g) by completion],
+ (ex [edges,ns,cand]:
+   ?g = graph(?n,?edges) &
+   succeeds nat(?n) & succeeds nat(?k) &
+   succeeds upto(?n,?ns) & succeeds pairs(?ns,?cand) &
+   succeeds subset(?cand,?edges) & succeeds regular(?n,?k,?edges)))
+).
+
+:- bye(p94).

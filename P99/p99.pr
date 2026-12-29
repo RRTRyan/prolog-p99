@@ -1,0 +1,116 @@
+/* p99.pr - Formal proofs for P99: crossword placement.
+   The solver chooses a site, checks the word template, writes the word,
+   and recurses over the remaining words and sites. */
+
+:- initialize.
+
+:- tex_file($(tmp)/p99).
+:- thm_file($(tmp)/p99).
+
+:- needs_gr($(tmp)/p99).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/list/list).
+
+/* ------------------------------------------------------------------ */
+/* 1. Finite cell predicates and length                               */
+/* ------------------------------------------------------------------ */
+
+:- lemma(wall:termination,
+all c: terminates wall(?c),
+[terminates wall(?c) by completion]
+).
+
+:- lemma(blank:termination,
+all c: terminates blank(?c),
+[terminates blank(?c) by completion]
+).
+
+:- lemma(compat:termination,
+all [old,ch]: terminates compat(?old,?ch),
+[terminates compat(?old,?ch) by completion]
+).
+
+:- lemma(my_length:termination,
+all l: succeeds list(?l) => (all n: terminates my_length(?l,?n)),
+induction(
+ [all l: succeeds list(?l) => (all n: terminates my_length(?l,?n))],
+ [step([],
+   [],
+   [terminates my_length([],?n) by completion],
+   all n: terminates my_length([],?n)),
+  step([x,l],
+   [all n: terminates my_length(?l,?n),
+    succeeds list(?l)],
+   [all n: terminates my_length(?l,?n),
+    terminates my_length(?l,?n),
+    terminates my_length([?x|?l],?n) by completion],
+   all n: terminates my_length([?x|?l],?n))])
+).
+
+/* ------------------------------------------------------------------ */
+/* 2. Template matching                                               */
+/* ------------------------------------------------------------------ */
+
+/* ------------------------------------------------------------------ */
+/* 3. Writing and placing words                                       */
+/* ------------------------------------------------------------------ */
+
+:- lemma(write_word:step,
+all [ch,ws,pos,ps,g,ng]:
+ succeeds write_word([?ch|?ws],[?pos|?ps],?g,?ng) =>
+ (ex g1:
+   succeeds write_cell(?pos,?ch,?g,?g1) &
+   succeeds write_word(?ws,?ps,?g1,?ng)),
+assume(succeeds write_word([?ch|?ws],[?pos|?ps],?g,?ng),
+ [def succeeds write_word([?ch|?ws],[?pos|?ps],?g,?ng) by completion],
+ (ex g1:
+   succeeds write_cell(?pos,?ch,?g,?g1) &
+   succeeds write_word(?ws,?ps,?g1,?ng)))
+).
+
+:- lemma(place:search,
+all [w,positions,template,g,ng]:
+ succeeds place(?w,site(?positions,?template),?g,?ng) =>
+ (succeeds match(?w,?template) &
+  succeeds write_word(?w,?positions,?g,?ng)),
+assume(succeeds place(?w,site(?positions,?template),?g,?ng),
+ [def succeeds place(?w,site(?positions,?template),?g,?ng) by completion],
+ succeeds match(?w,?template) &
+ succeeds write_word(?w,?positions,?g,?ng))
+).
+
+/* ------------------------------------------------------------------ */
+/* 4. Solver recursion and top-level decomposition                    */
+/* ------------------------------------------------------------------ */
+
+:- lemma(solve_acc:step,
+all [w,ws,sites,g,acc,final,placements]:
+ succeeds solve_acc([?w|?ws],?sites,?g,?acc,?final,?placements) =>
+ (ex [site,sites1,g1]:
+   succeeds delete(?site,?sites,?sites1) &
+   succeeds place(?w,?site,?g,?g1) &
+   succeeds solve_acc(?ws,?sites1,?g1,
+                      [placed(?w,?site)|?acc],?final,?placements)),
+assume(succeeds solve_acc([?w|?ws],?sites,?g,?acc,?final,?placements),
+ [def succeeds solve_acc([?w|?ws],?sites,?g,?acc,?final,?placements) by completion],
+ (ex [site,sites1,g1]:
+   succeeds delete(?site,?sites,?sites1) &
+   succeeds place(?w,?site,?g,?g1) &
+   succeeds solve_acc(?ws,?sites1,?g1,
+                      [placed(?w,?site)|?acc],?final,?placements)))
+).
+
+:- lemma(solve:search,
+all [words,grid,final,placements]:
+ succeeds solve(?words,?grid,solution(?final,?placements)) =>
+ (ex sites:
+   succeeds sites(?grid,?sites) &
+   succeeds solve_acc(?words,?sites,?grid,[],?final,?placements)),
+assume(succeeds solve(?words,?grid,solution(?final,?placements)),
+ [def succeeds solve(?words,?grid,solution(?final,?placements)) by completion],
+ (ex sites:
+   succeeds sites(?grid,?sites) &
+   succeeds solve_acc(?words,?sites,?grid,[],?final,?placements)))
+).
+
+:- bye(p99).

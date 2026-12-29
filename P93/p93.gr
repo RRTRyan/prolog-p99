@@ -1,0 +1,228 @@
+
+:- assert_clauses(n(apply,4),[
+ clause([n(apply,4),[n(add_op,0)],$a,$b,$c],
+  [n(iadd,3),$a,$b,$c],
+  [a,b,c]/0),
+ clause([n(apply,4),[n(sub_op,0)],$a,$b,$c],
+  [n(isub,3),$a,$b,$c],
+  [a,b,c]/0),
+ clause([n(apply,4),[n(mul_op,0)],$a,$b,$c],
+  [n(imul,3),$a,$b,$c],
+  [a,b,c]/0),
+ clause([n(apply,4),[n(div_op,0)],$a,$b,$c],
+  [n(idiv,3),$a,$b,$c],
+  [a,b,c]/0)
+]).
+
+:- assert_clauses(n(bump,4),[
+ clause([n(bump,4),[n(0,0)],[n(s,1),[n(0,0)]],[n(0,0)],[n(s,1),[n(0,0)]]],
+  [&],
+  []/0),
+ clause([n(bump,4),[n(0,0)],[n(s,1),[n(s,1),$d]],[n(s,1),[n(0,0)]],[n(0,0)]],
+  [&],
+  [d]/0),
+ clause([n(bump,4),[n(s,1),$r],[n(s,1),[n(s,1),$r]],[n(0,0)],[n(s,1),[n(0,0)]]],
+  [&],
+  [r]/0),
+ clause([n(bump,4),[n(s,1),$r],[n(s,1),[n(s,1),[n(s,1),$d]]],[n(s,1),[n(s,1),$r]],[n(0,0)]],
+  [&],
+  [r,d]/0)
+]).
+
+:- assert_clauses(n(div_canon,5),[
+ clause([n(div_canon,5),[n(0,0)],[n(0,0)],[n(s,1),$d],[n(0,0)],[n(i,2),[n(0,0)],[n(0,0)]]],
+  [&],
+  [d]/0),
+ clause([n(div_canon,5),[n(0,0)],[n(0,0)],[n(0,0)],[n(s,1),$d],[n(i,2),[n(0,0)],[n(0,0)]]],
+  [&],
+  [d]/0),
+ clause([n(div_canon,5),[n(s,1),$x],[n(0,0)],[n(s,1),$d],[n(0,0)],[n(i,2),$q,[n(0,0)]]],
+  [n(qdiv,3),[n(s,1),$x],[n(s,1),$d],$q],
+  [x,d,q]/0),
+ clause([n(div_canon,5),[n(0,0)],[n(s,1),$x],[n(0,0)],[n(s,1),$d],[n(i,2),$q,[n(0,0)]]],
+  [n(qdiv,3),[n(s,1),$x],[n(s,1),$d],$q],
+  [x,d,q]/0),
+ clause([n(div_canon,5),[n(0,0)],[n(s,1),$x],[n(s,1),$d],[n(0,0)],[n(i,2),[n(0,0)],$q]],
+  [n(qdiv,3),[n(s,1),$x],[n(s,1),$d],$q],
+  [x,d,q]/0),
+ clause([n(div_canon,5),[n(s,1),$x],[n(0,0)],[n(0,0)],[n(s,1),$d],[n(i,2),[n(0,0)],$q]],
+  [n(qdiv,3),[n(s,1),$x],[n(s,1),$d],$q],
+  [x,d,q]/0)
+]).
+
+:- assert_clauses(n(equation,2),[
+ clause([n(equation,2),$ns,$eq],
+  [n(equation_last,2),$ns,$eq],
+  [ns,eq]/0),
+ clause([n(equation,2),$ns,$eq],
+  [n(equation_first,2),$ns,$eq],
+  [ns,eq]/0)
+]).
+
+:- assert_clauses(n(equation_first,2),[
+ clause([n(equation_first,2),$ns,[n(eq,2),$first,$e]],
+  [&,[n(split_first,3),$ns,$first,$rest],[n(exprs,2),$rest,$e],[n(ieval,2),$e,$v],[n(ieq,2),$v,$first]],
+  [ns,first,e,rest,v]/0)
+]).
+
+:- assert_clauses(n(equation_last,2),[
+ clause([n(equation_last,2),$ns,[n(eq,2),$e,$last]],
+  [&,[n(split_last,3),$ns,$prefix,$last],[n(exprs,2),$prefix,$e],[n(ieval,2),$e,$v],[n(ieq,2),$v,$last]],
+  [ns,e,last,prefix,v]/0)
+]).
+
+:- assert_clauses(n(expr,1),[
+ clause([n(expr,1),[n(n,1),$i]],
+  [n(sint,1),$i],
+  [i]/0),
+ clause([n(expr,1),[n(op,3),$l,$s,$r]],
+  [&,[n(expr,1),$l],[n(op_choice,1),$s],[n(expr,1),$r]],
+  [l,s,r]/0)
+]).
+
+:- assert_clauses(n(exprs,2),[
+ clause([n(exprs,2),[n('.',2),$i,[n([],0)]],[n(n,1),$i]],
+  [n(sint,1),$i],
+  [i]/0),
+ clause([n(exprs,2),$ns,[n(op,3),$l,$s,$r]],
+  [&,[n(split,3),$ns,$nsL,$nsR],[n(exprs,2),$nsL,$l],[n(exprs,2),$nsR,$r],[n(op_choice,1),$s]],
+  [ns,l,s,r,nsL,nsR]/0)
+]).
+
+:- assert_clauses(n(iadd,3),[
+ clause([n(iadd,3),[n(i,2),$p1,$n1],[n(i,2),$p2,$n2],[n(i,2),$p,$n]],
+  [&,[n(plus,3),$p1,$p2,$p],[n(plus,3),$n1,$n2,$n]],
+  [p1,n1,p2,n2,p,n]/0)
+]).
+
+:- assert_clauses(n(idiv,3),[
+ clause([n(idiv,3),$a,$b,$c],
+  [&,[n(norm,2),$a,[n(i,2),$pA,$nA]],[n(norm,2),$b,[n(i,2),$pB,$nB]],[n(div_canon,5),$pA,$nA,$pB,$nB,$c]],
+  [a,b,c,pA,nA,pB,nB]/0)
+]).
+
+:- assert_clauses(n(ieq,2),[
+ clause([n(ieq,2),[n(i,2),$p1,$n1],[n(i,2),$p2,$n2]],
+  [&,[n(plus,3),$p1,$n2,$s],[n(plus,3),$p2,$n1,$s]],
+  [p1,n1,p2,n2,s]/0)
+]).
+
+:- assert_clauses(n(ieval,2),[
+ clause([n(ieval,2),[n(n,1),$i],$i],
+  [&],
+  [i]/0),
+ clause([n(ieval,2),[n(op,3),$l,$s,$r],$v],
+  [&,[n(ieval,2),$l,$vL],[n(ieval,2),$r,$vR],[n(apply,4),$s,$vL,$vR,$v]],
+  [l,s,r,v,vL,vR]/0)
+]).
+
+:- assert_clauses(n(imul,3),[
+ clause([n(imul,3),[n(i,2),$p1,$n1],[n(i,2),$p2,$n2],[n(i,2),$p,$n]],
+  [&,[n(times,3),$p1,$p2,$a],[n(times,3),$n1,$n2,$b],[n(plus,3),$a,$b,$p],[n(times,3),$p1,$n2,$c],[n(times,3),$n1,$p2,$d],[n(plus,3),$c,$d,$n]],
+  [p1,n1,p2,n2,p,n,a,b,c,d]/0)
+]).
+
+:- assert_clauses(n(ineg,2),[
+ clause([n(ineg,2),[n(i,2),$p,$n],[n(i,2),$n,$p]],
+  [&],
+  [p,n]/0)
+]).
+
+:- assert_clauses(n(isub,3),[
+ clause([n(isub,3),$a,$b,$c],
+  [&,[n(ineg,2),$b,$nB],[n(iadd,3),$a,$nB,$c]],
+  [a,b,c,nB]/0)
+]).
+
+:- assert_clauses(n(leaves,2),[
+ clause([n(leaves,2),[n(n,1),$i],[n('.',2),$i,[n([],0)]]],
+  [&],
+  [i]/0),
+ clause([n(leaves,2),[n(op,3),$l,$s,$r],$ns],
+  [&,[n(leaves,2),$l,$ls],[n(leaves,2),$r,$rs],[n(append,3),$ls,$rs,$ns]],
+  [l,s,r,ns,ls,rs]/0)
+]).
+
+:- assert_clauses(n(nonempty,1),[
+ clause([n(nonempty,1),[n('.',2),$x,$xs]],
+  [&],
+  [x,xs]/0)
+]).
+
+:- assert_clauses(n(norm,2),[
+ clause([n(norm,2),[n(i,2),[n(0,0)],$n],[n(i,2),[n(0,0)],$n]],
+  [&],
+  [n]/0),
+ clause([n(norm,2),[n(i,2),[n(s,1),$p],[n(0,0)]],[n(i,2),[n(s,1),$p],[n(0,0)]]],
+  [&],
+  [p]/0),
+ clause([n(norm,2),[n(i,2),[n(s,1),$p],[n(s,1),$n]],$b],
+  [n(norm,2),[n(i,2),$p,$n],$b],
+  [p,n,b]/0)
+]).
+
+:- assert_clauses(n(op_choice,1),[
+ clause([n(op_choice,1),[n(add_op,0)]],
+  [&],
+  []/0),
+ clause([n(op_choice,1),[n(sub_op,0)]],
+  [&],
+  []/0),
+ clause([n(op_choice,1),[n(mul_op,0)]],
+  [&],
+  []/0),
+ clause([n(op_choice,1),[n(div_op,0)]],
+  [&],
+  []/0)
+]).
+
+:- assert_clauses(n(qdiv,3),[
+ clause([n(qdiv,3),$x,$d,$q],
+  [n(qdiv_loop,5),$x,$d,[n(0,0)],[n(0,0)],$q],
+  [x,d,q]/0)
+]).
+
+:- assert_clauses(n(qdiv_loop,5),[
+ clause([n(qdiv_loop,5),[n(0,0)],[n(s,1),$d],$r,$q,$q],
+  [&],
+  [d,r,q]/0),
+ clause([n(qdiv_loop,5),[n(s,1),$x],[n(s,1),$d],$r,$q,$qF],
+  [&,[n(bump,4),$r,[n(s,1),$d],$r1,$q1],[n(plus,3),$q,$q1,$q2],[n(qdiv_loop,5),$x,[n(s,1),$d],$r1,$q2,$qF]],
+  [x,d,r,q,qF,r1,q1,q2]/0)
+]).
+
+:- assert_clauses(n(sint,1),[
+ clause([n(sint,1),[n(i,2),$p,$n]],
+  [&,[n(nat,1),$p],[n(nat,1),$n]],
+  [p,n]/0)
+]).
+
+:- assert_clauses(n(sint_list,1),[
+ clause([n(sint_list,1),[n([],0)]],
+  [&],
+  []/0),
+ clause([n(sint_list,1),[n('.',2),$i,$ (is)]],
+  [&,[n(sint,1),$i],[n(sint_list,1),$ (is)]],
+  [i,is]/0)
+]).
+
+:- assert_clauses(n(split,3),[
+ clause([n(split,3),$ns,$l,$r],
+  [&,[n(append,3),$l,$r,$ns],[n(nonempty,1),$l],[n(nonempty,1),$r]],
+  [ns,l,r]/0)
+]).
+
+:- assert_clauses(n(split_first,3),[
+ clause([n(split_first,3),[n('.',2),$first,$rest],$first,$rest],
+  [n(nonempty,1),$rest],
+  [first,rest]/0)
+]).
+
+:- assert_clauses(n(split_last,3),[
+ clause([n(split_last,3),[n('.',2),$x,[n([],0)]],[n([],0)],$x],
+  [&],
+  [x]/0),
+ clause([n(split_last,3),[n('.',2),$x,$xs],[n('.',2),$x,$ps],$last],
+  [&,[n(nonempty,1),$xs],[n(split_last,3),$xs,$ps,$last]],
+  [x,xs,ps,last]/0)
+]).

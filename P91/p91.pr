@@ -1,0 +1,274 @@
+/* p91.pr - Formal proofs for P91: Knight's tour. */
+
+:- initialize.
+
+:- tex_file($(tmp)/p91).
+:- thm_file($(tmp)/p91).
+
+:- needs_gr($(tmp)/p91).
+:- needs_gr($(lib)/nat/nat).
+:- needs_thm($(lib)/nat/nat).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/list/list).
+
+% ============================================================
+% 1. Natural order helpers
+% ============================================================
+
+:- lemma(leq_weakening,
+all [x,y]: succeeds ?x @=< ?y => succeeds ?x @=< s(?y),
+induction(
+ [all [x,y]: succeeds ?x @=< ?y => succeeds ?x @=< s(?y)],
+ [step([y],
+   [],
+   succeeds 0 @=< s(?y),
+   succeeds 0 @=< s(?y)),
+  step([x,y],
+   [succeeds ?x @=< s(?y),
+    succeeds ?x @=< ?y],
+   succeeds s(?x) @=< s(s(?y)),
+   succeeds s(?x) @=< s(s(?y)))])
+).
+
+:- lemma(leq_successor_failure,
+all k: succeeds nat(?k) => fails s(?k) @=< ?k,
+induction(
+ [all k: succeeds nat(?k) => fails s(?k) @=< ?k],
+ [step([],
+   [],
+   fails s(0) @=< 0 by completion,
+   fails s(0) @=< 0),
+  step([k],
+   [fails s(?k) @=< ?k,
+    succeeds nat(?k)],
+   contra(succeeds s(s(?k)) @=< s(?k),
+    [def succeeds s(s(?k)) @=< s(?k) by completion,
+     ff]),
+   fails s(s(?k)) @=< s(?k))])
+).
+
+% ============================================================
+% 2. Step sizes: one_apart and two_apart
+% ============================================================
+
+:- lemma(one_apart:termination,
+all [a,b]: terminates one_apart(?a,?b),
+terminates one_apart(?a,?b) by completion
+).
+
+:- lemma(two_apart:termination,
+all [a,b]: terminates two_apart(?a,?b),
+terminates two_apart(?a,?b) by completion
+).
+
+:- lemma(one_apart:width,
+all [a,b]: succeeds one_apart(?a,?b) => ?b = s(?a) \/ ?a = s(?b),
+assume(succeeds one_apart(?a,?b),
+ [def succeeds one_apart(?a,?b) by completion],
+ ?b = s(?a) \/ ?a = s(?b))
+).
+
+:- lemma(two_apart:width,
+all [a,b]: succeeds two_apart(?a,?b) => ?b = s(s(?a)) \/ ?a = s(s(?b)),
+assume(succeeds two_apart(?a,?b),
+ [def succeeds two_apart(?a,?b) by completion],
+ ?b = s(s(?a)) \/ ?a = s(s(?b)))
+).
+
+% ============================================================
+% 3. Board membership and jump/3
+% ============================================================
+
+:- lemma(on_board:types,
+all [n,x,y]: succeeds on_board(?n,?x / ?y) =>
+  succeeds nat(?n) & succeeds nat(?x) & succeeds nat(?y),
+assume(succeeds on_board(?n,?x / ?y),
+ [def succeeds on_board(?n,?x / ?y) by completion,
+  succeeds nat(?n),
+  succeeds ?x @=< ?n,
+  succeeds ?y @=< ?n,
+  succeeds nat(?x) by lemma(leq:types),
+  succeeds nat(?y) by lemma(leq:types)],
+ succeeds nat(?n) & succeeds nat(?x) & succeeds nat(?y))
+).
+
+:- lemma(on_board:termination,
+all [n,x,y]: succeeds nat(?n) & succeeds nat(?x) & succeeds nat(?y) =>
+  terminates on_board(?n,?x / ?y),
+assume(succeeds nat(?n) & succeeds nat(?x) & succeeds nat(?y),
+ [terminates nat(?n) by lemma(nat:termination),
+  terminates s(0) @=< ?x by lemma(leq:termination:2),
+  terminates ?x @=< ?n by lemma(leq:termination:2),
+  terminates s(0) @=< ?y by lemma(leq:termination:2),
+  terminates ?y @=< ?n by lemma(leq:termination:2),
+  terminates on_board(?n,?x / ?y) by completion],
+ terminates on_board(?n,?x / ?y))
+).
+
+:- lemma(knight_step:termination,
+all [x,y,u,v]: terminates knight_step(?x,?y,?u,?v),
+[terminates one_apart(?x,?u) by lemma(one_apart:termination),
+ terminates two_apart(?y,?v) by lemma(two_apart:termination),
+ terminates (one_apart(?x,?u) & two_apart(?y,?v)),
+ terminates two_apart(?x,?u) by lemma(two_apart:termination),
+ terminates one_apart(?y,?v) by lemma(one_apart:termination),
+ terminates (two_apart(?x,?u) & one_apart(?y,?v)),
+ terminates knight_step(?x,?y,?u,?v) by completion]
+).
+
+:- lemma(knight_step:step,
+all [x,y,u,v]: succeeds knight_step(?x,?y,?u,?v) =>
+  ((succeeds one_apart(?x,?u) & succeeds two_apart(?y,?v)) \/
+   (succeeds two_apart(?x,?u) & succeeds one_apart(?y,?v))),
+assume(succeeds knight_step(?x,?y,?u,?v),
+ [def succeeds knight_step(?x,?y,?u,?v) by completion],
+ ((succeeds one_apart(?x,?u) & succeeds two_apart(?y,?v)) \/
+  (succeeds two_apart(?x,?u) & succeeds one_apart(?y,?v))))
+).
+
+:- lemma(jump:types,
+all [n,x,y,u,v]: succeeds jump(?n,?x / ?y,?u / ?v) =>
+  succeeds nat(?n) & succeeds nat(?x) & succeeds nat(?y) &
+  succeeds nat(?u) & succeeds nat(?v),
+assume(succeeds jump(?n,?x / ?y,?u / ?v),
+ [def succeeds jump(?n,?x / ?y,?u / ?v) by completion,
+  succeeds nat(?n) & succeeds nat(?x) & succeeds nat(?y)
+    by lemma(on_board:types),
+  succeeds nat(?n) & succeeds nat(?u) & succeeds nat(?v)
+    by lemma(on_board:types)],
+ succeeds nat(?n) & succeeds nat(?x) & succeeds nat(?y) &
+  succeeds nat(?u) & succeeds nat(?v))
+).
+
+:- lemma(jump:ground,
+all [n,x,y,u,v]: succeeds jump(?n,?x / ?y,?u / ?v) =>
+  gr(?n) & gr(?x) & gr(?y) & gr(?u) & gr(?v),
+assume(succeeds jump(?n,?x / ?y,?u / ?v),
+ [succeeds nat(?n) & succeeds nat(?x) & succeeds nat(?y) &
+   succeeds nat(?u) & succeeds nat(?v) by lemma(jump:types),
+  gr(?n) by lemma(nat:ground),
+  gr(?x) by lemma(nat:ground),
+  gr(?y) by lemma(nat:ground),
+  gr(?u) by lemma(nat:ground),
+  gr(?v) by lemma(nat:ground)],
+ gr(?n) & gr(?x) & gr(?y) & gr(?u) & gr(?v))
+).
+
+:- lemma(jump:termination,
+all [n,x,y,u,v]: succeeds nat(?n) & succeeds nat(?x) & succeeds nat(?y) &
+  succeeds nat(?u) & succeeds nat(?v) =>
+  terminates jump(?n,?x / ?y,?u / ?v),
+assume(succeeds nat(?n) & succeeds nat(?x) & succeeds nat(?y) &
+  succeeds nat(?u) & succeeds nat(?v),
+ [terminates on_board(?n,?x / ?y) by lemma(on_board:termination),
+  terminates on_board(?n,?u / ?v) by lemma(on_board:termination),
+  terminates knight_step(?x,?y,?u,?v) by lemma(knight_step:termination),
+  terminates jump(?n,?x / ?y,?u / ?v) by completion],
+ terminates jump(?n,?x / ?y,?u / ?v))
+).
+
+:- lemma(jump:step,
+all [n,x,y,u,v]: succeeds jump(?n,?x / ?y,?u / ?v) =>
+  ((succeeds one_apart(?x,?u) & succeeds two_apart(?y,?v)) \/
+   (succeeds two_apart(?x,?u) & succeeds one_apart(?y,?v))),
+assume(succeeds jump(?n,?x / ?y,?u / ?v),
+ [def succeeds jump(?n,?x / ?y,?u / ?v) by completion,
+  succeeds knight_step(?x,?y,?u,?v),
+  ((succeeds one_apart(?x,?u) & succeeds two_apart(?y,?v)) \/
+   (succeeds two_apart(?x,?u) & succeeds one_apart(?y,?v)))
+     by lemma(knight_step:step)],
+ ((succeeds one_apart(?x,?u) & succeeds two_apart(?y,?v)) \/
+  (succeeds two_apart(?x,?u) & succeeds one_apart(?y,?v))))
+).
+
+:- lemma(jump:width,
+all [n,x,y,u,v]: succeeds jump(?n,?x / ?y,?u / ?v) =>
+  ((?u = s(?x) & ?v = s(s(?y))) \/ (?x = s(?u) & ?v = s(s(?y))) \/
+   (?u = s(s(?x)) & ?v = s(?y)) \/ (?x = s(s(?u)) & ?v = s(?y)) \/
+   (?u = s(?x) & ?y = s(s(?v))) \/ (?x = s(?u) & ?y = s(s(?v))) \/
+   (?u = s(s(?x)) & ?y = s(?v)) \/ (?x = s(s(?u)) & ?y = s(?v))),
+assume(succeeds jump(?n,?x / ?y,?u / ?v),
+ [((succeeds one_apart(?x,?u) & succeeds two_apart(?y,?v)) \/
+   (succeeds two_apart(?x,?u) & succeeds one_apart(?y,?v)))
+     by lemma(jump:step),
+  cases(
+   succeeds one_apart(?x,?u) & succeeds two_apart(?y,?v),
+   [succeeds one_apart(?x,?u),
+    succeeds two_apart(?y,?v),
+    (?u = s(?x) \/ ?x = s(?u)) by lemma(one_apart:width),
+    (?v = s(s(?y)) \/ ?y = s(s(?v))) by lemma(two_apart:width),
+    cases(
+     ?u = s(?x),
+     [cases(
+       ?v = s(s(?y)),
+       [],
+       ?y = s(s(?v)),
+       [],
+       ((?u = s(?x) & ?v = s(s(?y))) \/ (?x = s(?u) & ?v = s(s(?y))) \/
+   (?u = s(s(?x)) & ?v = s(?y)) \/ (?x = s(s(?u)) & ?v = s(?y)) \/
+   (?u = s(?x) & ?y = s(s(?v))) \/ (?x = s(?u) & ?y = s(s(?v))) \/
+   (?u = s(s(?x)) & ?y = s(?v)) \/ (?x = s(s(?u)) & ?y = s(?v))))],
+     ?x = s(?u),
+     [cases(
+       ?v = s(s(?y)),
+       [],
+       ?y = s(s(?v)),
+       [],
+       ((?u = s(?x) & ?v = s(s(?y))) \/ (?x = s(?u) & ?v = s(s(?y))) \/
+   (?u = s(s(?x)) & ?v = s(?y)) \/ (?x = s(s(?u)) & ?v = s(?y)) \/
+   (?u = s(?x) & ?y = s(s(?v))) \/ (?x = s(?u) & ?y = s(s(?v))) \/
+   (?u = s(s(?x)) & ?y = s(?v)) \/ (?x = s(s(?u)) & ?y = s(?v))))],
+     ((?u = s(?x) & ?v = s(s(?y))) \/ (?x = s(?u) & ?v = s(s(?y))) \/
+   (?u = s(s(?x)) & ?v = s(?y)) \/ (?x = s(s(?u)) & ?v = s(?y)) \/
+   (?u = s(?x) & ?y = s(s(?v))) \/ (?x = s(?u) & ?y = s(s(?v))) \/
+   (?u = s(s(?x)) & ?y = s(?v)) \/ (?x = s(s(?u)) & ?y = s(?v))))],
+   succeeds two_apart(?x,?u) & succeeds one_apart(?y,?v),
+   [succeeds two_apart(?x,?u),
+    succeeds one_apart(?y,?v),
+    (?u = s(s(?x)) \/ ?x = s(s(?u))) by lemma(two_apart:width),
+    (?v = s(?y) \/ ?y = s(?v)) by lemma(one_apart:width),
+    cases(
+     ?u = s(s(?x)),
+     [cases(
+       ?v = s(?y),
+       [],
+       ?y = s(?v),
+       [],
+       ((?u = s(?x) & ?v = s(s(?y))) \/ (?x = s(?u) & ?v = s(s(?y))) \/
+   (?u = s(s(?x)) & ?v = s(?y)) \/ (?x = s(s(?u)) & ?v = s(?y)) \/
+   (?u = s(?x) & ?y = s(s(?v))) \/ (?x = s(?u) & ?y = s(s(?v))) \/
+   (?u = s(s(?x)) & ?y = s(?v)) \/ (?x = s(s(?u)) & ?y = s(?v))))],
+     ?x = s(s(?u)),
+     [cases(
+       ?v = s(?y),
+       [],
+       ?y = s(?v),
+       [],
+       ((?u = s(?x) & ?v = s(s(?y))) \/ (?x = s(?u) & ?v = s(s(?y))) \/
+   (?u = s(s(?x)) & ?v = s(?y)) \/ (?x = s(s(?u)) & ?v = s(?y)) \/
+   (?u = s(?x) & ?y = s(s(?v))) \/ (?x = s(?u) & ?y = s(s(?v))) \/
+   (?u = s(s(?x)) & ?y = s(?v)) \/ (?x = s(s(?u)) & ?y = s(?v))))],
+     ((?u = s(?x) & ?v = s(s(?y))) \/ (?x = s(?u) & ?v = s(s(?y))) \/
+   (?u = s(s(?x)) & ?v = s(?y)) \/ (?x = s(s(?u)) & ?v = s(?y)) \/
+   (?u = s(?x) & ?y = s(s(?v))) \/ (?x = s(?u) & ?y = s(s(?v))) \/
+   (?u = s(s(?x)) & ?y = s(?v)) \/ (?x = s(s(?u)) & ?y = s(?v))))],
+   ((?u = s(?x) & ?v = s(s(?y))) \/ (?x = s(?u) & ?v = s(s(?y))) \/
+   (?u = s(s(?x)) & ?v = s(?y)) \/ (?x = s(s(?u)) & ?v = s(?y)) \/
+   (?u = s(?x) & ?y = s(s(?v))) \/ (?x = s(?u) & ?y = s(s(?v))) \/
+   (?u = s(s(?x)) & ?y = s(?v)) \/ (?x = s(s(?u)) & ?y = s(?v))))],
+ ((?u = s(?x) & ?v = s(s(?y))) \/ (?x = s(?u) & ?v = s(s(?y))) \/
+   (?u = s(s(?x)) & ?v = s(?y)) \/ (?x = s(s(?u)) & ?v = s(?y)) \/
+   (?u = s(?x) & ?y = s(s(?v))) \/ (?x = s(?u) & ?y = s(s(?v))) \/
+   (?u = s(s(?x)) & ?y = s(?v)) \/ (?x = s(s(?u)) & ?y = s(?v))))
+).
+
+:- lemma(jump:on_board,
+all [n,x,y,u,v]: succeeds jump(?n,?x / ?y,?u / ?v) =>
+  succeeds on_board(?n,?u / ?v),
+assume(succeeds jump(?n,?x / ?y,?u / ?v),
+ [def succeeds jump(?n,?x / ?y,?u / ?v) by completion,
+  succeeds on_board(?n,?u / ?v)],
+ succeeds on_board(?n,?u / ?v))
+).
+
+:- bye(p91).
