@@ -1,0 +1,89 @@
+/* p05.pr — Formal proofs for P05: Reverse a list.
+ *
+ * OBLIGATION STAGE: every declaration is stated with a gap proof.
+ * Formulas are frozen after validation and snapshot.
+ * my_reverse/2 is clause-identical to the library n_reverse/2.
+ */
+
+:- initialize.
+
+:- tex_file($(tmp)/p05).
+:- thm_file($(tmp)/p05).
+
+:- needs_gr($(tmp)/p05).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/list/list).
+:- needs_gr($(lib)/list/reverse).
+:- needs_thm($(lib)/list/reverse).
+
+% ============================================================
+% 1. Equivalence forward: my_reverse => library n_reverse
+% ============================================================
+
+:- theorem(my_reverse:n_reverse:forward,
+all [l,r]: succeeds my_reverse(?l,?r) => succeeds n_reverse(?l,?r),
+[all [l,r]: succeeds my_reverse(?l,?r) => succeeds n_reverse(?l,?r) by gap]).
+
+% ============================================================
+% 2. Equivalence backward: n_reverse => my_reverse
+% ============================================================
+
+:- theorem(my_reverse:n_reverse:backward,
+all [l,r]: succeeds n_reverse(?l,?r) => succeeds my_reverse(?l,?r),
+[all [l,r]: succeeds n_reverse(?l,?r) => succeeds my_reverse(?l,?r) by gap]).
+
+% ============================================================
+% 3. Types (transferred from n_reverse:types)
+% ============================================================
+
+:- lemma(my_reverse:types,
+all [l,r]: succeeds my_reverse(?l,?r) =>
+  succeeds list(?l) & succeeds list(?r),
+[all [l,r]: succeeds my_reverse(?l,?r) =>
+  succeeds list(?l) & succeeds list(?r) by gap]).
+
+% ============================================================
+% 4. Termination (proved directly; success equivalence does not
+%    transfer terminates)
+% ============================================================
+
+:- lemma(my_reverse:termination,
+all [l,r]: succeeds list(?l) => terminates my_reverse(?l,?r),
+[all [l,r]: succeeds list(?l) => terminates my_reverse(?l,?r) by gap]).
+
+% ============================================================
+% 5. Groundness (transferred from n_reverse:ground)
+% ============================================================
+
+:- lemma(my_reverse:ground,
+all [l,r]: succeeds my_reverse(?l,?r) & gr(?l) => gr(?r),
+[all [l,r]: succeeds my_reverse(?l,?r) & gr(?l) => gr(?r) by gap]).
+
+% ============================================================
+% 6. Uniqueness (transferred from n_reverse:uniqueness)
+% ============================================================
+
+:- lemma(my_reverse:uniqueness,
+all [l,r]: succeeds my_reverse(?l,?r) =>
+  (all r2: succeeds my_reverse(?l,?r2) => ?r = ?r2),
+[all [l,r]: succeeds my_reverse(?l,?r) =>
+  (all r2: succeeds my_reverse(?l,?r2) => ?r = ?r2) by gap]).
+
+% ============================================================
+% 7. Existence (transferred from n_reverse:existence)
+% ============================================================
+
+:- theorem(my_reverse:existence,
+all l: succeeds list(?l) => (ex r: succeeds my_reverse(?l,?r)),
+[all l: succeeds list(?l) => (ex r: succeeds my_reverse(?l,?r)) by gap]).
+
+% ============================================================
+% 8. Involution: reversing twice returns the original
+%    (transferred from n_reverse:involution)
+% ============================================================
+
+:- theorem(my_reverse:involution,
+all [l,r]: succeeds my_reverse(?l,?r) => succeeds my_reverse(?r,?l),
+[all [l,r]: succeeds my_reverse(?l,?r) => succeeds my_reverse(?r,?l) by gap]).
+
+:- bye(p05).

@@ -1,0 +1,61 @@
+{
+  "module": "p03",
+  "source": "p03.pr",
+  "declaration_count": 9,
+  "declarations": [
+    {
+      "kind": "lemma",
+      "name": "element_at:termination",
+      "formula": "all [x,l,k]: succeeds list(?l) => terminates element_at(?x,?l,?k)",
+      "sha": "5efacd599a1f207395fe07f27ef2e3a6dddfc53fe674c2e0836af0112481f6cb"
+    },
+    {
+      "kind": "lemma",
+      "name": "element_at:types",
+      "formula": "all [x,l,k]: succeeds element_at(?x,?l,?k) => succeeds nat(?k)",
+      "sha": "94e74539b62dc0227f33843c9ae2ae611057c114eac62f1e78be4873990c9d2a"
+    },
+    {
+      "kind": "lemma",
+      "name": "element_at:ground",
+      "formula": "all [x,l,k]: succeeds element_at(?x,?l,?k) & gr(?l) => gr(?x)",
+      "sha": "df7b46e3cdc3b5355313629011d36cc3c687838fd192b1b491758c47cf4ae37f"
+    },
+    {
+      "kind": "lemma",
+      "name": "element_at:member",
+      "formula": "all [x,l,k]: succeeds element_at(?x,?l,?k) => succeeds member(?x,?l)",
+      "sha": "530f559e05c63f34a4dd859e52c9a3675acacda06f8e8bee5ed2a2fcc507c948"
+    },
+    {
+      "kind": "lemma",
+      "name": "element_at:uniqueness",
+      "formula": "all [x,l,k]: succeeds element_at(?x,?l,?k) => (all y: succeeds element_at(?y,?l,?k) => ?x = ?y)",
+      "sha": "a5a9bb7d3cb69b4bc9e540e39a2e4b514af237f6605ab09fbed129ccea657f19"
+    },
+    {
+      "kind": "theorem",
+      "name": "element_at:existence",
+      "formula": "all l: succeeds list(?l) & ?l <> [] => (ex x: succeeds element_at(?x,?l,s(0)))",
+      "sha": "eb416790ada7f4a75221f03cff4433504df0f7f6844862c4f83d18c8dec691bc"
+    },
+    {
+      "kind": "theorem",
+      "name": "element_at:append",
+      "formula": "all [x,l,k]: succeeds element_at(?x,?l,?k) => (ex [p,s,k0]: ?k = s(?k0) & succeeds length(?p,?k0) & succeeds append(?p,[?x|?s],?l))",
+      "sha": "1b68a40920e883a9bbcd124f266e22b5b6941aec3d5fd3f8eea9fd822e2c2d16"
+    },
+    {
+      "kind": "lemma",
+      "name": "element_at:append:converse:aux",
+      "formula": "all [x,l,k0,p,s]: succeeds list(?p) & succeeds length(?p,?k0) & succeeds append(?p,[?x|?s],?l) => succeeds element_at(?x,?l,s(?k0))",
+      "sha": "0a7b2fad307f92a72637e25b2801b77bfd9d4da460b5bb4b3f2c7160e2609a27"
+    },
+    {
+      "kind": "theorem",
+      "name": "element_at:append:converse",
+      "formula": "all [x,l,k0,p,s]: succeeds length(?p,?k0) & succeeds append(?p,[?x|?s],?l) => succeeds element_at(?x,?l,s(?k0))",
+      "sha": "65c61505f979a5e6b506cba10400666ae0410f305362718d7239e127ff22b0bd"
+    }
+  ]
+}

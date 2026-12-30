@@ -1,0 +1,11 @@
+LPTP, Version 1.06, July 21, 1999.
+Copyright (C) 1999 by Robert F. Staerk
+Welcome to SWI-Prolog (threaded, 64 bits, version 11.1.1)
+SWI-Prolog comes with ABSOLUTELY NO WARRANTY. This is free software.
+Please run ?- license. for legal details.
+
+For online help and background, visit https://www.swi-prolog.org
+For built-in help, use ?- help(Topic). or ?- apropos(Word).
+
+! LPTP-Message: p04 o.k.
+true.

@@ -1,0 +1,55 @@
+{
+  "module": "p05",
+  "source": "p05.pr",
+  "declaration_count": 8,
+  "declarations": [
+    {
+      "kind": "theorem",
+      "name": "my_reverse:n_reverse:forward",
+      "formula": "all [l,r]: succeeds my_reverse(?l,?r) => succeeds n_reverse(?l,?r)",
+      "sha": "d76ef9f9068dea22a455b4667cb6ba92ef6dd41d4485fda5db8541959ab7d9f0"
+    },
+    {
+      "kind": "theorem",
+      "name": "my_reverse:n_reverse:backward",
+      "formula": "all [l,r]: succeeds n_reverse(?l,?r) => succeeds my_reverse(?l,?r)",
+      "sha": "a2797ee1ce885c1d4bc26b47b65188b31e66163f8ff704104c6bde0d803b3e11"
+    },
+    {
+      "kind": "lemma",
+      "name": "my_reverse:types",
+      "formula": "all [l,r]: succeeds my_reverse(?l,?r) => succeeds list(?l) & succeeds list(?r)",
+      "sha": "d9ec56a165bdf90ede63bd4a159417f24d6150a475d8b52ec234857254349dac"
+    },
+    {
+      "kind": "lemma",
+      "name": "my_reverse:termination",
+      "formula": "all [l,r]: succeeds list(?l) => terminates my_reverse(?l,?r)",
+      "sha": "848e2384e1a8adb18cca90d0ca1096ceb12167dbcf914b514d5e8d2ea93a0e7e"
+    },
+    {
+      "kind": "lemma",
+      "name": "my_reverse:ground",
+      "formula": "all [l,r]: succeeds my_reverse(?l,?r) & gr(?l) => gr(?r)",
+      "sha": "4e8c691b9da897a93a0e5c0966de2011741bd71e2e42a81f261e25c1a2f3dc18"
+    },
+    {
+      "kind": "lemma",
+      "name": "my_reverse:uniqueness",
+      "formula": "all [l,r]: succeeds my_reverse(?l,?r) => (all r2: succeeds my_reverse(?l,?r2) => ?r = ?r2)",
+      "sha": "bf07670caddf73cfebba14d5ace6f897455916a6b6f941d51ef2e50e881919fd"
+    },
+    {
+      "kind": "theorem",
+      "name": "my_reverse:existence",
+      "formula": "all l: succeeds list(?l) => (ex r: succeeds my_reverse(?l,?r))",
+      "sha": "773d2106e19a1b81c997cb0f2b1daecf091902b42ca518066713b045cc295980"
+    },
+    {
+      "kind": "theorem",
+      "name": "my_reverse:involution",
+      "formula": "all [l,r]: succeeds my_reverse(?l,?r) => succeeds my_reverse(?r,?l)",
+      "sha": "6a6b3a9229eb7a0a6ea09060e7ef00040e59c8c81e688fb6f12aed49a181c48f"
+    }
+  ]
+}

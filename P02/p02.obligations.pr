@@ -1,0 +1,109 @@
+/* p02.pr — Formal proofs for P02: Find the last but one element of a list.
+ *
+ * OBLIGATION STAGE: every declaration below is stated with a gap proof.
+ * The formulas are the frozen proof obligations; they must not change once
+ * the obligation file has been validated and snapshotted.
+ */
+
+:- initialize.
+
+:- tex_file($(tmp)/p02).
+:- thm_file($(tmp)/p02).
+
+:- needs_gr($(tmp)/p02).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/list/list).
+
+% ============================================================
+% 1. Termination
+% If L is a proper list, last_but_one(X, L) terminates.
+% ============================================================
+
+:- lemma(last_but_one:termination,
+all [x,l]: succeeds list(?l) => terminates last_but_one(?x,?l),
+[all [x,l]: succeeds list(?l) => terminates last_but_one(?x,?l) by gap]).
+
+% ============================================================
+% 2. Types
+% A successful call has a proper list as its second argument.
+% ============================================================
+
+:- lemma(last_but_one:types,
+all [x,l]: succeeds last_but_one(?x,?l) => succeeds list(?l),
+[all [x,l]: succeeds last_but_one(?x,?l) => succeeds list(?l) by gap]).
+
+% ============================================================
+% 3. Groundness
+% A ground input list forces a ground result.
+% ============================================================
+
+:- lemma(last_but_one:ground,
+all [x,l]: succeeds last_but_one(?x,?l) & gr(?l) => gr(?x),
+[all [x,l]: succeeds last_but_one(?x,?l) & gr(?l) => gr(?x) by gap]).
+
+% ============================================================
+% 4. Membership
+% The returned element is a member of the input list.
+% ============================================================
+
+:- lemma(last_but_one:member,
+all [x,l]: succeeds last_but_one(?x,?l) => succeeds member(?x,?l),
+[all [x,l]: succeeds last_but_one(?x,?l) => succeeds member(?x,?l) by gap]).
+
+% ============================================================
+% 5. Uniqueness
+% The last-but-one element of a list is unique.
+% ============================================================
+
+:- lemma(last_but_one:uniqueness,
+all [x,l]: succeeds last_but_one(?x,?l) =>
+  (all y: succeeds last_but_one(?y,?l) => ?x = ?y),
+[all [x,l]: succeeds last_but_one(?x,?l) =>
+  (all y: succeeds last_but_one(?y,?l) => ?x = ?y) by gap]).
+
+% ============================================================
+% 6. Existence
+% Every list with at least two elements, written [Z,Y|L], has a
+% last-but-one element.
+% ============================================================
+
+:- theorem(last_but_one:existence,
+all [z,y,l]: succeeds list(?l) =>
+  (ex x: succeeds last_but_one(?x,[?z,?y|?l])),
+[all [z,y,l]: succeeds list(?l) =>
+  (ex x: succeeds last_but_one(?x,[?z,?y|?l])) by gap]).
+
+% ============================================================
+% 7. Append characterization (forward)
+% If last_but_one(X,L) succeeds, then L = P ++ [X,Y] for some P,Y.
+% ============================================================
+
+:- theorem(last_but_one:append,
+all [x,l]: succeeds last_but_one(?x,?l) =>
+  (ex [p,y]: succeeds append(?p,[?x,?y],?l)),
+[all [x,l]: succeeds last_but_one(?x,?l) =>
+  (ex [p,y]: succeeds append(?p,[?x,?y],?l)) by gap]).
+
+% ============================================================
+% 8. Append characterization (converse, auxiliary)
+% Induction on the prefix P, which must be a proper list.
+% ============================================================
+
+:- lemma(last_but_one:append:converse:aux,
+all [x,p,y,l]: succeeds list(?p) & succeeds append(?p,[?x,?y],?l) =>
+  succeeds last_but_one(?x,?l),
+[all [x,p,y,l]: succeeds list(?p) & succeeds append(?p,[?x,?y],?l) =>
+  succeeds last_but_one(?x,?l) by gap]).
+
+% ============================================================
+% 9. Append characterization (converse, main)
+% The list(P) precondition is derived from append:types:1.
+% ============================================================
+
+:- theorem(last_but_one:append:converse,
+all [x,p,y,l]: succeeds append(?p,[?x,?y],?l) =>
+  succeeds last_but_one(?x,?l),
+[all [x,p,y,l]: succeeds append(?p,[?x,?y],?l) =>
+  succeeds last_but_one(?x,?l) by gap]).
+
+:- bye(p02).

@@ -1,0 +1,49 @@
+{
+  "module": "p06",
+  "source": "p06.pr",
+  "declaration_count": 7,
+  "declarations": [
+    {
+      "kind": "lemma",
+      "name": "palindrome:types",
+      "formula": "all l: succeeds palindrome(?l) => succeeds list(?l)",
+      "sha": "f13b9371ecf7bcccaf4d94ee36417080ff2d1888262bc21b9ca8108ddf346298"
+    },
+    {
+      "kind": "lemma",
+      "name": "palindrome:termination",
+      "formula": "all l: succeeds list(?l) => terminates palindrome(?l)",
+      "sha": "5de56d27d85de697e31e2aef3012ddda65514d114e1ade326bd587b4f81876bc"
+    },
+    {
+      "kind": "theorem",
+      "name": "palindrome:reverse:forward",
+      "formula": "all l: succeeds palindrome(?l) => succeeds my_reverse(?l,?l)",
+      "sha": "6e19542d57a1502925c25a0b869e7d37c1742c6eaf49599884cbbbe6c873091b"
+    },
+    {
+      "kind": "theorem",
+      "name": "palindrome:reverse:backward",
+      "formula": "all l: succeeds my_reverse(?l,?l) => succeeds palindrome(?l)",
+      "sha": "5de12eb75e10398896c868e72341b364be894b65d36fd1cccba09836842f5bb0"
+    },
+    {
+      "kind": "theorem",
+      "name": "palindrome:deterministic",
+      "formula": "all l: succeeds palindrome(?l) => (all r: succeeds my_reverse(?l,?r) => ?r = ?l)",
+      "sha": "27048d17b1f75f2f9dff97ee992825e99beeaa6332d7ec7b2cea46b4f5f1a136"
+    },
+    {
+      "kind": "lemma",
+      "name": "palindrome:nil",
+      "formula": "succeeds palindrome([])",
+      "sha": "b24be2e6e076735ca6d424ae0fbd9ce93991118eccc564897b2185fbef204583"
+    },
+    {
+      "kind": "lemma",
+      "name": "palindrome:singleton",
+      "formula": "all x: succeeds palindrome([?x])",
+      "sha": "ae651f4aed7564b7d160696119ca370720ad955f87ba48fe39572609fa72a611"
+    }
+  ]
+}

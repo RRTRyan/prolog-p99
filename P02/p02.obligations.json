@@ -1,0 +1,61 @@
+{
+  "module": "p02",
+  "source": "p02.pr",
+  "declaration_count": 9,
+  "declarations": [
+    {
+      "kind": "lemma",
+      "name": "last_but_one:termination",
+      "formula": "all [x,l]: succeeds list(?l) => terminates last_but_one(?x,?l)",
+      "sha": "14a6d8085865c82d5d25c5d261f7a153ac4cca3999bf7596e38c18a8f637807f"
+    },
+    {
+      "kind": "lemma",
+      "name": "last_but_one:types",
+      "formula": "all [x,l]: succeeds last_but_one(?x,?l) => succeeds list(?l)",
+      "sha": "d1f6baa58c361db49b055d8ceaf93483f83ef38149b59bf3c5c1023c86dd8144"
+    },
+    {
+      "kind": "lemma",
+      "name": "last_but_one:ground",
+      "formula": "all [x,l]: succeeds last_but_one(?x,?l) & gr(?l) => gr(?x)",
+      "sha": "2d8074f7a45175597739ea2a29952ef05e9203d077ac3ae63f0db048dbdbe56e"
+    },
+    {
+      "kind": "lemma",
+      "name": "last_but_one:member",
+      "formula": "all [x,l]: succeeds last_but_one(?x,?l) => succeeds member(?x,?l)",
+      "sha": "90efaedb9018f4a0329da34c361b1ab0274b2538efe58d874e8c86d97ced2f8f"
+    },
+    {
+      "kind": "lemma",
+      "name": "last_but_one:uniqueness",
+      "formula": "all [x,l]: succeeds last_but_one(?x,?l) => (all y: succeeds last_but_one(?y,?l) => ?x = ?y)",
+      "sha": "72052d3d7d05c5696a5d3090dfada94043e18a4a71ef8b67bd1666fd518487fa"
+    },
+    {
+      "kind": "theorem",
+      "name": "last_but_one:existence",
+      "formula": "all [z,y,l]: succeeds list(?l) => (ex x: succeeds last_but_one(?x,[?z,?y|?l]))",
+      "sha": "40dc8cf27e4f105229762bae2f08c37eb6ac1f607f9a3e13e6c700d0d89a8d93"
+    },
+    {
+      "kind": "theorem",
+      "name": "last_but_one:append",
+      "formula": "all [x,l]: succeeds last_but_one(?x,?l) => (ex [p,y]: succeeds append(?p,[?x,?y],?l))",
+      "sha": "fc5e370a421beef45cd5a7eecc63f4006a95c8bed9309172face9f64a7f5153b"
+    },
+    {
+      "kind": "lemma",
+      "name": "last_but_one:append:converse:aux",
+      "formula": "all [x,p,y,l]: succeeds list(?p) & succeeds append(?p,[?x,?y],?l) => succeeds last_but_one(?x,?l)",
+      "sha": "01b0d84cb4dc3459941a37bced7783acefb588957295025a671ee07ed08db5c3"
+    },
+    {
+      "kind": "theorem",
+      "name": "last_but_one:append:converse",
+      "formula": "all [x,p,y,l]: succeeds append(?p,[?x,?y],?l) => succeeds last_but_one(?x,?l)",
+      "sha": "acc56f3b5bf6519f605a99d88c950a11908b03985f20e9f8b8d0dc0b04e12ec8"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+:- assert_clauses(n(last_but_one,2),[
+ clause([n(last_but_one,2),$(x),[n('.',2),$(x),[n('.',2),$(y),[n([],0)]]]],
+  [&],
+  [x,y]/0),
+ clause([n(last_but_one,2),$(x),[n('.',2),$(y),$(t)]],
+  [n(last_but_one,2),$(x),$(t)],
+  [x,y,t]/0)
+]).

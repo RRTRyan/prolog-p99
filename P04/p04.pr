@@ -1,0 +1,161 @@
+/* p04.pr — Formal proofs for P04: Find the number of elements of a list.
+ *
+ * OBLIGATION STAGE: every declaration is stated with a gap proof.
+ * Formulas are frozen after validation and snapshot.
+ * my_length/2 is a clause-for-clause copy of the library length/2.
+ */
+
+:- initialize.
+
+:- tex_file($(tmp)/p04).
+:- thm_file($(tmp)/p04).
+
+:- needs_gr($(tmp)/p04).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/list/list).
+:- needs_gr($(lib)/nat/nat).
+:- needs_thm($(lib)/nat/nat).
+
+% ============================================================
+% 1. Termination
+% ============================================================
+
+:- lemma(my_length:termination,
+all [l,n]: succeeds list(?l) => terminates my_length(?l,?n),
+[induction(
+  [all l: succeeds list(?l) => (all n: terminates my_length(?l,?n))],
+  [step([],
+    [],
+    terminates my_length([],?n) by completion,
+    all n: terminates my_length([],?n)),
+   step([x,l],
+    [all n: terminates my_length(?l,?n),
+     succeeds list(?l)],
+    [?n = s(?m) => terminates my_length(?l,?m),
+     all m: ?n = s(?m) => terminates my_length(?l,?m),
+     terminates my_length([?x|?l],?n) by completion],
+    all n: terminates my_length([?x|?l],?n))]),
+ assume(succeeds list(?l),
+  [all n: terminates my_length(?l,?n),
+   terminates my_length(?l,?n)],
+  terminates my_length(?l,?n))]).
+
+% ============================================================
+% 2. Types: success gives a proper list and a Peano nat
+% ============================================================
+
+:- lemma(my_length:types,
+all [l,n]: succeeds my_length(?l,?n) =>
+  succeeds list(?l) & succeeds nat(?n),
+induction(
+ [all [l,n]: succeeds my_length(?l,?n) =>
+   succeeds list(?l) & succeeds nat(?n)],
+ [step([],[],[],
+   succeeds list([]) & succeeds nat(0)),
+  step([x,l,n],
+   [succeeds list(?l) & succeeds nat(?n),
+    succeeds my_length(?l,?n)],
+   [],
+   succeeds list([?x|?l]) & succeeds nat(s(?n)))])).
+
+% ============================================================
+% 3. Groundness: the computed count is ground on success
+% ============================================================
+
+:- lemma(my_length:ground,
+all [l,n]: succeeds my_length(?l,?n) => gr(?n),
+induction(
+ [all [l,n]: succeeds my_length(?l,?n) => gr(?n)],
+ [step([],[],[],gr(0)),
+  step([x,l,n],
+   [gr(?n),
+    succeeds my_length(?l,?n)],
+   [],
+   gr(s(?n)))])).
+
+% ============================================================
+% 4. Uniqueness of the count
+% ============================================================
+
+:- lemma(my_length:uniqueness,
+all [l,m]: succeeds my_length(?l,?m) =>
+  (all n: succeeds my_length(?l,?n) => ?m = ?n),
+induction(
+ [all [l,m]: succeeds my_length(?l,?m) =>
+   (all n: succeeds my_length(?l,?n) => ?m = ?n)],
+ [step([],
+   [],
+   assume(succeeds my_length([],?n),
+    [def succeeds my_length([],?n) by completion,
+     0 = ?n],
+    0 = ?n),
+   all n: succeeds my_length([],?n) => 0 = ?n),
+  step([x,l,m],
+   [all n: succeeds my_length(?l,?n) => ?m = ?n,
+    succeeds my_length(?l,?m)],
+   assume(succeeds my_length([?x|?l],?n),
+    [def succeeds my_length([?x|?l],?n) by completion,
+     exist(k,
+      ?n = s(?k) & succeeds my_length(?l,?k),
+      [?m = ?k,
+       s(?m) = ?n],
+      s(?m) = ?n)],
+    s(?m) = ?n),
+   all n: succeeds my_length([?x|?l],?n) => s(?m) = ?n)])).
+
+% ============================================================
+% 5. Existence of a count for every proper list
+% ============================================================
+
+:- theorem(my_length:existence,
+all l: succeeds list(?l) => (ex n: succeeds my_length(?l,?n)),
+induction(
+ [all l: succeeds list(?l) => (ex n: succeeds my_length(?l,?n))],
+ [step([],
+   [],
+   [succeeds my_length([],0),
+    ex n: succeeds my_length([],?n)],
+   ex n: succeeds my_length([],?n)),
+  step([x,l],
+   [ex n: succeeds my_length(?l,?n),
+    succeeds list(?l)],
+   exist(n,
+    succeeds my_length(?l,?n),
+    [succeeds my_length([?x|?l],s(?n)),
+     ex n: succeeds my_length([?x|?l],?n)],
+    ex n: succeeds my_length([?x|?l],?n)),
+   ex n: succeeds my_length([?x|?l],?n))])).
+
+% ============================================================
+% 6. Functional correctness, forward: my_length => library length
+% ============================================================
+
+:- theorem(my_length:length:forward,
+all [l,n]: succeeds my_length(?l,?n) => succeeds length(?l,?n),
+induction(
+ [all [l,n]: succeeds my_length(?l,?n) => succeeds length(?l,?n)],
+ [step([],[],[],
+   succeeds length([],0)),
+  step([x,l,n],
+   [succeeds length(?l,?n),
+    succeeds my_length(?l,?n)],
+   [],
+   succeeds length([?x|?l],s(?n)))])).
+
+% ============================================================
+% 7. Functional correctness, backward: library length => my_length
+% ============================================================
+
+:- theorem(my_length:length:backward,
+all [l,n]: succeeds length(?l,?n) => succeeds my_length(?l,?n),
+induction(
+ [all [l,n]: succeeds length(?l,?n) => succeeds my_length(?l,?n)],
+ [step([],[],[],
+   succeeds my_length([],0)),
+  step([x,l,n],
+   [succeeds my_length(?l,?n),
+    succeeds length(?l,?n)],
+   [],
+   succeeds my_length([?x|?l],s(?n)))])).
+
+:- bye(p04).

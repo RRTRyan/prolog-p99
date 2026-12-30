@@ -1,0 +1,49 @@
+{
+  "module": "p04",
+  "source": "p04.pr",
+  "declaration_count": 7,
+  "declarations": [
+    {
+      "kind": "lemma",
+      "name": "my_length:termination",
+      "formula": "all [l,n]: succeeds list(?l) => terminates my_length(?l,?n)",
+      "sha": "151361bf0e11517db93f800e91a2cedb3a16f561bafa60a89138f67cd81a10d3"
+    },
+    {
+      "kind": "lemma",
+      "name": "my_length:types",
+      "formula": "all [l,n]: succeeds my_length(?l,?n) => succeeds list(?l) & succeeds nat(?n)",
+      "sha": "a7999aee46d180e3d38141488576fe0c463c9f4923fefe2b52101b8b9d966165"
+    },
+    {
+      "kind": "lemma",
+      "name": "my_length:ground",
+      "formula": "all [l,n]: succeeds my_length(?l,?n) => gr(?n)",
+      "sha": "1d9239d5b68a16c3dcd629d66686cb92fb7bbe1ee199b9ef120fb7d3428d91f1"
+    },
+    {
+      "kind": "lemma",
+      "name": "my_length:uniqueness",
+      "formula": "all [l,m]: succeeds my_length(?l,?m) => (all n: succeeds my_length(?l,?n) => ?m = ?n)",
+      "sha": "234c8a7c04c0096ff4f45afacc078ebbf4a0bc46ebc6d101d07469a74650aba6"
+    },
+    {
+      "kind": "theorem",
+      "name": "my_length:existence",
+      "formula": "all l: succeeds list(?l) => (ex n: succeeds my_length(?l,?n))",
+      "sha": "c73f7f4e41f5e0623af51e94b10c9a991bb1356486f5b0949c5dcbeefba37e49"
+    },
+    {
+      "kind": "theorem",
+      "name": "my_length:length:forward",
+      "formula": "all [l,n]: succeeds my_length(?l,?n) => succeeds length(?l,?n)",
+      "sha": "c4c248cd34e3c878b1183ffc02aff8b7716aed86ba26e81a29acb23f0fae83b8"
+    },
+    {
+      "kind": "theorem",
+      "name": "my_length:length:backward",
+      "formula": "all [l,n]: succeeds length(?l,?n) => succeeds my_length(?l,?n)",
+      "sha": "7f303295593435fb700c26eb44279ded49d757be680aa349bd78d4602184a508"
+    }
+  ]
+}

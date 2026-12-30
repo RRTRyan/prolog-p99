@@ -1,0 +1,284 @@
+/* p03.pr — Formal proofs for P03: Find the K'th element of a list.
+ *
+ * OBLIGATION STAGE: every declaration is stated with a gap proof.
+ * Formulas are frozen after validation and snapshot.
+ * Indices are Peano naturals, 1-based: 1 = s(0).
+ */
+
+:- initialize.
+
+:- tex_file($(tmp)/p03).
+:- thm_file($(tmp)/p03).
+
+:- needs_gr($(tmp)/p03).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/list/list).
+:- needs_gr($(lib)/nat/nat).
+:- needs_thm($(lib)/nat/nat).
+
+% ============================================================
+% 1. Termination (under the proper-list precondition)
+% ============================================================
+
+:- lemma(element_at:termination,
+all [x,l,k]: succeeds list(?l) => terminates element_at(?x,?l,?k),
+[induction(
+  [all l: succeeds list(?l) =>
+    (all [x,k]: terminates element_at(?x,?l,?k))],
+  [step([],
+    [],
+    terminates element_at(?x,[],?k) by completion,
+    all [x,k]: terminates element_at(?x,[],?k)),
+   step([y,l],
+    [all [x,k]: terminates element_at(?x,?l,?k),
+     succeeds list(?l)],
+    [?k = s(?k0) => terminates element_at(?x,?l,?k0),
+     all k0: ?k = s(?k0) => terminates element_at(?x,?l,?k0),
+     terminates element_at(?x,[?y|?l],?k) by completion],
+    all [x,k]: terminates element_at(?x,[?y|?l],?k))]),
+ assume(succeeds list(?l),
+  [all [x,k]: terminates element_at(?x,?l,?k),
+   terminates element_at(?x,?l,?k)],
+  terminates element_at(?x,?l,?k))]).
+
+% ============================================================
+% 2. Types
+% Success forces the index to be a Peano nat.  Success does NOT force
+% list(L): the base clause leaves the tail unconstrained, exactly like
+% the library member/2 base clause.
+% ============================================================
+
+:- lemma(element_at:types,
+all [x,l,k]: succeeds element_at(?x,?l,?k) => succeeds nat(?k),
+induction(
+ [all [x,l,k]: succeeds element_at(?x,?l,?k) => succeeds nat(?k)],
+ [step([x,t],
+   [],
+   [],
+   succeeds nat(s(0))),
+  step([x,y,l,k],
+   [succeeds nat(?k),
+    succeeds element_at(?x,?l,?k)],
+   [],
+   succeeds nat(s(?k)))])).
+
+% ============================================================
+% 3. Groundness
+% ============================================================
+
+:- lemma(element_at:ground,
+all [x,l,k]: succeeds element_at(?x,?l,?k) & gr(?l) => gr(?x),
+[induction(
+  [all [x,l,k]: succeeds element_at(?x,?l,?k) => gr(?l) => gr(?x)],
+  [step([x,t],
+    [],
+    assume(gr([?x|?t]),
+     [],
+     gr(?x)),
+    gr([?x|?t]) => gr(?x)),
+   step([x,y,l,k],
+    [gr(?l) => gr(?x),
+     succeeds element_at(?x,?l,?k)],
+    assume(gr([?y|?l]),
+     [],
+     gr(?x)),
+    gr([?y|?l]) => gr(?x))]),
+ assume(succeeds element_at(?x,?l,?k) & gr(?l),
+  [gr(?l) => gr(?x),
+   gr(?x)],
+  gr(?x))]).
+
+% ============================================================
+% 4. Membership
+% ============================================================
+
+:- lemma(element_at:member,
+all [x,l,k]: succeeds element_at(?x,?l,?k) => succeeds member(?x,?l),
+induction(
+ [all [x,l,k]: succeeds element_at(?x,?l,?k) => succeeds member(?x,?l)],
+ [step([x,t],
+   [],
+   succeeds member(?x,[?x|?t]),
+   succeeds member(?x,[?x|?t])),
+  step([x,y,l,k],
+   [succeeds member(?x,?l),
+    succeeds element_at(?x,?l,?k)],
+   [],
+   succeeds member(?x,[?y|?l]))])).
+
+% ============================================================
+% 5. Uniqueness of the selected element for a fixed list and index
+% ============================================================
+
+:- lemma(element_at:uniqueness,
+all [x,l,k]: succeeds element_at(?x,?l,?k) =>
+  (all y: succeeds element_at(?y,?l,?k) => ?x = ?y),
+induction(
+ [all [x,l,k]: succeeds element_at(?x,?l,?k) =>
+   (all y: succeeds element_at(?y,?l,?k) => ?x = ?y)],
+ [step([x,t],
+   [],
+   assume(succeeds element_at(?w,[?x|?t],s(0)),
+    [def succeeds element_at(?w,[?x|?t],s(0)) by completion,
+     cases(
+       ?w = ?x,
+       [?x = ?w],
+       succeeds element_at(?w,?t,0),
+       [def succeeds element_at(?w,?t,0) by completion,
+        ff],
+       ?x = ?w)],
+    ?x = ?w),
+   all w: succeeds element_at(?w,[?x|?t],s(0)) => ?x = ?w),
+  step([x,y,l,k],
+   [all w: succeeds element_at(?w,?l,?k) => ?x = ?w,
+    succeeds element_at(?x,?l,?k)],
+   assume(succeeds element_at(?w,[?y|?l],s(?k)),
+    [def succeeds element_at(?w,[?y|?l],s(?k)) by completion,
+     cases(
+       ?w = ?y & ?k = 0,
+       [succeeds element_at(?x,?l,?k),
+        def succeeds element_at(?x,?l,0) by completion,
+        ff],
+       succeeds element_at(?w,?l,?k),
+       [?x = ?w],
+       ?x = ?w)],
+    ?x = ?w),
+   all w: succeeds element_at(?w,[?y|?l],s(?k)) => ?x = ?w)])).
+
+% ============================================================
+% 6. Existence of the first element of a non-empty proper list
+% ============================================================
+
+:- theorem(element_at:existence,
+all l: succeeds list(?l) & ?l <> [] =>
+  (ex x: succeeds element_at(?x,?l,s(0))),
+assume(succeeds list(?l) & ?l <> [],
+ [def succeeds list(?l) by completion,
+  cases(
+    ?l = [],
+    [ff],
+    ex [y,t]: ?l = [?y|?t] & succeeds list(?t),
+    [exist([y,t],
+      ?l = [?y|?t] & succeeds list(?t),
+      [succeeds element_at(?y,[?y|?t],s(0)),
+       succeeds element_at(?y,?l,s(0)),
+       ex x: succeeds element_at(?x,?l,s(0))],
+      ex x: succeeds element_at(?x,?l,s(0)))],
+    ex x: succeeds element_at(?x,?l,s(0)))],
+ ex x: succeeds element_at(?x,?l,s(0)))).
+
+% ============================================================
+% 7. Append / length characterization (forward)
+% K = s(K0), the prefix P before X has length K0, and
+% L = P ++ [X|S].
+% ============================================================
+
+:- theorem(element_at:append,
+all [x,l,k]: succeeds element_at(?x,?l,?k) =>
+  (ex [p,s,k0]: ?k = s(?k0) & succeeds length(?p,?k0) &
+    succeeds append(?p,[?x|?s],?l)),
+induction(
+ [all [x,l,k]: succeeds element_at(?x,?l,?k) =>
+   (ex [p,s,k0]: ?k = s(?k0) & succeeds length(?p,?k0) &
+     succeeds append(?p,[?x|?s],?l))],
+ [step([x,t],
+   [],
+   [s(0) = s(0) & succeeds length([],0) &
+      succeeds append([],[?x|?t],[?x|?t]),
+    ex [p,s,k0]: s(0) = s(?k0) & succeeds length(?p,?k0) &
+      succeeds append(?p,[?x|?s],[?x|?t])],
+   ex [p,s,k0]: s(0) = s(?k0) & succeeds length(?p,?k0) &
+     succeeds append(?p,[?x|?s],[?x|?t])),
+  step([x,y,l,k],
+   [ex [p,s,k0]: ?k = s(?k0) & succeeds length(?p,?k0) &
+      succeeds append(?p,[?x|?s],?l),
+    succeeds element_at(?x,?l,?k)],
+   exist([p,s,k0],
+    ?k = s(?k0) & succeeds length(?p,?k0) &
+      succeeds append(?p,[?x|?s],?l),
+    [s(?k) = s(s(?k0)) &
+       succeeds length([?y|?p],s(?k0)) &
+       succeeds append([?y|?p],[?x|?s],[?y|?l]),
+     ex [p,s,k0]: s(?k) = s(?k0) & succeeds length(?p,?k0) &
+       succeeds append(?p,[?x|?s],[?y|?l])],
+    ex [p,s,k0]: s(?k) = s(?k0) & succeeds length(?p,?k0) &
+      succeeds append(?p,[?x|?s],[?y|?l])),
+   ex [p,s,k0]: s(?k) = s(?k0) & succeeds length(?p,?k0) &
+     succeeds append(?p,[?x|?s],[?y|?l]))])).
+
+% ============================================================
+% 8. Characterization converse, auxiliary (induction on list(P))
+% ============================================================
+
+:- lemma(element_at:append:converse:aux,
+all [x,l,k0,p,s]: succeeds list(?p) & succeeds length(?p,?k0) &
+  succeeds append(?p,[?x|?s],?l) =>
+  succeeds element_at(?x,?l,s(?k0)),
+[induction(
+  [all p: succeeds list(?p) =>
+    (all [x,k0,s,l]:
+      succeeds length(?p,?k0) & succeeds append(?p,[?x|?s],?l) =>
+      succeeds element_at(?x,?l,s(?k0)))],
+  [step([],
+    [],
+    assume(succeeds length([],?k0) & succeeds append([],[?x|?s],?l),
+     [def succeeds length([],?k0) by completion,
+      ?k0 = 0,
+      def succeeds append([],[?x|?s],?l) by completion,
+      ?l = [?x|?s],
+      succeeds element_at(?x,[?x|?s],s(0)),
+      succeeds element_at(?x,?l,s(?k0))],
+     succeeds element_at(?x,?l,s(?k0))),
+    all [x,k0,s,l]:
+      succeeds length([],?k0) & succeeds append([],[?x|?s],?l) =>
+      succeeds element_at(?x,?l,s(?k0))),
+   step([z,p1],
+    [all [x,k0,s,l]:
+       succeeds length(?p1,?k0) & succeeds append(?p1,[?x|?s],?l) =>
+       succeeds element_at(?x,?l,s(?k0)),
+     succeeds list(?p1)],
+    assume(succeeds length([?z|?p1],?k0) &
+             succeeds append([?z|?p1],[?x|?s],?l),
+     [def succeeds length([?z|?p1],?k0) by completion,
+      ex n1: ?k0 = s(?n1) & succeeds length(?p1,?n1),
+      exist(n1,
+       ?k0 = s(?n1) & succeeds length(?p1,?n1),
+       [def succeeds append([?z|?p1],[?x|?s],?l) by completion,
+        ex l3: ?l = [?z|?l3] & succeeds append(?p1,[?x|?s],?l3),
+        exist(l3,
+         ?l = [?z|?l3] & succeeds append(?p1,[?x|?s],?l3),
+         [succeeds element_at(?x,?l3,s(?n1)),
+          succeeds element_at(?x,?l3,?k0),
+          succeeds element_at(?x,[?z|?l3],s(?k0)),
+          succeeds element_at(?x,?l,s(?k0))],
+         succeeds element_at(?x,?l,s(?k0)))],
+       succeeds element_at(?x,?l,s(?k0)))],
+     succeeds element_at(?x,?l,s(?k0))),
+    all [x,k0,s,l]:
+      succeeds length([?z|?p1],?k0) &
+        succeeds append([?z|?p1],[?x|?s],?l) =>
+      succeeds element_at(?x,?l,s(?k0)))]),
+ assume(succeeds list(?p) & succeeds length(?p,?k0) &
+          succeeds append(?p,[?x|?s],?l),
+  [all [x,k0,s,l]:
+     succeeds length(?p,?k0) & succeeds append(?p,[?x|?s],?l) =>
+     succeeds element_at(?x,?l,s(?k0)),
+   succeeds element_at(?x,?l,s(?k0))],
+  succeeds element_at(?x,?l,s(?k0)))]).
+
+% ============================================================
+% 9. Characterization converse, main (list(P) from length:types)
+% ============================================================
+
+:- theorem(element_at:append:converse,
+all [x,l,k0,p,s]: succeeds length(?p,?k0) &
+  succeeds append(?p,[?x|?s],?l) =>
+  succeeds element_at(?x,?l,s(?k0)),
+assume(succeeds length(?p,?k0) & succeeds append(?p,[?x|?s],?l),
+ [succeeds list(?p) & succeeds nat(?k0) by lemma(length:types),
+  succeeds list(?p),
+  succeeds element_at(?x,?l,s(?k0)) by
+   lemma(element_at:append:converse:aux)],
+ succeeds element_at(?x,?l,s(?k0)))).
+
+:- bye(p03).

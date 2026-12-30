@@ -1,0 +1,80 @@
+/* p06.pr — Formal proofs for P06: Palindrome check.
+ *
+ * OBLIGATION STAGE: every declaration is stated with a gap proof.
+ * Formulas are frozen after validation and snapshot.
+ * palindrome/1 is a one-clause wrapper around the P05 my_reverse/2.
+ */
+
+:- initialize.
+
+:- tex_file($(tmp)/p06).
+:- thm_file($(tmp)/p06).
+
+:- needs_gr($(tmp)/p06).
+:- needs_gr($(tmp)/p05).
+:- needs_thm($(tmp)/p05).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/list/list).
+:- needs_gr($(lib)/list/reverse).
+:- needs_thm($(lib)/list/reverse).
+
+% ============================================================
+% 1. Types: success implies a proper list
+% ============================================================
+
+:- lemma(palindrome:types,
+all l: succeeds palindrome(?l) => succeeds list(?l),
+[all l: succeeds palindrome(?l) => succeeds list(?l) by gap]).
+
+% ============================================================
+% 2. Termination under the proper-list precondition
+% ============================================================
+
+:- lemma(palindrome:termination,
+all l: succeeds list(?l) => terminates palindrome(?l),
+[all l: succeeds list(?l) => terminates palindrome(?l) by gap]).
+
+% ============================================================
+% 3. Correctness forward: palindrome => my_reverse(L,L)
+% ============================================================
+
+:- theorem(palindrome:reverse:forward,
+all l: succeeds palindrome(?l) => succeeds my_reverse(?l,?l),
+[all l: succeeds palindrome(?l) => succeeds my_reverse(?l,?l) by gap]).
+
+% ============================================================
+% 4. Correctness backward: my_reverse(L,L) => palindrome
+% ============================================================
+
+:- theorem(palindrome:reverse:backward,
+all l: succeeds my_reverse(?l,?l) => succeeds palindrome(?l),
+[all l: succeeds my_reverse(?l,?l) => succeeds palindrome(?l) by gap]).
+
+% ============================================================
+% 5. Determinism (uniqueness class): a palindrome is its own
+%    unique reverse
+% ============================================================
+
+:- theorem(palindrome:deterministic,
+all l: succeeds palindrome(?l) =>
+  (all r: succeeds my_reverse(?l,?r) => ?r = ?l),
+[all l: succeeds palindrome(?l) =>
+  (all r: succeeds my_reverse(?l,?r) => ?r = ?l) by gap]).
+
+% ============================================================
+% 6. Base fact: the empty list is a palindrome
+% ============================================================
+
+:- lemma(palindrome:nil,
+succeeds palindrome([]),
+[succeeds palindrome([]) by gap]).
+
+% ============================================================
+% 7. Base fact: every singleton list is a palindrome
+% ============================================================
+
+:- lemma(palindrome:singleton,
+all x: succeeds palindrome([?x]),
+[all x: succeeds palindrome([?x]) by gap]).
+
+:- bye(p06).

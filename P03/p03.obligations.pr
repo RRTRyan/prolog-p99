@@ -1,0 +1,110 @@
+/* p03.pr — Formal proofs for P03: Find the K'th element of a list.
+ *
+ * OBLIGATION STAGE: every declaration is stated with a gap proof.
+ * Formulas are frozen after validation and snapshot.
+ * Indices are Peano naturals, 1-based: 1 = s(0).
+ */
+
+:- initialize.
+
+:- tex_file($(tmp)/p03).
+:- thm_file($(tmp)/p03).
+
+:- needs_gr($(tmp)/p03).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/list/list).
+
+% ============================================================
+% 1. Termination (under the proper-list precondition)
+% ============================================================
+
+:- lemma(element_at:termination,
+all [x,l,k]: succeeds list(?l) => terminates element_at(?x,?l,?k),
+[all [x,l,k]: succeeds list(?l) => terminates element_at(?x,?l,?k) by gap]).
+
+% ============================================================
+% 2. Types
+% Success forces the index to be a Peano nat.  Success does NOT force
+% list(L): the base clause leaves the tail unconstrained, exactly like
+% the library member/2 base clause.
+% ============================================================
+
+:- lemma(element_at:types,
+all [x,l,k]: succeeds element_at(?x,?l,?k) => succeeds nat(?k),
+[all [x,l,k]: succeeds element_at(?x,?l,?k) => succeeds nat(?k) by gap]).
+
+% ============================================================
+% 3. Groundness
+% ============================================================
+
+:- lemma(element_at:ground,
+all [x,l,k]: succeeds element_at(?x,?l,?k) & gr(?l) => gr(?x),
+[all [x,l,k]: succeeds element_at(?x,?l,?k) & gr(?l) => gr(?x) by gap]).
+
+% ============================================================
+% 4. Membership
+% ============================================================
+
+:- lemma(element_at:member,
+all [x,l,k]: succeeds element_at(?x,?l,?k) => succeeds member(?x,?l),
+[all [x,l,k]: succeeds element_at(?x,?l,?k) => succeeds member(?x,?l) by gap]).
+
+% ============================================================
+% 5. Uniqueness of the selected element for a fixed list and index
+% ============================================================
+
+:- lemma(element_at:uniqueness,
+all [x,l,k]: succeeds element_at(?x,?l,?k) =>
+  (all y: succeeds element_at(?y,?l,?k) => ?x = ?y),
+[all [x,l,k]: succeeds element_at(?x,?l,?k) =>
+  (all y: succeeds element_at(?y,?l,?k) => ?x = ?y) by gap]).
+
+% ============================================================
+% 6. Existence of the first element of a non-empty proper list
+% ============================================================
+
+:- theorem(element_at:existence,
+all l: succeeds list(?l) & ?l <> [] =>
+  (ex x: succeeds element_at(?x,?l,s(0))),
+[all l: succeeds list(?l) & ?l <> [] =>
+  (ex x: succeeds element_at(?x,?l,s(0))) by gap]).
+
+% ============================================================
+% 7. Append / length characterization (forward)
+% K = s(K0), the prefix P before X has length K0, and
+% L = P ++ [X|S].
+% ============================================================
+
+:- theorem(element_at:append,
+all [x,l,k]: succeeds element_at(?x,?l,?k) =>
+  (ex [p,s,k0]: ?k = s(?k0) & succeeds length(?p,?k0) &
+    succeeds append(?p,[?x|?s],?l)),
+[all [x,l,k]: succeeds element_at(?x,?l,?k) =>
+  (ex [p,s,k0]: ?k = s(?k0) & succeeds length(?p,?k0) &
+    succeeds append(?p,[?x|?s],?l)) by gap]).
+
+% ============================================================
+% 8. Characterization converse, auxiliary (induction on list(P))
+% ============================================================
+
+:- lemma(element_at:append:converse:aux,
+all [x,l,k0,p,s]: succeeds list(?p) & succeeds length(?p,?k0) &
+  succeeds append(?p,[?x|?s],?l) =>
+  succeeds element_at(?x,?l,s(?k0)),
+[all [x,l,k0,p,s]: succeeds list(?p) & succeeds length(?p,?k0) &
+  succeeds append(?p,[?x|?s],?l) =>
+  succeeds element_at(?x,?l,s(?k0)) by gap]).
+
+% ============================================================
+% 9. Characterization converse, main (list(P) from length:types)
+% ============================================================
+
+:- theorem(element_at:append:converse,
+all [x,l,k0,p,s]: succeeds length(?p,?k0) &
+  succeeds append(?p,[?x|?s],?l) =>
+  succeeds element_at(?x,?l,s(?k0)),
+[all [x,l,k0,p,s]: succeeds length(?p,?k0) &
+  succeeds append(?p,[?x|?s],?l) =>
+  succeeds element_at(?x,?l,s(?k0)) by gap]).
+
+:- bye(p03).

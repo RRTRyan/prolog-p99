@@ -1,0 +1,79 @@
+/* p04.pr — Formal proofs for P04: Find the number of elements of a list.
+ *
+ * OBLIGATION STAGE: every declaration is stated with a gap proof.
+ * Formulas are frozen after validation and snapshot.
+ * my_length/2 is a clause-for-clause copy of the library length/2.
+ */
+
+:- initialize.
+
+:- tex_file($(tmp)/p04).
+:- thm_file($(tmp)/p04).
+
+:- needs_gr($(tmp)/p04).
+:- needs_gr($(lib)/list/list).
+:- needs_thm($(lib)/list/list).
+:- needs_gr($(lib)/nat/nat).
+:- needs_thm($(lib)/nat/nat).
+
+% ============================================================
+% 1. Termination
+% ============================================================
+
+:- lemma(my_length:termination,
+all [l,n]: succeeds list(?l) => terminates my_length(?l,?n),
+[all [l,n]: succeeds list(?l) => terminates my_length(?l,?n) by gap]).
+
+% ============================================================
+% 2. Types: success gives a proper list and a Peano nat
+% ============================================================
+
+:- lemma(my_length:types,
+all [l,n]: succeeds my_length(?l,?n) =>
+  succeeds list(?l) & succeeds nat(?n),
+[all [l,n]: succeeds my_length(?l,?n) =>
+  succeeds list(?l) & succeeds nat(?n) by gap]).
+
+% ============================================================
+% 3. Groundness: the computed count is ground on success
+% ============================================================
+
+:- lemma(my_length:ground,
+all [l,n]: succeeds my_length(?l,?n) => gr(?n),
+[all [l,n]: succeeds my_length(?l,?n) => gr(?n) by gap]).
+
+% ============================================================
+% 4. Uniqueness of the count
+% ============================================================
+
+:- lemma(my_length:uniqueness,
+all [l,m]: succeeds my_length(?l,?m) =>
+  (all n: succeeds my_length(?l,?n) => ?m = ?n),
+[all [l,m]: succeeds my_length(?l,?m) =>
+  (all n: succeeds my_length(?l,?n) => ?m = ?n) by gap]).
+
+% ============================================================
+% 5. Existence of a count for every proper list
+% ============================================================
+
+:- theorem(my_length:existence,
+all l: succeeds list(?l) => (ex n: succeeds my_length(?l,?n)),
+[all l: succeeds list(?l) => (ex n: succeeds my_length(?l,?n)) by gap]).
+
+% ============================================================
+% 6. Functional correctness, forward: my_length => library length
+% ============================================================
+
+:- theorem(my_length:length:forward,
+all [l,n]: succeeds my_length(?l,?n) => succeeds length(?l,?n),
+[all [l,n]: succeeds my_length(?l,?n) => succeeds length(?l,?n) by gap]).
+
+% ============================================================
+% 7. Functional correctness, backward: library length => my_length
+% ============================================================
+
+:- theorem(my_length:length:backward,
+all [l,n]: succeeds length(?l,?n) => succeeds my_length(?l,?n),
+[all [l,n]: succeeds length(?l,?n) => succeeds my_length(?l,?n) by gap]).
+
+:- bye(p04).
